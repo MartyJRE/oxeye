@@ -44,7 +44,7 @@ fn main() -> eframe::Result {
     let requests = Arc::new(WindowRequests::default());
 
     let mut viewport = ViewportBuilder::default()
-        .with_title("Ninjabrain Bot")
+        .with_title("oxeye")
         .with_decorations(false)
         .with_transparent(true)
         .with_resizable(false)
@@ -59,7 +59,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions { viewport, ..Default::default() };
 
     eframe::run_native_ext(
-        "Ninjabrain Bot",
+        "oxeye",
         options,
         Some(ctx),
         Box::new(move |cc| {

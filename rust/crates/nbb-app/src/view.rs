@@ -14,6 +14,7 @@ use nbb_services::overlay as ov;
 use nbb_services::theme::{Rgba, Theme};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const APP_NAME: &str = "oxeye";
 
 /// A run of text, optionally in its own colour (the combined certainty message has one).
 #[derive(Debug, Clone, PartialEq)]
@@ -335,7 +336,7 @@ pub fn build_view(model: &ModelState, context: &ViewContext) -> MainView {
     let overlay = ov::OverlayView {
         theme: context.theme.clone(),
         options: view_options(preferences),
-        title: text(i18n, "title", &[]),
+        title: APP_NAME.to_owned(),
         version_text: format!("v{VERSION}"),
         locked: model.locked(),
         main: main_content(model, &aa_rows, i18n),
