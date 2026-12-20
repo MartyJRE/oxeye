@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     tags: [ "v*" ]
+    # Test builds without publishing; workflow_dispatch only works once this file is on the default branch.
+    branches: [ "rust-port" ]
+    paths: [ ".github/workflows/release.yml", "rust/crates/nbb-app/Packager.toml", "rust/crates/nbb-app/packaging/**", "rust/crates/nbb-app/build.rs" ]
   workflow_dispatch:
 
 env:
