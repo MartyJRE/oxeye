@@ -1,6 +1,7 @@
+use crate::endereye::ThrowTrust;
 use crate::model::actions::alladvancements::RemoveStructureAction;
 use crate::model::actions::common::{ResetAction, SetFossilAction};
-use crate::model::actions::endereye::RemoveEnderEyeThrowAction;
+use crate::model::actions::endereye::{RemoveEnderEyeThrowAction, ToggleThrowTrustAction};
 use crate::model::datastate::alladvancements::AllAdvancementsStructureType;
 use crate::model::ModelState;
 
@@ -26,6 +27,16 @@ impl ButtonInputHandler {
     /// `throw_index` is the position in the throw list.
     pub fn on_remove_throw_button_pressed(model: &mut ModelState, throw_index: usize) {
         model.execute_immediately(&[&RemoveEnderEyeThrowAction::new(throw_index)]);
+    }
+
+    /// Ignores the throw, or lets the model decide again.
+    pub fn on_toggle_ignore_throw_button_pressed(model: &mut ModelState, throw_index: usize) {
+        model.execute_immediately(&[&ToggleThrowTrustAction::new(throw_index, ThrowTrust::Ignored)]);
+    }
+
+    /// Marks the throw as never botched, or lets the model decide again.
+    pub fn on_toggle_trust_throw_button_pressed(model: &mut ModelState, throw_index: usize) {
+        model.execute_immediately(&[&ToggleThrowTrustAction::new(throw_index, ThrowTrust::Trusted)]);
     }
 
     pub fn on_remove_all_advancements_structure_button_pressed(

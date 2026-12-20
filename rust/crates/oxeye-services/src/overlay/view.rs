@@ -2,7 +2,7 @@
 //! looks at anything else. Text that Java formats with `I18n` or `String.format` is formatted by the
 //! renderer from the numbers given here, so the app does not need to know the layout rules.
 
-use crate::theme::Theme;
+use crate::theme::{Rgba, Theme};
 
 /// `SizePreference`: the window scale. All values are pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,6 +171,22 @@ pub enum ThrowKind {
     Boat,
 }
 
+/// Marker of a throw the robust model down-weighted.
+pub const SUSPECTED_COLOR: Rgba = Rgba::rgb(255, 165, 0);
+
+/// How the calculator treats a throw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThrowStatus {
+    #[default]
+    Normal,
+    /// The robust model thinks the throw is botched and down-weighted it.
+    Suspected,
+    /// The player left it out of the calculation.
+    Ignored,
+    /// The player marked it as never botched.
+    Trusted,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Correction {
     None,
@@ -187,6 +203,7 @@ pub struct ThrowRow {
     /// Angle error against the best prediction; `None` while there is no prediction.
     pub error: Option<f64>,
     pub kind: ThrowKind,
+    pub status: ThrowStatus,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

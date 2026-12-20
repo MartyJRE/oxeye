@@ -143,3 +143,37 @@ fn boat_icons_need_boat_measurements() {
     let preferences = Preferences { use_precise_angle: true, ..Preferences::default() };
     assert!(boat_view(&model_with(preferences, &[])).visible);
 }
+
+#[test]
+fn a_botched_throw_is_marked_and_explained() {
+    use oxeye_core::model::input::{ButtonInputHandler, PlayerPositionInputHandler};
+    use oxeye_core::position::{Dimension, PlayerPosition};
+    use oxeye_core::preferences::StrongholdModelType;
+    use oxeye_services::overlay::ThrowStatus;
+
+    let preferences =
+        Preferences { stronghold_model: StrongholdModelType::Robust, sigma: 0.01, ..Preferences::default() };
+    let mut model = ModelState::new(preferences);
+    for (x, z, error) in [(300.0, 200.0, 1.5), (500.0, -100.0, 0.004), (100.0, 500.0, -0.003)] {
+        let coord = f64::from(oxeye_core::version::McVersion::Pre119.stronghold_chunk_coord());
+        let yaw = -oxeye_core::math::atan2(1600.0 + coord - x, 960.0 + coord - z).to_degrees() + error;
+        let position = PlayerPosition {
+            x_in_player_dimension: x,
+            z_in_player_dimension: z,
+            y_in_player_dimension: Some(80.0),
+            horizontal_angle: yaw,
+            vertical_angle: Some(-31.0),
+            dimension: Dimension::Overworld,
+            correction_increments: 0,
+        };
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, position);
+    }
+    let view = view_of(&model);
+    let statuses: Vec<_> = view.overlay.throws.iter().map(|t| t.status).collect();
+    assert_eq!(statuses, [ThrowStatus::Suspected, ThrowStatus::Normal, ThrowStatus::Normal]);
+    let texts: Vec<_> = view.messages.iter().map(MessageView::plain_text).collect();
+    assert!(texts.contains(&"Eye 1 looks off, likely moved, and was down-weighted.".to_owned()), "{texts:?}");
+
+    ButtonInputHandler::on_toggle_ignore_throw_button_pressed(&mut model, 0);
+    assert_eq!(view_of(&model).overlay.throws[0].status, ThrowStatus::Ignored);
+}

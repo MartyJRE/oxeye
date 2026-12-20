@@ -1,5 +1,5 @@
 use super::{Action, ActionContext};
-use crate::endereye::EnderEyeThrow;
+use crate::endereye::{EnderEyeThrow, ThrowTrust};
 use crate::math;
 use crate::model::domainmodel::ListComponent;
 use crate::preferences::{AngleAdjustmentType, Preferences};
@@ -126,6 +126,36 @@ impl Action for ToggleAltStdOnLastThrowAction {
             return;
         }
         ctx.state.throw_set.replace_at(last, new_throw);
+    }
+}
+
+/// Toggles between the given override and automatic on one throw; out of range is a no-op.
+pub struct ToggleThrowTrustAction {
+    /// `None` for the last throw.
+    pub index: Option<usize>,
+    pub trust: ThrowTrust,
+}
+
+impl ToggleThrowTrustAction {
+    pub fn ignore_last() -> Self {
+        Self { index: None, trust: ThrowTrust::Ignored }
+    }
+
+    pub fn new(index: usize, trust: ThrowTrust) -> Self {
+        Self { index: Some(index), trust }
+    }
+}
+
+impl Action for ToggleThrowTrustAction {
+    fn execute(&self, ctx: &mut ActionContext) {
+        if *ctx.state.locked.get() {
+            return;
+        }
+        let len = ctx.state.throw_set.len();
+        let Some(index) = self.index.or(len.checked_sub(1)).filter(|i| *i < len) else { return };
+        let throw = ctx.state.throw_set.get()[index];
+        let trust = if throw.trust == self.trust { ThrowTrust::Auto } else { self.trust };
+        ctx.state.throw_set.replace_at(index, throw.with_trust(trust));
     }
 }
 

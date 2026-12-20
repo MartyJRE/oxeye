@@ -43,6 +43,7 @@ fn sample_view(main: MainContent) -> OverlayView {
                 correction: Correction::Increments(2),
                 error: Some(0.012),
                 kind: ThrowKind::Normal,
+                status: ThrowStatus::Normal,
             },
             ThrowRow {
                 x: 1.0,
@@ -51,6 +52,7 @@ fn sample_view(main: MainContent) -> OverlayView {
                 correction: Correction::None,
                 error: Some(-0.4),
                 kind: ThrowKind::Boat,
+                status: ThrowStatus::Normal,
             },
         ],
         divine_fossil: None,
