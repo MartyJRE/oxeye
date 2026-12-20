@@ -3,6 +3,7 @@ mod common;
 use common::{int, load, num, Checker};
 use nbb_core::calculator::Calculator;
 use nbb_core::divine::DivineContext;
+use nbb_core::math;
 use nbb_core::model::datastate::calibrator::{Calibrator, CalibratorStep};
 use nbb_core::position::{Dimension, PlayerPosition};
 use nbb_core::preferences::Preferences;
@@ -126,7 +127,7 @@ fn replay_calibrator() {
                     {
                         let (x, z) = (num(&next["x"]), num(&next["z"]));
                         let bearing =
-                            -(f64::from(best.x * 16 + 8) - x).atan2(f64::from(best.z * 16 + 8) - z).to_degrees();
+                            -math::atan2(f64::from(best.x * 16 + 8) - x, f64::from(best.z * 16 + 8) - z).to_degrees();
                         let diff = ((alpha - bearing) % 360.0 + 540.0) % 360.0 - 180.0;
                         assert!(diff.abs() <= 5.7, "{id}: {}: alpha {alpha} is {diff} degrees off", at("alpha"));
                     }

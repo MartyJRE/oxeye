@@ -1,5 +1,6 @@
 //! Java numeric semantics and `ninjabrainbot.util.Coords`.
 
+use crate::math;
 use std::cmp::Ordering;
 
 /// Java's `Math.round(double)`: floor(x + 1/2) computed exactly, NaN to 0, saturating.
@@ -56,15 +57,15 @@ pub fn java_max(a: f64, b: f64) -> f64 {
 }
 
 pub fn get_phi(x: f64, z: f64) -> f64 {
-    -x.atan2(z)
+    -math::atan2(x, z)
 }
 
 pub fn get_x(r: f64, phi: f64) -> f64 {
-    -r * phi.sin()
+    -r * math::sin(phi)
 }
 
 pub fn get_z(r: f64, phi: f64) -> f64 {
-    r * phi.cos()
+    r * math::cos(phi)
 }
 
 pub fn dist2(x1: f64, z1: f64, x2: f64, z2: f64) -> f64 {

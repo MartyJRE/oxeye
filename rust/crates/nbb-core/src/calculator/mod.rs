@@ -1,6 +1,7 @@
 //! Port of `model.datastate.calculator`: the pure parts of `Calculator`, `CalculatorResult` and
 //! `TopPredictionProvider`.
 
+use crate::math;
 use std::f64::consts::PI;
 
 use crate::blind::{BlindPosition, BlindResult};
@@ -138,7 +139,7 @@ impl Calculator {
             * f64::from(distance_threshold);
         let avg_dist = average_distance(b.x, b.z, 10.0, 20.0);
         let avg_dist2 =
-            average_distance(b.x - f64::from(h) * phi_p.sin(), b.z + f64::from(h) * phi_p.cos(), 10.0, 20.0);
+            average_distance(b.x - f64::from(h) * math::sin(phi_p), b.z + f64::from(h) * math::cos(phi_p), 10.0, 20.0);
         let avg_dist_derivative = (avg_dist2 - avg_dist) / f64::from(h);
         // Optimal coords
         let closest_ring = Ring::closest_rings(b.x / 2.0, b.z / 2.0).0;
@@ -286,7 +287,7 @@ fn approx_average_dist(distributions: &[Uniform; 5], max_dist: f64) -> (f64, f64
 }
 
 fn distance(x: f64, z: f64, phi: f64, r: f64) -> f64 {
-    let dx = x + r * phi.sin();
-    let dz = z - r * phi.cos();
+    let dx = x + r * math::sin(phi);
+    let dz = z - r * math::cos(phi);
     (dx * dx + dz * dz).sqrt()
 }

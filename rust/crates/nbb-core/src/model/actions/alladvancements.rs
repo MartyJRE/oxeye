@@ -1,4 +1,5 @@
 use super::{Action, ActionContext};
+use crate::math;
 use crate::model::datastate::alladvancements::AllAdvancementsStructureType;
 use crate::model::input_data::F3IData;
 use crate::position::{Dimension, OverworldPosition, PlayerPosition, Position};
@@ -134,9 +135,9 @@ fn outpost_position(t: &PlayerPosition) -> Position {
     let y = t.y_in_player_dimension.unwrap_or(0.0);
     let vertical_angle = t.vertical_angle.unwrap_or(0.0);
     let delta_y = average_outpost_y - y;
-    let horizontal_distance = delta_y / (-vertical_angle * std::f64::consts::PI / 180.0).tan();
-    let delta_x = horizontal_distance * (-t.horizontal_angle * std::f64::consts::PI / 180.0).sin();
-    let delta_z = horizontal_distance * (t.horizontal_angle * std::f64::consts::PI / 180.0).cos();
+    let horizontal_distance = delta_y / math::tan(-vertical_angle * std::f64::consts::PI / 180.0);
+    let delta_x = horizontal_distance * math::sin(-t.horizontal_angle * std::f64::consts::PI / 180.0);
+    let delta_z = horizontal_distance * math::cos(t.horizontal_angle * std::f64::consts::PI / 180.0);
     let delta_x = java_max(java_min(delta_x, 350.0), -350.0);
     let delta_z = java_max(java_min(delta_z, 350.0), -350.0);
     Position {
