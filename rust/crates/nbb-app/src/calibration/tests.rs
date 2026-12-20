@@ -53,7 +53,8 @@ fn last_teleport(commands: &[String]) -> (f64, f64, f64) {
 
 fn started(preferences: &Preferences, manual: bool) -> (CalibrationSession, Sender<CalibrationInput>, Recorder) {
     let recorder = Recorder::default();
-    let (session, sender) = CalibrationSession::start(preferences, manual, Ok(Box::new(recorder.clone())), Box::new(|| {}));
+    let (session, sender) =
+        CalibrationSession::start(preferences, manual, Ok(Box::new(recorder.clone())), Box::new(|| {}));
     (session, sender, recorder)
 }
 

@@ -11,6 +11,7 @@ pub mod publish;
 pub mod save_state;
 pub mod settings;
 pub mod style;
+pub mod theme_editor;
 pub mod ui;
 pub mod view;
 pub mod widgets;

@@ -82,7 +82,13 @@ pub struct SettingsWindow {
 
 impl Default for SettingsWindow {
     fn default() -> Self {
-        Self { tab: Tab::Basic, optional_tab: OptionalTab::General, capture: None, pending_delete: None, events: vec![] }
+        Self {
+            tab: Tab::Basic,
+            optional_tab: OptionalTab::General,
+            capture: None,
+            pending_delete: None,
+            events: vec![],
+        }
     }
 }
 
@@ -170,7 +176,7 @@ impl SettingsWindow {
             binding.display_text(env.platform).unwrap_or_else(|| env.t("settings.not_in_use"))
         };
         let mut clicked = false;
-        labeled(ui, text, enabled, 140.0, |ui| {
+        labeled(ui, text, enabled, 140.0, |ui, _| {
             clicked = ui.add_sized([128.0, 22.0], egui::Button::new(button_text)).clicked();
         });
         if clicked && !capturing {
@@ -203,7 +209,13 @@ impl SettingsWindow {
             }
             checkbox_row(ui, &env.t("settings.always_on_top"), &mut p.always_on_top, true, None);
             checkbox_row(ui, &env.t("settings.translucent_window"), &mut p.translucent, true, None);
-            checkbox_row(ui, &env.t("settings.notify_when_a_new_version_is_available"), &mut p.check_for_updates, true, None);
+            checkbox_row(
+                ui,
+                &env.t("settings.notify_when_a_new_version_is_available"),
+                &mut p.check_for_updates,
+                true,
+                None,
+            );
 
             let ui = &mut cols[1];
             radio_row(
@@ -242,7 +254,10 @@ impl SettingsWindow {
                 ui,
                 &env.t("settings.mc_version"),
                 &mut p.mc_version,
-                &[(McVersion::Pre119, env.t("settings.mc_version.1")), (McVersion::Post119, env.t("settings.mc_version.2"))],
+                &[
+                    (McVersion::Pre119, env.t("settings.mc_version.1")),
+                    (McVersion::Post119, env.t("settings.mc_version.2")),
+                ],
                 false,
                 true,
             );
@@ -271,11 +286,29 @@ impl SettingsWindow {
             }
 
             let ui = &mut cols[1];
-            double_row(ui, &env.t("settings.crosshair_correction"), &mut p.crosshair_correction, NumberSpec::new(-1.0, 1.0, 4), true);
+            double_row(
+                ui,
+                &env.t("settings.crosshair_correction"),
+                &mut p.crosshair_correction,
+                NumberSpec::new(-1.0, 1.0, 4),
+                true,
+            );
             checkbox_row(ui, &env.t("settings.show_angle_errors"), &mut p.show_angle_errors, true, None);
             checkbox_row(ui, &env.t("settings.color_negative_coords"), &mut p.color_code_negative_coords, true, None);
-            checkbox_row(ui, &env.t("settings.use_advanced_stronghold_statistics"), &mut p.use_adv_statistics, true, None);
-            checkbox_row(ui, &env.t("settings.use_alternative_clipboard_reader"), &mut p.alt_clipboard_reader, true, None);
+            checkbox_row(
+                ui,
+                &env.t("settings.use_advanced_stronghold_statistics"),
+                &mut p.use_adv_statistics,
+                true,
+                None,
+            );
+            checkbox_row(
+                ui,
+                &env.t("settings.use_alternative_clipboard_reader"),
+                &mut p.alt_clipboard_reader,
+                true,
+                None,
+            );
             checkbox_row(
                 ui,
                 &env.t("settings.enable_api"),
@@ -387,9 +420,9 @@ impl SettingsWindow {
     // ---- overlay ----
 
     fn overlay(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
-        explanation(ui, &env.t("settings.overlay_explanation"));
+        let overlay_label = explanation(ui, &env.t("settings.overlay_explanation"));
         let mut path = env.overlay_path.clone();
-        ui.add(egui::TextEdit::singleline(&mut path).desired_width(f32::INFINITY));
+        ui.add(egui::TextEdit::singleline(&mut path).desired_width(f32::INFINITY)).labelled_by(overlay_label.id);
         ui.add_space(6.0);
         checkbox_row(ui, &env.t("settings.overlay_enable"), &mut p.use_overlay, true, None);
         checkbox_row(ui, &env.t("settings.overlay_hide_locked"), &mut p.overlay_hide_when_locked, true, None);
@@ -436,10 +469,34 @@ impl SettingsWindow {
             OptionalTab::General => {
                 checkbox_row(ui, &env.t("settings.show_angle_updates"), &mut p.show_angle_updates, true, None);
                 titled_divider(ui, "Information messages");
-                checkbox_row(ui, &env.t("settings.information.enable_mismeasure_warning"), &mut p.information_mismeasure_enabled, true, None);
-                checkbox_row(ui, &env.t("settings.information.enable_portal_linking_warning"), &mut p.information_portal_linking_enabled, true, None);
-                checkbox_row(ui, &env.t("settings.information.enable_combined_certainty_information"), &mut p.information_combined_certainty_enabled, true, None);
-                checkbox_row(ui, &env.t("settings.information.enable_direction_help_information"), &mut p.information_direction_help_enabled, true, None);
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_mismeasure_warning"),
+                    &mut p.information_mismeasure_enabled,
+                    true,
+                    None,
+                );
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_portal_linking_warning"),
+                    &mut p.information_portal_linking_enabled,
+                    true,
+                    None,
+                );
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_combined_certainty_information"),
+                    &mut p.information_combined_certainty_enabled,
+                    true,
+                    None,
+                );
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_direction_help_information"),
+                    &mut p.information_direction_help_enabled,
+                    true,
+                    None,
+                );
             }
             OptionalTab::AllAdvancements => self.all_advancements(ui, env, p),
             OptionalTab::AngleAdjustment => angle_adjustment(ui, env, p),
@@ -499,8 +556,20 @@ impl SettingsWindow {
             Some(&format!("{WIKI}/Boat-measurements")),
         );
         let on = p.use_precise_angle;
-        float_row(ui, &env.t("settings.sensitivityManual"), &mut p.sensitivity_manual, NumberSpec::new(0.0, 1.0, 10).wide(), on);
-        double_row(ui, &env.t("settings.sensitivityAutomatic"), &mut p.sensitivity_automatic, NumberSpec::new(0.0, 1.0, 10).wide(), on);
+        float_row(
+            ui,
+            &env.t("settings.sensitivityManual"),
+            &mut p.sensitivity_manual,
+            NumberSpec::new(0.0, 1.0, 10).wide(),
+            on,
+        );
+        double_row(
+            ui,
+            &env.t("settings.sensitivityAutomatic"),
+            &mut p.sensitivity_automatic,
+            NumberSpec::new(0.0, 1.0, 10).wide(),
+            on,
+        );
         if Self::hotkeys_visible(env) {
             self.hotkey_row(ui, env, &env.t("settings.enter_boat"), HotkeyAction::Boat, p, on);
             self.hotkey_row(ui, env, &env.t("settings.boat_eye.mod_360"), HotkeyAction::Mod360, p, on);
@@ -518,7 +587,13 @@ impl SettingsWindow {
             on,
         );
         float_row(ui, &env.t("settings.boat_error"), &mut p.boat_error_limit, NumberSpec::new(0.0, 0.7, 2), on);
-        float_row(ui, &env.t("settings.boat_standard_deviation"), &mut p.sigma_boat, NumberSpec::new(0.0001, 1.0, 5), on);
+        float_row(
+            ui,
+            &env.t("settings.boat_standard_deviation"),
+            &mut p.sigma_boat,
+            NumberSpec::new(0.0001, 1.0, 5),
+            on,
+        );
     }
 }
 
@@ -549,10 +624,22 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
     match p.angle_adjustment_type {
         AngleAdjustmentType::Tall => {
             explanation(ui, &env.t("settings.tall_resolution_explanation"));
-            float_row(ui, &env.t("settings.resolution_height"), &mut p.resolution_height, NumberSpec::new(1.0, 16384.0, 0), true);
+            float_row(
+                ui,
+                &env.t("settings.resolution_height"),
+                &mut p.resolution_height,
+                NumberSpec::new(1.0, 16384.0, 0),
+                true,
+            );
         }
         AngleAdjustmentType::Custom => {
-            double_row(ui, &env.t("settings.angle_adjustment.custom_amount"), &mut p.custom_adjustment, NumberSpec::new(0.0, 1.0, 8), true);
+            double_row(
+                ui,
+                &env.t("settings.angle_adjustment.custom_amount"),
+                &mut p.custom_adjustment,
+                NumberSpec::new(0.0, 1.0, 8),
+                true,
+            );
         }
         AngleAdjustmentType::Subpixel => {}
     }
@@ -626,4 +713,3 @@ fn theme_card(ui: &mut Ui, theme: &Theme, selected: bool) -> egui::Response {
 pub fn title(i18n: &I18n) -> String {
     i18n.get("settings", &[]).unwrap_or_else(|_| "Settings".to_owned())
 }
-

@@ -125,6 +125,7 @@ impl eframe::App for NinjabrainApp {
                 update_available: update.is_some(),
                 opacity: if preferences.translucent { TRANSLUCENT_OPACITY } else { 1.0 },
                 time_secs: self.started.elapsed().as_secs_f64(),
+                interactive: true,
             };
             let output = draw_main_window(ui, &params);
             (output, preferences.translucent, preferences.always_on_top, update)

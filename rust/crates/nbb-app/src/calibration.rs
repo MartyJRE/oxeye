@@ -383,7 +383,8 @@ fn paint_histogram(ui: &mut Ui, theme: &Theme, errors: &[f64], size: egui::Vec2)
     let (counts, max) = histogram(errors);
     let max_count = counts.iter().copied().max().unwrap_or(0);
     let plot_bottom = rect.max.y - labels_height;
-    let unit = if max_count == 0 { 0.0 } else { ((rect.height() - labels_height) / max_count as f32).floor().min(60.0) };
+    let unit =
+        if max_count == 0 { 0.0 } else { ((rect.height() - labels_height) / max_count as f32).floor().min(60.0) };
     let width = rect.width() - 2.0 * margin;
     let delta = width / HISTOGRAM_BINS as f32;
     let bars = color(theme.saturated);
@@ -391,11 +392,18 @@ fn paint_histogram(ui: &mut Ui, theme: &Theme, errors: &[f64], size: egui::Vec2)
         let left = rect.min.x + margin + (i as f32 * delta).trunc();
         let right = rect.min.x + margin + ((i + 1) as f32 * delta).trunc();
         let height = *count as f32 * unit;
-        painter.rect_filled(egui::Rect::from_min_max(egui::pos2(left, plot_bottom - height), egui::pos2(right, plot_bottom)), 0.0, bars);
+        painter.rect_filled(
+            egui::Rect::from_min_max(egui::pos2(left, plot_bottom - height), egui::pos2(right, plot_bottom)),
+            0.0,
+            bars,
+        );
     }
     let line = Stroke::new(1.0, color(theme.divider_dark));
     painter.line_segment([egui::pos2(rect.center().x, rect.min.y), egui::pos2(rect.center().x, plot_bottom)], line);
-    painter.line_segment([egui::pos2(rect.min.x + margin, plot_bottom), egui::pos2(rect.max.x - margin, plot_bottom)], line);
+    painter.line_segment(
+        [egui::pos2(rect.min.x + margin, plot_bottom), egui::pos2(rect.max.x - margin, plot_bottom)],
+        line,
+    );
     if !errors.is_empty() {
         for tick in [0.0, -max, max] {
             let t = (tick + max) / (2.0 * max);
@@ -488,7 +496,12 @@ impl CalibrationSession {
                 });
             });
             let histogram_width = (ui.available_width() - 170.0).max(150.0);
-            paint_histogram(ui, theme, if snapshot.stronghold_determined { &snapshot.errors } else { &[] }, egui::vec2(histogram_width, 200.0));
+            paint_histogram(
+                ui,
+                theme,
+                if snapshot.stronghold_determined { &snapshot.errors } else { &[] },
+                egui::vec2(histogram_width, 200.0),
+            );
             ui.with_layout(Layout::top_down(Align::Center), |ui| {
                 ui.set_width(150.0);
                 ui.label(t("calibrator.l1"));

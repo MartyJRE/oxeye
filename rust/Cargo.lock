@@ -2246,6 +2246,7 @@ dependencies = [
 name = "nbb-app"
 version = "1.5.2"
 dependencies = [
+ "arboard",
  "eframe",
  "egui",
  "egui_kittest",

@@ -11,7 +11,7 @@ mod serializer;
 mod standard;
 
 pub use color::{rgb, Rgba};
-pub use color_map::ColorMap;
+pub use color_map::{hsb_to_rgb, rgb_to_hsb, ColorMap};
 pub use custom::{ConfigurableColor, CustomTheme};
 pub use registry::{ThemeRegistry, DARK_THEME_UID};
 pub use serializer::{deserialize, deserialize_color, serialize, serialize_color, InvalidColorString};

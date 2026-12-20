@@ -49,7 +49,7 @@ pub fn parse_number(text: &str) -> Option<f64> {
 
 /// A number the user types. It commits on Enter or when focus leaves, clamped like Java's `DecimalTextField`;
 /// the arrow keys step it while it has focus. Returns whether `value` changed.
-pub fn number_field(ui: &mut Ui, id: Id, value: &mut f64, spec: NumberSpec) -> bool {
+pub fn number_field(ui: &mut Ui, id: Id, label: Id, value: &mut f64, spec: NumberSpec) -> bool {
     let buffer_id = id.with("buffer");
     let focused_before = ui.memory(|m| m.has_focus(id));
     let mut text = if focused_before {
@@ -57,8 +57,9 @@ pub fn number_field(ui: &mut Ui, id: Id, value: &mut f64, spec: NumberSpec) -> b
     } else {
         format_number(*value, spec.decimals)
     };
-    let response =
-        ui.add(TextEdit::singleline(&mut text).id(id).desired_width(spec.width).align(Align2::RIGHT_CENTER));
+    let response = ui
+        .add(TextEdit::singleline(&mut text).id(id).desired_width(spec.width).align(Align2::RIGHT_CENTER))
+        .labelled_by(label);
     let mut changed = false;
     if response.has_focus() {
         let step = ui.input(|i| i.key_pressed(Key::ArrowUp) as i8 - i.key_pressed(Key::ArrowDown) as i8);
@@ -86,9 +87,9 @@ fn commit(value: &mut f64, new: f64) -> bool {
 }
 
 /// [`number_field`] for `f32` preferences, which Java stores as floats.
-pub fn number_field_f32(ui: &mut Ui, id: Id, value: &mut f32, spec: NumberSpec) -> bool {
+pub fn number_field_f32(ui: &mut Ui, id: Id, label: Id, value: &mut f32, spec: NumberSpec) -> bool {
     let mut wide = f64::from(*value);
-    if number_field(ui, id, &mut wide, spec) && wide as f32 != *value {
+    if number_field(ui, id, label, &mut wide, spec) && wide as f32 != *value {
         *value = wide as f32;
         return true;
     }
@@ -96,19 +97,21 @@ pub fn number_field_f32(ui: &mut Ui, id: Id, value: &mut f32, spec: NumberSpec) 
 }
 
 /// A wrapping description on the left and a control of known width on the right.
-pub fn labeled(ui: &mut Ui, text: &str, enabled: bool, control_width: f32, control: impl FnOnce(&mut Ui)) {
+pub fn labeled(ui: &mut Ui, text: &str, enabled: bool, control_width: f32, control: impl FnOnce(&mut Ui, Id)) {
     ui.add_enabled_ui(enabled, |ui| {
         ui.horizontal(|ui| {
             let label_width = (ui.available_width() - control_width - ui.spacing().item_spacing.x).max(60.0);
-            ui.allocate_ui_with_layout(
-                egui::vec2(label_width, 0.0),
-                Layout::left_to_right(Align::Center).with_main_wrap(true),
-                |ui| {
-                    ui.set_width(label_width);
-                    ui.add(Label::new(RichText::new(text).size(12.5)).wrap());
-                },
-            );
-            ui.with_layout(Layout::right_to_left(Align::Center), control);
+            let label = ui
+                .allocate_ui_with_layout(
+                    egui::vec2(label_width, 0.0),
+                    Layout::left_to_right(Align::Center).with_main_wrap(true),
+                    |ui| {
+                        ui.set_width(label_width);
+                        ui.add(Label::new(RichText::new(text).size(12.5)).wrap()).id
+                    },
+                )
+                .inner;
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| control(ui, label));
         });
     });
 }
@@ -116,14 +119,14 @@ pub fn labeled(ui: &mut Ui, text: &str, enabled: bool, control_width: f32, contr
 pub fn float_row(ui: &mut Ui, text: &str, value: &mut f32, spec: NumberSpec, enabled: bool) -> bool {
     let id = ui.make_persistent_id(text);
     let mut changed = false;
-    labeled(ui, text, enabled, spec.width + 12.0, |ui| changed = number_field_f32(ui, id, value, spec));
+    labeled(ui, text, enabled, spec.width + 12.0, |ui, label| changed = number_field_f32(ui, id, label, value, spec));
     changed
 }
 
 pub fn double_row(ui: &mut Ui, text: &str, value: &mut f64, spec: NumberSpec, enabled: bool) -> bool {
     let id = ui.make_persistent_id(text);
     let mut changed = false;
-    labeled(ui, text, enabled, spec.width + 12.0, |ui| changed = number_field(ui, id, value, spec));
+    labeled(ui, text, enabled, spec.width + 12.0, |ui, label| changed = number_field(ui, id, label, value, spec));
     changed
 }
 
@@ -173,8 +176,8 @@ pub fn titled_divider(ui: &mut Ui, title: &str) {
 }
 
 /// An explanation in the small text of the Swing panels.
-pub fn explanation(ui: &mut Ui, text: &str) {
-    ui.add(Label::new(RichText::new(text).size(11.5)).wrap());
+pub fn explanation(ui: &mut Ui, text: &str) -> egui::Response {
+    ui.add(Label::new(RichText::new(text).size(11.5)).wrap())
 }
 
 #[cfg(test)]
