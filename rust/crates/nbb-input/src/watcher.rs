@@ -41,11 +41,7 @@ pub struct ClipboardPoller<S> {
 }
 
 impl<S: ClipboardTextSource> ClipboardPoller<S> {
-    pub fn new(
-        source: S,
-        alt_clipboard_reader: Arc<AtomicBool>,
-        force_read_later: Arc<AtomicBool>,
-    ) -> Self {
+    pub fn new(source: S, alt_clipboard_reader: Arc<AtomicBool>, force_read_later: Arc<AtomicBool>) -> Self {
         Self {
             source,
             last_clipboard_string: String::new(),
@@ -91,10 +87,7 @@ pub struct ClipboardReader {
 
 impl ClipboardReader {
     /// Starts the polling thread. `make_source` runs on that thread because some clipboard backends are thread-bound.
-    pub fn spawn<S, F>(
-        make_source: F,
-        alt_clipboard_reader: bool,
-    ) -> (Self, Receiver<ClipboardInput>)
+    pub fn spawn<S, F>(make_source: F, alt_clipboard_reader: bool) -> (Self, Receiver<ClipboardInput>)
     where
         S: ClipboardTextSource,
         F: FnOnce() -> Option<S> + Send + 'static,
@@ -123,15 +116,7 @@ impl ClipboardReader {
                 })
                 .expect("failed to spawn clipboard thread")
         };
-        (
-            Self {
-                alt_clipboard_reader: alt,
-                force_read_later: force,
-                stop,
-                thread: Some(thread),
-            },
-            rx,
-        )
+        (Self { alt_clipboard_reader: alt, force_read_later: force, stop, thread: Some(thread) }, rx)
     }
 
     /// Spawns a reader on the system clipboard.
@@ -182,10 +167,7 @@ mod tests {
         }
     }
 
-    fn poller(
-        clip: &FakeClipboard,
-        alt: bool,
-    ) -> (ClipboardPoller<FakeClipboard>, Arc<AtomicBool>) {
+    fn poller(clip: &FakeClipboard, alt: bool) -> (ClipboardPoller<FakeClipboard>, Arc<AtomicBool>) {
         let force = Arc::new(AtomicBool::new(false));
         let p = ClipboardPoller::new(clip.clone(), Arc::new(AtomicBool::new(alt)), force.clone())
             .with_settle_time(Duration::ZERO);

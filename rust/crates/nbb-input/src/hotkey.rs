@@ -89,10 +89,7 @@ impl Default for HotkeyBinding {
 }
 
 impl HotkeyBinding {
-    pub const UNBOUND: HotkeyBinding = HotkeyBinding {
-        code: UNSET,
-        modifier: UNSET,
-    };
+    pub const UNBOUND: HotkeyBinding = HotkeyBinding { code: UNSET, modifier: UNSET };
 
     pub fn is_bound(&self) -> bool {
         self.code != UNSET
@@ -100,10 +97,7 @@ impl HotkeyBinding {
 
     /// `HotkeyPreference.setHotkey`.
     pub fn from_press(press: KeyPress, platform: Platform) -> HotkeyBinding {
-        HotkeyBinding {
-            code: encode_key(press.key, platform),
-            modifier: press.modifiers,
-        }
+        HotkeyBinding { code: encode_key(press.key, platform), modifier: press.modifiers }
     }
 
     /// `HotkeyPreference.isKeyEventMatching`.
@@ -127,23 +121,14 @@ impl HotkeyBinding {
             },
             k => k.display_name().unwrap_or("Unknown").to_owned(),
         };
-        Some(if self.modifier == 0 {
-            name
-        } else {
-            format!("{}+{}", modifiers_text(self.modifier), name)
-        })
+        Some(if self.modifier == 0 { name } else { format!("{}+{}", modifiers_text(self.modifier), name) })
     }
 }
 
 /// `NativeInputEvent.getModifiersText`.
 pub fn modifiers_text(modifiers: i32) -> String {
     let mut parts = Vec::new();
-    for (m, name) in [
-        (mask::SHIFT, "Shift"),
-        (mask::CTRL, "Ctrl"),
-        (mask::META, "Meta"),
-        (mask::ALT, "Alt"),
-    ] {
+    for (m, name) in [(mask::SHIFT, "Shift"), (mask::CTRL, "Ctrl"), (mask::META, "Meta"), (mask::ALT, "Alt")] {
         if modifiers & m != 0 {
             parts.push(name);
         }
@@ -159,11 +144,7 @@ pub fn encode_key(key: Key, platform: Platform) -> i32 {
             Platform::Windows => k.windows_vk().unwrap_or(UNSET),
             _ => {
                 let (vc, numpad) = k.native().expect("non-raw keys have a native code");
-                vc | ((if numpad {
-                    KEY_LOCATION_NUMPAD
-                } else {
-                    KEY_LOCATION_STANDARD
-                }) << 16)
+                vc | ((if numpad { KEY_LOCATION_NUMPAD } else { KEY_LOCATION_STANDARD }) << 16)
             }
         },
     }
@@ -285,11 +266,7 @@ pub fn load_binding(source: &impl IntPreferenceSource, action: HotkeyAction) -> 
     }
 }
 
-pub fn store_binding(
-    source: &mut impl IntPreferenceSource,
-    action: HotkeyAction,
-    binding: HotkeyBinding,
-) {
+pub fn store_binding(source: &mut impl IntPreferenceSource, action: HotkeyAction, binding: HotkeyBinding) {
     let key = action.preference_key();
     source.put_int(&format!("{key}_modifier"), binding.modifier);
     source.put_int(&format!("{key}_code"), binding.code);
@@ -299,11 +276,7 @@ pub fn store_binding(
 pub const HOTKEY_SETTINGS_VERSION: i32 = 3;
 
 /// Port of `upgradeSettings_From_0_To_1` .. `From_2_To_3`; returns the new settings version.
-pub fn upgrade_hotkey_settings(
-    settings_version: i32,
-    platform: Platform,
-    bindings: &mut [HotkeyBinding],
-) -> i32 {
+pub fn upgrade_hotkey_settings(settings_version: i32, platform: Platform, bindings: &mut [HotkeyBinding]) -> i32 {
     let mut version = settings_version;
     if version == 0 {
         for b in bindings.iter_mut().filter(|b| b.code != UNSET) {
@@ -360,10 +333,7 @@ mod tests {
     fn mac_and_linux_codes_roundtrip() {
         for platform in [Platform::Mac, Platform::Linux] {
             for &key in Key::ALL {
-                let press = KeyPress {
-                    key,
-                    modifiers: mask::CTRL_L,
-                };
+                let press = KeyPress { key, modifiers: mask::CTRL_L };
                 let binding = HotkeyBinding::from_press(press, platform);
                 assert_eq!(binding.key(platform), Some(key), "{key:?}");
                 assert!(binding.matches(press, platform));
@@ -374,10 +344,7 @@ mod tests {
     #[test]
     fn windows_codes_roundtrip_for_keys_with_a_vk() {
         for &key in Key::ALL.iter().filter(|k| k.windows_vk().is_some()) {
-            assert_eq!(
-                decode_key(encode_key(key, Platform::Windows), Platform::Windows),
-                key
-            );
+            assert_eq!(decode_key(encode_key(key, Platform::Windows), Platform::Windows), key);
         }
         assert_eq!(encode_key(Key::F3, Platform::Windows), 0x72);
         assert_eq!(encode_key(Key::Semicolon, Platform::Windows), 0xBA);
@@ -385,14 +352,8 @@ mod tests {
 
     #[test]
     fn matching_requires_modifier_subset() {
-        let b = HotkeyBinding {
-            code: encode_key(Key::KeyR, Platform::Mac),
-            modifier: mask::CTRL_L,
-        };
-        let press = |m| KeyPress {
-            key: Key::KeyR,
-            modifiers: m,
-        };
+        let b = HotkeyBinding { code: encode_key(Key::KeyR, Platform::Mac), modifier: mask::CTRL_L };
+        let press = |m| KeyPress { key: Key::KeyR, modifiers: m };
         assert!(b.matches(press(mask::CTRL_L), Platform::Mac));
         assert!(b.matches(press(mask::CTRL_L | mask::SHIFT_L), Platform::Mac));
         assert!(!b.matches(press(0), Platform::Mac));
@@ -405,34 +366,19 @@ mod tests {
     #[test]
     fn storage_uses_java_preference_keys() {
         let mut prefs = InMemoryPreferences::default();
-        let binding = HotkeyBinding {
-            code: 0x1_003B,
-            modifier: 2,
-        };
+        let binding = HotkeyBinding { code: 0x1_003B, modifier: 2 };
         store_binding(&mut prefs, HotkeyAction::Reset, binding);
         assert_eq!(prefs.0["hotkey_reset_code"], 0x1_003B);
         assert_eq!(prefs.0["hotkey_reset_modifier"], 2);
         assert_eq!(load_binding(&prefs, HotkeyAction::Reset), binding);
-        assert_eq!(
-            load_binding(&prefs, HotkeyAction::Undo),
-            HotkeyBinding::UNBOUND
-        );
+        assert_eq!(load_binding(&prefs, HotkeyAction::Undo), HotkeyBinding::UNBOUND);
     }
 
     #[test]
     fn display_text_matches_java_panel() {
-        let b = HotkeyBinding {
-            code: encode_key(Key::F3, Platform::Mac),
-            modifier: mask::CTRL_L | mask::SHIFT_L,
-        };
-        assert_eq!(
-            b.display_text(Platform::Mac).as_deref(),
-            Some("Shift+Ctrl+F3")
-        );
-        let n = HotkeyBinding {
-            code: encode_key(Key::Numpad1, Platform::Linux),
-            modifier: 0,
-        };
+        let b = HotkeyBinding { code: encode_key(Key::F3, Platform::Mac), modifier: mask::CTRL_L | mask::SHIFT_L };
+        assert_eq!(b.display_text(Platform::Mac).as_deref(), Some("Shift+Ctrl+F3"));
+        let n = HotkeyBinding { code: encode_key(Key::Numpad1, Platform::Linux), modifier: 0 };
         assert_eq!(n.display_text(Platform::Linux).as_deref(), Some("Num 1"));
         assert_eq!(HotkeyBinding::UNBOUND.display_text(Platform::Linux), None);
     }
@@ -440,26 +386,14 @@ mod tests {
     #[test]
     fn settings_upgrades_follow_java() {
         // Version 0 stored Java VK codes (VK_F1 = 0x70) -> VC (59) -> VK again on Windows.
-        let mut b = [
-            HotkeyBinding {
-                code: 0x70,
-                modifier: 0,
-            },
-            HotkeyBinding::UNBOUND,
-        ];
+        let mut b = [HotkeyBinding { code: 0x70, modifier: 0 }, HotkeyBinding::UNBOUND];
         assert_eq!(upgrade_hotkey_settings(0, Platform::Windows, &mut b), 3);
         assert_eq!(b[0].code, 0x70);
         assert_eq!(b[1], HotkeyBinding::UNBOUND);
-        let mut linux = [HotkeyBinding {
-            code: 59,
-            modifier: 0,
-        }];
+        let mut linux = [HotkeyBinding { code: 59, modifier: 0 }];
         assert_eq!(upgrade_hotkey_settings(2, Platform::Linux, &mut linux), 3);
         assert_eq!(linux[0].code, 59 | (1 << 16));
-        let mut mac = [HotkeyBinding {
-            code: 0x7A,
-            modifier: 0,
-        }]; // raw mac F1
+        let mut mac = [HotkeyBinding { code: 0x7A, modifier: 0 }]; // raw mac F1
         upgrade_hotkey_settings(2, Platform::Mac, &mut mac);
         assert_eq!(mac[0].code, 59 | (1 << 16));
     }

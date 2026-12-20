@@ -56,9 +56,7 @@ include!("key_table_rows.rs");
 impl Key {
     /// Decodes a JNativeHook key code plus location (numpad falls back to the plain key if there is no numpad variant).
     pub fn from_native(vc: i32, numpad: bool) -> Key {
-        Key::from_native_exact(vc, numpad)
-            .or_else(|| Key::from_native_exact(vc, !numpad))
-            .unwrap_or(Key::Raw(vc))
+        Key::from_native_exact(vc, numpad).or_else(|| Key::from_native_exact(vc, !numpad)).unwrap_or(Key::Raw(vc))
     }
 
     pub fn from_windows_vk(vk: i32) -> Key {

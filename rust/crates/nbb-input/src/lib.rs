@@ -11,8 +11,7 @@ pub mod listener;
 pub mod watcher;
 
 pub use clipboard::{
-    parse_clipboard, parse_f3c, parse_f3i, parse_input_1_12, ClipboardInput, F3CData, F3IData,
-    InputData1_12,
+    parse_clipboard, parse_f3c, parse_f3i, parse_input_1_12, ClipboardInput, F3CData, F3IData, InputData1_12,
 };
 pub use hotkey::{HotkeyAction, HotkeyBinding, KeyPress, Platform};
 pub use keys::Key;

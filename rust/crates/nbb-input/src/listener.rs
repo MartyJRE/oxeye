@@ -36,8 +36,7 @@ impl std::error::Error for HotkeyError {}
 
 pub trait GlobalHotkeyBackend {
     /// Replaces any earlier registration of `action`. Unbound bindings just unregister.
-    fn register(&mut self, action: HotkeyAction, binding: HotkeyBinding)
-        -> Result<(), HotkeyError>;
+    fn register(&mut self, action: HotkeyAction, binding: HotkeyBinding) -> Result<(), HotkeyError>;
     fn unregister(&mut self, action: HotkeyAction);
     /// Actions triggered since the last call, without blocking.
     fn poll(&mut self) -> Vec<HotkeyAction>;
@@ -52,47 +51,30 @@ pub struct SystemHotkeyBackend {
 
 impl SystemHotkeyBackend {
     pub fn new() -> Result<Self, HotkeyError> {
-        let manager =
-            GlobalHotKeyManager::new().map_err(|e| HotkeyError::Backend(e.to_string()))?;
-        Ok(Self {
-            manager,
-            platform: Platform::current(),
-            registered: HashMap::new(),
-        })
+        let manager = GlobalHotKeyManager::new().map_err(|e| HotkeyError::Backend(e.to_string()))?;
+        Ok(Self { manager, platform: Platform::current(), registered: HashMap::new() })
     }
 
     fn to_hot_key(&self, binding: HotkeyBinding) -> Result<HotKey, HotkeyError> {
-        let code = binding
-            .key(self.platform)
-            .and_then(Key::code)
-            .ok_or(HotkeyError::UnsupportedKey)?;
+        let code = binding.key(self.platform).and_then(Key::code).ok_or(HotkeyError::UnsupportedKey)?;
         let flags = ModifierFlags::from_mask(binding.modifier);
         let mut mods = Modifiers::empty();
         mods.set(Modifiers::SHIFT, flags.shift);
         mods.set(Modifiers::CONTROL, flags.ctrl);
         mods.set(Modifiers::ALT, flags.alt);
         mods.set(Modifiers::SUPER, flags.meta);
-        Ok(HotKey::new(
-            if mods.is_empty() { None } else { Some(mods) },
-            code,
-        ))
+        Ok(HotKey::new(if mods.is_empty() { None } else { Some(mods) }, code))
     }
 }
 
 impl GlobalHotkeyBackend for SystemHotkeyBackend {
-    fn register(
-        &mut self,
-        action: HotkeyAction,
-        binding: HotkeyBinding,
-    ) -> Result<(), HotkeyError> {
+    fn register(&mut self, action: HotkeyAction, binding: HotkeyBinding) -> Result<(), HotkeyError> {
         self.unregister(action);
         if !binding.is_bound() {
             return Ok(());
         }
         let hot_key = self.to_hot_key(binding)?;
-        self.manager
-            .register(hot_key)
-            .map_err(|e| HotkeyError::Backend(e.to_string()))?;
+        self.manager.register(hot_key).map_err(|e| HotkeyError::Backend(e.to_string()))?;
         self.registered.insert(action, hot_key);
         Ok(())
     }
@@ -141,11 +123,7 @@ impl FakeHotkeyBackend {
 }
 
 impl GlobalHotkeyBackend for FakeHotkeyBackend {
-    fn register(
-        &mut self,
-        action: HotkeyAction,
-        binding: HotkeyBinding,
-    ) -> Result<(), HotkeyError> {
+    fn register(&mut self, action: HotkeyAction, binding: HotkeyBinding) -> Result<(), HotkeyError> {
         if binding.is_bound() {
             self.registered.insert(action, binding);
         } else {
@@ -170,9 +148,7 @@ pub fn apply_bindings(
 ) -> Vec<(HotkeyAction, HotkeyError)> {
     bindings
         .iter()
-        .filter_map(|&(action, binding)| {
-            backend.register(action, binding).err().map(|e| (action, e))
-        })
+        .filter_map(|&(action, binding)| backend.register(action, binding).err().map(|e| (action, e)))
         .collect()
 }
 
@@ -204,19 +180,8 @@ pub struct KeyboardListener {
 }
 
 impl KeyboardListener {
-    pub fn new(
-        platform: Platform,
-        alt_clipboard_reader: Arc<AtomicBool>,
-        force_read: Arc<AtomicBool>,
-    ) -> Self {
-        Self {
-            platform,
-            capture: None,
-            alt_clipboard_reader,
-            force_read,
-            f3_held: false,
-            passive_hotkeys: Vec::new(),
-        }
+    pub fn new(platform: Platform, alt_clipboard_reader: Arc<AtomicBool>, force_read: Arc<AtomicBool>) -> Self {
+        Self { platform, capture: None, alt_clipboard_reader, force_read, f3_held: false, passive_hotkeys: Vec::new() }
     }
 
     /// Bindings matched on the passive hook itself, like Java. Leave empty when a [`GlobalHotkeyBackend`] triggers hotkeys.
@@ -245,10 +210,7 @@ impl KeyboardListener {
     /// Returns passive hotkeys triggered by the event.
     pub fn on_key_event(&mut self, event: KeyEvent) -> Vec<HotkeyAction> {
         if event.pressed {
-            self.on_key_pressed(KeyPress {
-                key: event.key,
-                modifiers: event.modifiers,
-            })
+            self.on_key_pressed(KeyPress { key: event.key, modifiers: event.modifiers })
         } else {
             if self.alt_clipboard_reader.load(Ordering::SeqCst) && event.key == Key::F3 {
                 self.f3_held = false;
@@ -267,20 +229,13 @@ impl KeyboardListener {
             } else {
                 // Lock-key and mouse-button bits would make the stored hotkey depend on incidental state.
                 let modifiers = press.modifiers & mask::KEYBOARD_MODIFIERS;
-                CaptureResult::Captured(HotkeyBinding::from_press(
-                    KeyPress { modifiers, ..press },
-                    self.platform,
-                ))
+                CaptureResult::Captured(HotkeyBinding::from_press(KeyPress { modifiers, ..press }, self.platform))
             };
             let _ = tx.send(result);
             return Vec::new();
         }
-        let triggered = self
-            .passive_hotkeys
-            .iter()
-            .filter(|(_, b)| b.matches(press, self.platform))
-            .map(|(a, _)| *a)
-            .collect();
+        let triggered =
+            self.passive_hotkeys.iter().filter(|(_, b)| b.matches(press, self.platform)).map(|(a, _)| *a).collect();
         if self.alt_clipboard_reader.load(Ordering::SeqCst) {
             if press.key == Key::F3 {
                 self.f3_held = true;
@@ -321,17 +276,11 @@ impl RdevTranslator {
         } else {
             self.held &= !modifier_bit;
         }
-        let key = generic
-            .or_else(|| Key::from_rdev(rdev_key))
-            .unwrap_or(match rdev_key {
-                rdev::Key::Unknown(code) => Key::Raw(code as i32),
-                _ => Key::Raw(-2),
-            });
-        Some(KeyEvent {
-            pressed,
-            key,
-            modifiers: self.held,
-        })
+        let key = generic.or_else(|| Key::from_rdev(rdev_key)).unwrap_or(match rdev_key {
+            rdev::Key::Unknown(code) => Key::Raw(code as i32),
+            _ => Key::Raw(-2),
+        });
+        Some(KeyEvent { pressed, key, modifiers: self.held })
     }
 }
 
@@ -348,10 +297,7 @@ pub fn spawn_rdev_hook(
             let mut translator = RdevTranslator::default();
             let result = rdev::listen(move |event| {
                 if let Some(key_event) = translator.translate(&event.event_type) {
-                    let triggered = listener
-                        .lock()
-                        .map(|mut l| l.on_key_event(key_event))
-                        .unwrap_or_default();
+                    let triggered = listener.lock().map(|mut l| l.on_key_event(key_event)).unwrap_or_default();
                     for action in triggered {
                         on_hotkey(action);
                     }
@@ -370,22 +316,11 @@ mod tests {
 
     fn listener(alt: bool) -> (KeyboardListener, Arc<AtomicBool>) {
         let force = Arc::new(AtomicBool::new(false));
-        (
-            KeyboardListener::new(
-                Platform::Linux,
-                Arc::new(AtomicBool::new(alt)),
-                force.clone(),
-            ),
-            force,
-        )
+        (KeyboardListener::new(Platform::Linux, Arc::new(AtomicBool::new(alt)), force.clone()), force)
     }
 
     fn press(key: Key, modifiers: i32) -> KeyEvent {
-        KeyEvent {
-            pressed: true,
-            key,
-            modifiers,
-        }
+        KeyEvent { pressed: true, key, modifiers }
     }
 
     #[test]
@@ -396,9 +331,7 @@ mod tests {
         l.on_key_event(press(Key::Control, mask::CTRL_L));
         assert!(rx.try_recv().is_err());
         l.on_key_event(press(Key::KeyR, mask::CTRL_L | 8192));
-        let CaptureResult::Captured(b) = rx.try_recv().unwrap() else {
-            panic!()
-        };
+        let CaptureResult::Captured(b) = rx.try_recv().unwrap() else { panic!() };
         assert_eq!(b.key(Platform::Linux), Some(Key::KeyR));
         assert_eq!(b.modifier, mask::CTRL_L);
         assert!(!l.is_capturing());
@@ -434,11 +367,7 @@ mod tests {
         l.on_key_event(press(Key::F3, 0));
         l.on_key_event(press(Key::KeyC, 0));
         assert!(force.swap(false, Ordering::SeqCst));
-        l.on_key_event(KeyEvent {
-            pressed: false,
-            key: Key::F3,
-            modifiers: 0,
-        });
+        l.on_key_event(KeyEvent { pressed: false, key: Key::F3, modifiers: 0 });
         l.on_key_event(press(Key::KeyC, 0));
         assert!(!force.load(Ordering::SeqCst));
     }
@@ -456,36 +385,21 @@ mod tests {
         let mut t = RdevTranslator::default();
         t.translate(&rdev::EventType::KeyPress(rdev::Key::ControlLeft));
         t.translate(&rdev::EventType::KeyPress(rdev::Key::ShiftRight));
-        let e = t
-            .translate(&rdev::EventType::KeyPress(rdev::Key::KeyR))
-            .unwrap();
-        assert_eq!(
-            (e.key, e.modifiers),
-            (Key::KeyR, mask::CTRL_L | mask::SHIFT_R)
-        );
+        let e = t.translate(&rdev::EventType::KeyPress(rdev::Key::KeyR)).unwrap();
+        assert_eq!((e.key, e.modifiers), (Key::KeyR, mask::CTRL_L | mask::SHIFT_R));
         t.translate(&rdev::EventType::KeyRelease(rdev::Key::ControlLeft));
-        let e = t
-            .translate(&rdev::EventType::KeyPress(rdev::Key::Num1))
-            .unwrap();
+        let e = t.translate(&rdev::EventType::KeyPress(rdev::Key::Num1)).unwrap();
         assert_eq!((e.key, e.modifiers), (Key::Digit1, mask::SHIFT_R));
-        assert!(t
-            .translate(&rdev::EventType::MouseMove { x: 0.0, y: 0.0 })
-            .is_none());
+        assert!(t.translate(&rdev::EventType::MouseMove { x: 0.0, y: 0.0 }).is_none());
     }
 
     #[test]
     fn fake_backend_triggers_registered_actions() {
         let mut backend = FakeHotkeyBackend::default();
-        let binding = HotkeyBinding {
-            code: 1,
-            modifier: 0,
-        };
+        let binding = HotkeyBinding { code: 1, modifier: 0 };
         let failures = apply_bindings(
             &mut backend,
-            &[
-                (HotkeyAction::Reset, binding),
-                (HotkeyAction::Undo, HotkeyBinding::UNBOUND),
-            ],
+            &[(HotkeyAction::Reset, binding), (HotkeyAction::Undo, HotkeyBinding::UNBOUND)],
         );
         assert!(failures.is_empty());
         backend.trigger(HotkeyAction::Reset);
@@ -496,10 +410,7 @@ mod tests {
 
     impl KeyEvent {
         fn into_press(self) -> KeyPress {
-            KeyPress {
-                key: self.key,
-                modifiers: self.modifiers,
-            }
+            KeyPress { key: self.key, modifiers: self.modifiers }
         }
     }
 }

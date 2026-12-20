@@ -92,10 +92,7 @@ pub fn parse_f3c(string: &str) -> Option<F3CData> {
         vertical_angle: parse_java_double(substrings[10])?,
         dimension: parse_dimension(world),
     };
-    [data.x, data.y, data.z, data.horizontal_angle, data.vertical_angle]
-        .iter()
-        .all(|v| v.is_finite())
-        .then_some(data)
+    [data.x, data.y, data.z, data.horizontal_angle, data.vertical_angle].iter().all(|v| v.is_finite()).then_some(data)
 }
 
 fn parse_dimension(world: &str) -> Option<Dimension> {
@@ -145,12 +142,7 @@ pub fn parse_input_1_12(string: &str) -> Option<InputData1_12> {
         Some(s) => parse_java_int(s)?,
         None => 0,
     };
-    Some(InputData1_12 {
-        x,
-        z,
-        horizontal_angle,
-        correction_increments,
-    })
+    Some(InputData1_12 { x, z, horizontal_angle, correction_increments })
 }
 
 /// Same precedence as Java's `CoordinateInputSource.onClipboardModified`.
@@ -180,14 +172,11 @@ pub fn truncate_clipboard(s: &str) -> &str {
 mod tests {
     use super::*;
 
-    const F3C: &str =
-        "/execute in minecraft:overworld run tp @s 1213.26 71.00 -318.63 -45.53 -31.39";
+    const F3C: &str = "/execute in minecraft:overworld run tp @s 1213.26 71.00 -318.63 -45.53 -31.39";
 
     #[test]
     fn parses_f3c() {
-        let ClipboardInput::Detailed(p) = parse_clipboard(F3C).unwrap() else {
-            panic!()
-        };
+        let ClipboardInput::Detailed(p) = parse_clipboard(F3C).unwrap() else { panic!() };
         assert_eq!(p.x_in_player_dimension, 1213.26);
         assert_eq!(p.y_in_player_dimension, Some(71.0));
         assert_eq!(p.z_in_player_dimension, -318.63);
@@ -198,10 +187,7 @@ mod tests {
 
     #[test]
     fn parses_other_dimensions_and_unknown() {
-        let nether = parse_f3c(
-            "/execute in minecraft:the_nether run tp @s -217.82 85.00 6.88 -133.68 81.14",
-        )
-        .unwrap();
+        let nether = parse_f3c("/execute in minecraft:the_nether run tp @s -217.82 85.00 6.88 -133.68 81.14").unwrap();
         assert_eq!(nether.dimension, Some(Dimension::Nether));
         assert!(nether.player_position().looking_below_horizon());
         let end = parse_f3c("/execute in minecraft:the_end run tp @s 0 64 0 0 0").unwrap();
@@ -241,38 +227,17 @@ mod tests {
     #[test]
     fn parses_1_12_input() {
         let d = parse_input_1_12("100 -200 45.5").unwrap();
-        assert_eq!(
-            (d.x, d.z, d.horizontal_angle, d.correction_increments),
-            (100.5, -199.5, 45.5, 0)
-        );
+        assert_eq!((d.x, d.z, d.horizontal_angle, d.correction_increments), (100.5, -199.5, 45.5, 0));
         let d = parse_input_1_12("100.25 -200.0 45 3").unwrap();
-        assert_eq!(
-            (d.x, d.z, d.horizontal_angle, d.correction_increments),
-            (100.25, -200.0, 45.0, 3)
-        );
-        for s in [
-            "",
-            "1 2",
-            "1 2 3 4 5",
-            "1 2 3 4.5",
-            "1 2 x",
-            "1  2 3",
-            "a b c",
-        ] {
+        assert_eq!((d.x, d.z, d.horizontal_angle, d.correction_increments), (100.25, -200.0, 45.0, 3));
+        for s in ["", "1 2", "1 2 3 4 5", "1 2 3 4.5", "1 2 x", "1  2 3", "a b c"] {
             assert_eq!(parse_input_1_12(s), None, "{s:?}");
         }
     }
 
     #[test]
     fn parses_f3i() {
-        assert_eq!(
-            parse_f3i("/setblock 10 -20 30 minecraft:stone"),
-            Some(F3IData {
-                x: 10,
-                y: -20,
-                z: 30
-            })
-        );
+        assert_eq!(parse_f3i("/setblock 10 -20 30 minecraft:stone"), Some(F3IData { x: 10, y: -20, z: 30 }));
         for s in [
             "/setblock 1 2 3",
             "/setblock 1.5 2 3 x",
@@ -282,10 +247,7 @@ mod tests {
         ] {
             assert_eq!(parse_f3i(s), None, "{s:?}");
         }
-        assert!(matches!(
-            parse_clipboard("/setblock 1 2 3 minecraft:stone"),
-            Some(ClipboardInput::F3I(_))
-        ));
+        assert!(matches!(parse_clipboard("/setblock 1 2 3 minecraft:stone"), Some(ClipboardInput::F3I(_))));
     }
 
     #[test]

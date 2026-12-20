@@ -18,30 +18,15 @@ fn test_f3c(data: &str) -> (String, i32) {
     };
     // A leading minus on the angle is not a correction, as in the Java helper's callers.
     assert!(!angle.is_empty());
-    (
-        format!(
-            "/execute in minecraft:overworld run tp @s {} 69.00 {} {} -31.43",
-            parts[0], parts[1], angle
-        ),
-        correction,
-    )
+    (format!("/execute in minecraft:overworld run tp @s {} 69.00 {} {} -31.43", parts[0], parts[1], angle), correction)
 }
 
 #[test]
 fn test_f3c_helper_output_parses() {
     let (f3c, correction) = test_f3c("1213.26 -318.63 45.53+2");
     assert_eq!(correction, 2);
-    let ClipboardInput::Detailed(p) = parse_clipboard(&f3c).unwrap() else {
-        panic!()
-    };
-    assert_eq!(
-        (
-            p.x_in_player_dimension,
-            p.z_in_player_dimension,
-            p.horizontal_angle
-        ),
-        (1213.26, -318.63, 45.53)
-    );
+    let ClipboardInput::Detailed(p) = parse_clipboard(&f3c).unwrap() else { panic!() };
+    assert_eq!((p.x_in_player_dimension, p.z_in_player_dimension, p.horizontal_angle), (1213.26, -318.63, 45.53));
     assert_eq!(p.y_in_player_dimension, Some(69.0));
     assert_eq!(p.vertical_angle, Some(-31.43));
 }
@@ -64,11 +49,7 @@ fn every_clipboard_string_used_by_the_java_tests_parses() {
 #[test]
 fn java_float_formatting_in_preferences_test_parses() {
     // PreferencesIntegrationTests formats a Java float with %s, which can produce E notation.
-    for (s, v) in [
-        ("-3.4028235E38", -3.4028235E38),
-        ("1.0E-4", 1e-4),
-        ("123.45", 123.45),
-    ] {
+    for (s, v) in [("-3.4028235E38", -3.4028235E38), ("1.0E-4", 1e-4), ("123.45", 123.45)] {
         let f3c = format!("/execute in minecraft:overworld run tp @s 0 64 0 {s} -31");
         assert_eq!(parse_f3c(&f3c).unwrap().horizontal_angle, v);
     }
@@ -82,19 +63,15 @@ fn turkish_text_is_never_parsed_through_locale() {
     // Java accepts "Infinity" but not "INFINITY"; both are then rejected as non-finite.
     assert_eq!(nbb_input::java_parse::parse_java_double("Infinity"), Some(f64::INFINITY));
     assert_eq!(nbb_input::java_parse::parse_java_double("INFINITY"), None);
-    assert!(
-        parse_f3c("/execute in minecraft:overworld run tp @s 1.5 70.00 -2.5 Infinity -31.0")
-            .is_none()
-    );
+    assert!(parse_f3c("/execute in minecraft:overworld run tp @s 1.5 70.00 -2.5 Infinity -31.0").is_none());
     assert_eq!(parse_clipboard("ıİ iI"), None);
 }
 
 #[test]
 fn nether_position_scales_to_overworld() {
-    let ClipboardInput::Detailed(p) = parse_clipboard(
-        "/execute in minecraft:the_nether run tp @s -217.82 85.00 6.88 -133.68 81.14",
-    )
-    .unwrap() else {
+    let ClipboardInput::Detailed(p) =
+        parse_clipboard("/execute in minecraft:the_nether run tp @s -217.82 85.00 6.88 -133.68 81.14").unwrap()
+    else {
         panic!()
     };
     assert_eq!(p.dimension, Dimension::Nether);
@@ -108,12 +85,8 @@ fn nether_position_scales_to_overworld() {
 ///    "correction_increments": i32}]` where unused fields are omitted.
 #[test]
 fn replay_java_clipboard_fixtures() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/input/clipboard_inputs.json"
-    );
-    let text =
-        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("missing fixture {path}: {e}"));
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/input/clipboard_inputs.json");
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("missing fixture {path}: {e}"));
     let cases: serde_json::Value = serde_json::from_str(&text).unwrap();
     for case in cases.as_array().unwrap() {
         let input = case["input"].as_str().unwrap();
@@ -131,19 +104,11 @@ fn replay_java_clipboard_fixtures() {
                 assert_eq!(Some(p.x_in_player_dimension), f("x"), "{input}");
                 assert_eq!(Some(p.z_in_player_dimension), f("z"), "{input}");
                 assert_eq!(Some(p.horizontal_angle), f("horizontal_angle"), "{input}");
-                assert_eq!(
-                    f64::from(p.correction_increments),
-                    f("correction_increments").unwrap_or(0.0),
-                    "{input}"
-                );
+                assert_eq!(f64::from(p.correction_increments), f("correction_increments").unwrap_or(0.0), "{input}");
             }
             (Some("f3i"), Some(ClipboardInput::F3I(d))) => {
                 assert_eq!(
-                    (
-                        Some(f64::from(d.x)),
-                        Some(f64::from(d.y)),
-                        Some(f64::from(d.z))
-                    ),
+                    (Some(f64::from(d.x)), Some(f64::from(d.y)), Some(f64::from(d.z))),
                     (f("x"), f("y"), f("z")),
                     "{input}"
                 );
@@ -241,25 +206,14 @@ fn number_parsing_matches_java_golden_corpus() {
     let mut checked = 0;
     for line in golden.lines() {
         let mut parts = line.rsplitn(3, ' ');
-        let (int_result, double_result, hex) = (
-            parts.next().unwrap(),
-            parts.next().unwrap(),
-            parts.next().unwrap_or(""),
-        );
-        let bytes: Vec<u8> = (0..hex.len() / 2)
-            .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
-            .collect();
+        let (int_result, double_result, hex) =
+            (parts.next().unwrap(), parts.next().unwrap(), parts.next().unwrap_or(""));
+        let bytes: Vec<u8> =
+            (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect();
         let input = String::from_utf8(bytes).unwrap();
 
-        let got_double = parse_java_double(&input).map(|v| {
-            if v.is_nan() {
-                0x7ff8000000000000
-            } else {
-                v.to_bits()
-            }
-        });
-        let want_double =
-            (double_result != "ERR").then(|| u64::from_str_radix(double_result, 16).unwrap());
+        let got_double = parse_java_double(&input).map(|v| if v.is_nan() { 0x7ff8000000000000 } else { v.to_bits() });
+        let want_double = (double_result != "ERR").then(|| u64::from_str_radix(double_result, 16).unwrap());
         assert_eq!(got_double, want_double, "double {input:?}");
 
         let got_int = nbb_input::java_parse::parse_java_int(&input);

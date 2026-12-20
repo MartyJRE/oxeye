@@ -95,20 +95,14 @@ fn parse_hex_float(rest: &str) -> Option<f64> {
     if int_part.is_empty() && frac_part.is_empty() {
         return None;
     }
-    if !int_part.bytes().all(|b| b.is_ascii_hexdigit())
-        || !frac_part.bytes().all(|b| b.is_ascii_hexdigit())
-    {
+    if !int_part.bytes().all(|b| b.is_ascii_hexdigit()) || !frac_part.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     let mut bits: u64 = 0;
     let mut sticky = false;
     // Binary exponent adjustment: each dropped integer digit adds 4, each kept fraction digit subtracts 4.
     let mut exp2: i64 = 0;
-    for (digit, is_fraction) in int_part
-        .bytes()
-        .map(|b| (b, false))
-        .chain(frac_part.bytes().map(|b| (b, true)))
-    {
+    for (digit, is_fraction) in int_part.bytes().map(|b| (b, false)).chain(frac_part.bytes().map(|b| (b, true))) {
         let v = (digit as char).to_digit(16).unwrap() as u64;
         if bits >> 56 == 0 {
             bits = (bits << 4) | v;
@@ -128,11 +122,7 @@ fn parse_hex_float(rest: &str) -> Option<f64> {
     if sticky {
         bits |= 1;
     }
-    let explicit_exp: i64 = exp.parse::<i64>().unwrap_or(if exp.starts_with('-') {
-        -100_000
-    } else {
-        100_000
-    });
+    let explicit_exp: i64 = exp.parse::<i64>().unwrap_or(if exp.starts_with('-') { -100_000 } else { 100_000 });
     let total = (exp2 + explicit_exp).clamp(-5000, 5000) as i32;
     Some(ldexp(bits as f64, total))
 }
