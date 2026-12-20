@@ -2,19 +2,21 @@
 //! changes. It is shared as `Arc<Mutex<Core>>`, so the clipboard, hotkey and instance threads change the model
 //! without waiting for a frame, like Java's listener threads do.
 
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nbb_core::model::input::{on_clipboard_input, ActiveInstanceInputHandler, HotkeyInputHandler};
 use nbb_core::model::input_data::MinecraftWorld;
 use nbb_core::model::ModelState;
 use nbb_core::preferences::Preferences;
-use nbb_input::{model_hotkey, ClipboardInput, HotkeyAction};
+use nbb_input::{model_hotkey, ClipboardInput, HotkeyAction, KeyboardListener};
 use nbb_platform::mcinstance::{InstanceEvent, WorldFile};
 use nbb_platform::prefs::PrefsStore;
 use nbb_platform::savestate::SaveStateFile;
 use nbb_services::i18n::{I18n, Language};
 use nbb_services::overlay::{OverlayController, OverlaySettings, PngFileWriter, Renderer};
-use nbb_services::theme::{Theme, ThemeRegistry};
+use nbb_services::theme::{CustomTheme, Theme, ThemeRegistry, DARK_THEME_UID};
 use nbb_services::update_checker::VersionUrl;
 
 use crate::input::InputHandles;
@@ -28,6 +30,14 @@ const AUTO_RESET_DELAY: Duration = Duration::from_secs(15 * 60);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowRequest {
     ToggleMinimized,
+}
+
+/// What the calibration dialog is fed with while it is open, with the preferences in effect at that moment.
+#[derive(Debug, Clone)]
+pub enum CalibrationInput {
+    Clipboard(ClipboardInput, Box<Preferences>),
+    Increment(Box<Preferences>),
+    Decrement(Box<Preferences>),
 }
 
 pub struct Core {
@@ -46,6 +56,11 @@ pub struct Core {
     update: Option<VersionUrl>,
     window_position: Option<(i32, i32)>,
     input: Option<InputHandles>,
+    keyboard: Option<Arc<Mutex<KeyboardListener>>>,
+    hotkeys_available: bool,
+    supports_world_reading: bool,
+    calibration: Option<Sender<CalibrationInput>>,
+    language_revision: u64,
 }
 
 /// `Locale.getDefault()` as a tag, from the environment.
@@ -103,6 +118,11 @@ impl Core {
             update: None,
             window_position: None,
             input: None,
+            keyboard: None,
+            hotkeys_available: false,
+            supports_world_reading: false,
+            calibration: None,
+            language_revision: 0,
         };
         if restore {
             core.restore_saved_state();
@@ -159,7 +179,58 @@ impl Core {
 
     pub fn set_input(&mut self, input: InputHandles) {
         input.apply_preferences(self.model.preferences());
+        self.keyboard = Some(input.listener());
+        self.hotkeys_available = input.hotkeys_available();
+        self.supports_world_reading = input.supports_world_reading();
         self.input = Some(input);
+    }
+
+    /// Where the settings window captures hotkeys. Without it the hotkey settings are hidden, like Java's
+    /// `KeyboardListener.registered`.
+    pub fn set_keyboard(&mut self, listener: Arc<Mutex<KeyboardListener>>) {
+        self.keyboard = Some(listener);
+        self.hotkeys_available = true;
+    }
+
+    pub fn keyboard(&self) -> Option<Arc<Mutex<KeyboardListener>>> {
+        self.keyboard.clone().filter(|_| self.hotkeys_available())
+    }
+
+    pub fn hotkeys_available(&self) -> bool {
+        self.hotkeys_available && self.input.as_ref().is_none_or(InputHandles::hotkeys_available)
+    }
+
+    pub fn supports_world_reading(&self) -> bool {
+        self.supports_world_reading
+    }
+
+    /// Bumped when the language changes, so the window can reload its fonts.
+    pub fn language_revision(&self) -> u64 {
+        self.language_revision
+    }
+
+    /// What the publishers want the user to see, such as the API port being taken.
+    pub fn publisher_errors(&self) -> Vec<String> {
+        self.publishers.iter().filter_map(|p| p.error()).collect()
+    }
+
+    /// Redirects clipboard input and the angle hotkeys to the calibration dialog and freezes the model, like
+    /// Java disabling its action executor.
+    pub fn start_calibration(&mut self, sink: Sender<CalibrationInput>) {
+        if self.calibration.is_none() {
+            self.model.disable_actions();
+        }
+        self.calibration = Some(sink);
+    }
+
+    pub fn stop_calibration(&mut self) {
+        if self.calibration.take().is_some() {
+            self.model.enable_actions();
+        }
+    }
+
+    pub fn is_calibrating(&self) -> bool {
+        self.calibration.is_some()
     }
 
     /// Called after every mutation: wakes the UI and updates what follows the model.
@@ -185,11 +256,25 @@ impl Core {
     // ---- inputs ----
 
     pub fn on_clipboard(&mut self, input: ClipboardInput) {
+        if let Some(sink) = &self.calibration {
+            let _ = sink.send(CalibrationInput::Clipboard(input, Box::new(self.model.preferences().clone())));
+            return;
+        }
         on_clipboard_input(&mut self.model, input.into());
         self.after_change();
     }
 
     pub fn on_hotkey(&mut self, action: HotkeyAction) -> Option<WindowRequest> {
+        if let Some(sink) = &self.calibration {
+            let preferences = Box::new(self.model.preferences().clone());
+            match action {
+                HotkeyAction::Increment => drop(sink.send(CalibrationInput::Increment(preferences))),
+                HotkeyAction::Decrement => drop(sink.send(CalibrationInput::Decrement(preferences))),
+                HotkeyAction::Minimize => return Some(WindowRequest::ToggleMinimized),
+                _ => {}
+            }
+            return None;
+        }
         let Some(hotkey) = model_hotkey(action) else { return Some(WindowRequest::ToggleMinimized) };
         HotkeyInputHandler::on_hotkey(&mut self.model, hotkey);
         self.after_change();
@@ -224,14 +309,63 @@ impl Core {
         let now = self.now_ms();
         let (model, i18n, themes) = (&self.model, &self.i18n, &self.themes);
         self.overlay.set_settings(overlay_settings(&prefs), now, &mut || overlay_view(model, i18n, themes));
+        self.overlay.mark_changed(now, &mut || overlay_view(model, i18n, themes));
         if let Some(input) = &self.input {
             input.apply_preferences(&prefs);
         }
         for publisher in &mut self.publishers {
             publisher.preferences_changed(&prefs);
+            publisher.publish(&self.model);
         }
         self.save_preferences();
-        self.after_change();
+        self.last_revision = self.model.revision();
+        (self.wake)();
+    }
+
+    /// Switches the UI language at once. Unknown tags are ignored.
+    pub fn set_language(&mut self, tag: &str) {
+        let Some(language) = Language::from_tag(tag) else { return };
+        if language == self.i18n.language() {
+            return;
+        }
+        self.i18n = I18n::new(language);
+        self.overlay.set_renderer(Renderer::new(self.i18n.clone()));
+        self.language_revision += 1;
+        let mut preferences = self.model.preferences().clone();
+        preferences.language = language.tag.to_owned();
+        self.update_preferences(preferences);
+    }
+
+    pub fn create_custom_theme(&mut self) -> i32 {
+        let uid = self.themes.create_custom_theme();
+        self.persist_themes(None);
+        uid
+    }
+
+    /// Falls back to the dark theme when the deleted one was in use.
+    pub fn delete_custom_theme(&mut self, uid: i32) {
+        if self.themes.delete_custom_theme(uid) {
+            self.persist_themes((self.model.preferences().theme == uid).then_some(DARK_THEME_UID));
+        }
+    }
+
+    /// Replaces a custom theme with the edited copy, name included.
+    pub fn save_custom_theme(&mut self, uid: i32, edited: &CustomTheme) {
+        if let Some(theme) = self.themes.get_custom_mut(uid) {
+            theme.set_from_theme(edited.theme(), true);
+            self.persist_themes(None);
+        }
+    }
+
+    fn persist_themes(&mut self, select: Option<i32>) {
+        let (names, strings) = self.themes.serialize_custom_themes();
+        let mut preferences = self.model.preferences().clone();
+        preferences.custom_themes_names = names;
+        preferences.custom_themes_string = strings;
+        if let Some(uid) = select {
+            preferences.theme = uid;
+        }
+        self.update_preferences(preferences);
     }
 
     /// Remembers where the window is; it is written with the preferences, not through the model.

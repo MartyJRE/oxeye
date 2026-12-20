@@ -12,6 +12,11 @@ pub trait StatePublisher: Send {
     /// Preferences changed, for example `enable_http_server` was toggled.
     fn preferences_changed(&mut self, _preferences: &Preferences) {}
 
+    /// Something the user should be told about, such as the port being taken.
+    fn error(&self) -> Option<String> {
+        None
+    }
+
     /// The app is exiting.
     fn shutdown(&mut self) {}
 }
