@@ -1,6 +1,25 @@
 [package]
 name = "nbb-app"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Rust port of Ninjabrain Bot by Ninjabrain1"
+
+[[bin]]
+name = "nbb-app"
+path = "src/main.rs"
 
 [dependencies]
+nbb-core.workspace = true
+nbb-input = { path = "../nbb-input" }
+nbb-platform = { path = "../nbb-platform" }
+nbb-services = { path = "../nbb-services" }
+eframe = "0.38"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+egui_kittest = "0.38"
+egui = { package = "egui", version = "0.38" }

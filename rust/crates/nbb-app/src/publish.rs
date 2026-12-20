@@ -1,0 +1,17 @@
+//! Where the HTTP API (`nbb-services::api`) plugs in. Register an implementation with
+//! [`Core::add_publisher`](crate::core::Core::add_publisher) in `main.rs`; it is called after every change of the
+//! model, on whichever thread caused it.
+
+use nbb_core::model::ModelState;
+use nbb_core::preferences::Preferences;
+
+pub trait StatePublisher: Send {
+    /// The model changed. Read what the API serves from it; do not block for long.
+    fn publish(&mut self, model: &ModelState);
+
+    /// Preferences changed, for example `enable_http_server` was toggled.
+    fn preferences_changed(&mut self, _preferences: &Preferences) {}
+
+    /// The app is exiting.
+    fn shutdown(&mut self) {}
+}
