@@ -79,9 +79,12 @@ fn turkish_text_is_never_parsed_through_locale() {
     // Regression for the Java crash fixed in 44cc82c: turkish case mapping of "I" must not matter anywhere.
     let f3c = "/execute in minecraft:overworld run tp @s 1.5 70.00 -2.5 INFINITY -31.0";
     assert!(parse_f3c(f3c).is_none());
+    // Java accepts "Infinity" but not "INFINITY"; both are then rejected as non-finite.
+    assert_eq!(nbb_input::java_parse::parse_java_double("Infinity"), Some(f64::INFINITY));
+    assert_eq!(nbb_input::java_parse::parse_java_double("INFINITY"), None);
     assert!(
         parse_f3c("/execute in minecraft:overworld run tp @s 1.5 70.00 -2.5 Infinity -31.0")
-            .is_some()
+            .is_none()
     );
     assert_eq!(parse_clipboard("ıİ iI"), None);
 }

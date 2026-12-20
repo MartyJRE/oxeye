@@ -84,14 +84,18 @@ pub fn parse_f3c(string: &str) -> Option<F3CData> {
         return None;
     }
     let world = substrings[2];
-    Some(F3CData {
+    let data = F3CData {
         x: parse_java_double(substrings[6])?,
         y: parse_java_double(substrings[7])?,
         z: parse_java_double(substrings[8])?,
         horizontal_angle: parse_java_double(substrings[9])?,
         vertical_angle: parse_java_double(substrings[10])?,
         dimension: parse_dimension(world),
-    })
+    };
+    [data.x, data.y, data.z, data.horizontal_angle, data.vertical_angle]
+        .iter()
+        .all(|v| v.is_finite())
+        .then_some(data)
 }
 
 fn parse_dimension(world: &str) -> Option<Dimension> {
@@ -134,6 +138,9 @@ pub fn parse_input_1_12(string: &str) -> Option<InputData1_12> {
     let x = block_adjusted(substrings[0])?;
     let z = block_adjusted(substrings[1])?;
     let horizontal_angle = parse_java_double(substrings[2])?;
+    if !(x.is_finite() && z.is_finite() && horizontal_angle.is_finite()) {
+        return None;
+    }
     let correction_increments = match substrings.get(3) {
         Some(s) => parse_java_int(s)?,
         None => 0,
