@@ -1,5 +1,6 @@
 //! Ports of `src/test/java/ninjabrainbot/model/statistics/*`.
 
+use nbb_core::math;
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 use std::sync::OnceLock;
@@ -10,7 +11,7 @@ use nbb_core::endereye::{EnderEyeThrow, EnderEyeThrowType};
 use nbb_core::position::{OverworldPosition, OverworldRay};
 use nbb_core::settings::{CalculatorSettings, StandardDeviationSettings};
 use nbb_core::statistics::{Prior, RayApproximatedPrior};
-use nbb_core::stronghold::{Chunk, Ring};
+use nbb_core::stronghold::{Chunk, Ring, MAX_CHUNK};
 use nbb_core::version::McVersion;
 
 struct Ray(f64, f64, f64);
@@ -154,6 +155,17 @@ fn prior_probability_at_given_coords_is_independent_of_radius() {
     }
 }
 
+#[test]
+fn prior_probability_at_given_coords_is_independent_of_center() {
+    for (x, z, dx, dz) in [(128, 0, 10, 0), (100, -100, 0, 7), (-50, 111, 5, -12), (-150, -10, -20, 20)] {
+        let prior0 = Prior::new(x, z, 0, &no_divine());
+        let prior = Prior::new(x + dx, z + dz, dx.abs().max(dz.abs()), &no_divine());
+        let expected = prior0.chunks()[0].weight;
+        let actual = weight_at(prior.chunks(), x, z);
+        assert!((expected - actual).abs() <= 1e-12 * expected, "({x}, {z}): {expected} != {actual}");
+    }
+}
+
 // ---- ApproximatedPriorTests --------------------------------------------------------------
 
 #[test]
@@ -209,6 +221,19 @@ fn true_prior_second_ring() -> &'static HashMap<(i32, i32), f64> {
 
 fn ray_prior(x: f64, z: f64, angle: f64) -> RayApproximatedPrior {
     RayApproximatedPrior::new(&Ray(x, z, angle), 10.0 * PI / 180.0, &no_divine(), McVersion::Pre119)
+}
+
+#[test]
+fn ray_prior_chunks_stay_within_stronghold_bounds_when_ray_misses_all_rings() {
+    for (x, z, angle) in
+        [(1e5, 1e5, 180.0), (1e5, 1e5, -90.0), (1e5, 1e5, -135.0), (-1e5, 1e5, -90.0), (1e5, -1e5, 180.0)]
+    {
+        let prior = RayApproximatedPrior::new(&Ray(x, z, angle), 0.03 * PI / 180.0, &no_divine(), McVersion::Pre119);
+        for c in prior.chunks() {
+            assert!(c.x.abs().min(c.z.abs()) <= MAX_CHUNK, "chunk {c:?} is outside the stronghold rings");
+            assert_eq!(c.weight, 0.0);
+        }
+    }
 }
 
 #[test]
@@ -277,7 +302,7 @@ fn throw_from_diagonal_towards_origin_gives_finite_normalized_weights() {
             CalculatorSettings::new(true, McVersion::Pre119),
             StandardDeviationSettings { std, alt_std: std, manual_std: std, boat_std: std },
         );
-        let angle = -180.0 / PI * (-x).atan2(-z);
+        let angle = -180.0 / PI * math::atan2(-x, -z);
         let throws = [EnderEyeThrow::new(x, z, angle, -31.0, 0.0, 0, EnderEyeThrowType::Normal)];
         let posterior = calculator.posterior(&throws, &no_divine()).unwrap();
         assert!(!posterior.chunks().is_empty());
@@ -287,6 +312,28 @@ fn throw_from_diagonal_towards_origin_gives_finite_normalized_weights() {
             weight_sum += c.weight;
         }
         assert!((weight_sum - 1.0).abs() <= 1e-9, "({x}, {z}): weights sum to {weight_sum}");
+    }
+}
+
+#[test]
+fn closest_stronghold_condition_gives_zero_weight_outside_every_ring() {
+    for (x, z, angle, std) in
+        [(0.0, 0.0, -90.0, 0.1), (2000.0, 0.0, -90.0, 0.03), (-2000.0, 2000.0, 135.0, 0.1), (3000.0, 0.0, 90.0, 0.03)]
+    {
+        let calculator = Calculator::new(
+            CalculatorSettings::new(true, McVersion::Pre119),
+            StandardDeviationSettings { std, alt_std: std, manual_std: std, boat_std: std },
+        );
+        let throws = [EnderEyeThrow::new(x, z, angle, -31.0, 0.0, 0, EnderEyeThrowType::Normal)];
+        let posterior = calculator.posterior(&throws, &no_divine()).unwrap();
+        let mut chunks_outside_rings = 0;
+        for c in posterior.chunks() {
+            if Ring::containing(f64::from(c.x * c.x + c.z * c.z).sqrt()).is_none() {
+                assert_eq!(c.weight, 0.0, "Weight of {c:?} should be 0");
+                chunks_outside_rings += 1;
+            }
+        }
+        assert!(chunks_outside_rings > 0);
     }
 }
 

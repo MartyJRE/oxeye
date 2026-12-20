@@ -12,12 +12,14 @@ import ninjabrainbot.model.datastate.statistics.Prior;
 import ninjabrainbot.model.datastate.statistics.RayApproximatedPrior;
 import ninjabrainbot.model.datastate.stronghold.Chunk;
 import ninjabrainbot.model.datastate.stronghold.Ring;
+import ninjabrainbot.model.datastate.stronghold.StrongholdConstants;
 import ninjabrainbot.util.TestUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RayApproximatedPriorTests {
 
@@ -185,6 +187,17 @@ class RayApproximatedPriorTests {
 		double rootMeanSquare = Math.sqrt(totalSquaredError / numNonZeroChunks);
 		assertEquals(0, rootMeanSquare / averageWeightInRing, 0.03, "Relative RMS in ring exceeded maximum tolerance of 3%.");
 		assertEquals(0, meanError, 1e-6, "Mean error exceeded maximum tolerance of 1 PPM.");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "1e5, 1e5, 180", "1e5, 1e5, -90", "1e5, 1e5, -135", "-1e5, 1e5, -90", "1e5, -1e5, 180" })
+	void chunksStayWithinStrongholdBounds_whenRayMissesAllRings(double x, double z, double angle) {
+		IPrior rayApproximatedPrior = new RayApproximatedPrior(TestUtils.createRay(x, z, angle), 0.03 * Math.PI / 180, divineContext, McVersion.PRE_119);
+
+		for (Chunk chunk : rayApproximatedPrior.getChunks()) {
+			assertTrue(Math.min(Math.abs(chunk.x), Math.abs(chunk.z)) <= StrongholdConstants.maxChunk, "Chunk " + chunk + " is outside the stronghold rings.");
+			assertEquals(0, chunk.weight);
+		}
 	}
 
 }

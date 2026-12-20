@@ -4,6 +4,7 @@
 use crate::calculator::Calculator;
 use crate::divine::DivineContext;
 use crate::endereye::EnderEyeThrow;
+use crate::math;
 use crate::model::actions::endereye::change_last_angle;
 use crate::model::domainmodel::ListComponent;
 use crate::model::information::format_fixed;
@@ -176,8 +177,8 @@ impl Calibrator {
         let delta_z = f64::from(closest.z * 16 + 8) - t.z_in_overworld();
         let phi = t.horizontal_angle() * std::f64::consts::PI / 180.0;
         let perpendicular_distance = 100.0;
-        let mut next_x = t.x_in_overworld() + delta_x * 0.8 - phi.cos() * perpendicular_distance;
-        let mut next_z = t.z_in_overworld() + delta_z * 0.8 - phi.sin() * perpendicular_distance;
+        let mut next_x = t.x_in_overworld() + delta_x * 0.8 - math::cos(phi) * perpendicular_distance;
+        let mut next_z = t.z_in_overworld() + delta_z * 0.8 - math::sin(phi) * perpendicular_distance;
         // Face in the general direction of the stronghold
         let mut next_alpha = alpha_towards(&prediction, next_x, next_z) + ((self.random)() - 0.5) * 10.0;
         if self.is_boat_throw_calibrator {
@@ -262,5 +263,5 @@ impl Calibrator {
 fn alpha_towards(stronghold_chunk: &Chunk, x: f64, z: f64) -> f64 {
     let delta_x = f64::from(stronghold_chunk.x * 16 + 8) - x;
     let delta_z = f64::from(stronghold_chunk.z * 16 + 8) - z;
-    -180.0 / std::f64::consts::PI * delta_x.atan2(delta_z)
+    -180.0 / std::f64::consts::PI * math::atan2(delta_x, delta_z)
 }

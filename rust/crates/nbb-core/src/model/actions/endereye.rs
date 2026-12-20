@@ -1,5 +1,6 @@
 use super::{Action, ActionContext};
 use crate::endereye::EnderEyeThrow;
+use crate::math;
 use crate::model::domainmodel::ListComponent;
 use crate::preferences::{AngleAdjustmentType, Preferences};
 
@@ -76,8 +77,8 @@ fn angle_correction_amount_in_degrees(preferences: &Preferences, beta: f64, corr
     let change = match preferences.angle_adjustment_type {
         AngleAdjustmentType::Tall => {
             let to_rad = std::f64::consts::PI / 180.0;
-            (2.0 * (15.0 * to_rad).tan() / f64::from(preferences.resolution_height)).atan()
-                / (beta * to_rad).cos()
+            math::atan(2.0 * math::tan(15.0 * to_rad) / f64::from(preferences.resolution_height))
+                / math::cos(beta * to_rad)
                 / to_rad
         }
         AngleAdjustmentType::Custom => preferences.custom_adjustment,

@@ -1,5 +1,6 @@
 //! Port of `ApproximatedDensity`: radial stronghold density with biome snapping folded in.
 
+use crate::math;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
@@ -51,7 +52,7 @@ fn init() -> Tables {
             for i in 0..n {
                 let phi = 2.0 * PI * f64::from(i) / f64::from(n);
                 let r = f64::from(k * k + l * l).sqrt();
-                let dr = java_round_f32((r * phi.sin()) as f32).unsigned_abs() as usize;
+                let dr = java_round_f32((r * math::sin(phi)) as f32).unsigned_abs() as usize;
                 filter[dr] += f64::from(w);
                 // All offsets except dr=0 are double counted
                 sum += f64::from(if dr == 0 { w } else { 2 * w });

@@ -39,7 +39,9 @@ impl DiscretizedDensity {
         for i in index0..index1 {
             let min = java_max(min_x, self.x_from_index(i as i32));
             let max = java_min(max_x, self.x_from_index(i as i32 + 1));
-            self.discretized_density[i as usize] += density * (max - min);
+            if max > min {
+                self.discretized_density[i as usize] += density * (max - min);
+            }
         }
     }
 
@@ -71,5 +73,19 @@ impl DiscretizedDensity {
 
     fn x_from_index(&self, i: i32) -> f64 {
         self.min_x + self.length * f64::from(i) / self.discretized_density.len() as f64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interval_ending_just_before_bin_boundary_does_not_add_negative_density() {
+        let mut density = DiscretizedDensity::new(0.0, 2.0 * std::f64::consts::PI);
+        density.reset(48);
+        // One ulp below the lower boundary of bin 27, which still rounds into bin 27
+        density.add_density(0.0, 3.534291735288517, 1.0);
+        assert!(density.density(3.6) >= 0.0, "density was {}", density.density(3.6));
     }
 }

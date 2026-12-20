@@ -6,6 +6,7 @@
 mod support;
 
 use nbb_core::blind::BlindEvaluation;
+use nbb_core::math;
 use nbb_core::model::datastate::alladvancements::AllAdvancementsStructureType as Structure;
 use nbb_core::model::datastate::boat::BoatState;
 use nbb_core::model::datastate::result_type::ResultType;
@@ -131,10 +132,10 @@ fn one_eye_boat_calculated_travel_eye_spies() {
 
         let angle_error = h.model.calculator_result().unwrap().best_prediction().angle_error(&h.model.throws()[0]);
         let to_rad = std::f64::consts::PI / 180.0;
-        let smallest_possible_correction = (2.0 * (15.0 * to_rad).tan() / f64::from(h.preferences.resolution_height))
-            .atan()
-            / (-31.0 * to_rad).cos()
-            / to_rad;
+        let smallest_possible_correction =
+            math::atan(2.0 * math::tan(15.0 * to_rad) / f64::from(h.preferences.resolution_height))
+                / math::cos(-31.0 * to_rad)
+                / to_rad;
         assert!(angle_error.abs() < smallest_possible_correction, "{angle_error}");
     }
 }
@@ -284,7 +285,7 @@ fn blind_calculation_excellent() {
 #[test]
 fn blind_calculation_bad() {
     for (f3c, percent) in [
-        ("/execute in minecraft:the_nether run tp @s 21.65 80.00 170.19 -362.57 33.70", 6.0),
+        ("/execute in minecraft:the_nether run tp @s 21.65 80.00 170.19 -362.57 33.70", 5.8),
         ("/execute in minecraft:the_nether run tp @s -40.88 80.00 -155.30 -540.73 27.98", 4.0),
     ] {
         blind_test_base(f3c, percent, BlindEvaluation::Bad);
@@ -418,7 +419,7 @@ fn crosshair_correction_integration() {
         h.set_clipboard(&format!("/execute in minecraft:overworld run tp @s 0 64 0 {horizontal_angle} -31"));
         let horizontal_angle = f64::from(horizontal_angle);
         let packet_rounding_corrected =
-            horizontal_angle - 0.000824 * ((horizontal_angle + 45.0) * std::f64::consts::PI / 180.0).sin();
+            horizontal_angle - 0.000824 * math::sin((horizontal_angle + 45.0) * std::f64::consts::PI / 180.0);
         let actual = h.model.throws()[0].horizontal_angle();
         assert!(
             (actual - (packet_rounding_corrected + f64::from(crosshair_correction))).abs() < 1e-4,

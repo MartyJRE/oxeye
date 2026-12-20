@@ -175,13 +175,13 @@ public class ApiV1IntegrationTests {
 				 "    \"isBlindModeEnabled\": true," +
 				 "    \"hasDivine\": false," +
 				 "    \"blindResult\": {" +
-				 "        \"evaluation\": \"HIGHROLL_GOOD\"," +
+				 "        \"evaluation\": \"EXCELLENT\"," +
 				 "        \"xInNether\": -217.82," +
 				 "        \"improveDistance\": 8.071372233935255," +
 				 "        \"zInNether\": 6.88," +
 				 "        \"averageDistance\": 1086.9952915836398," +
 				 "        \"improveDirection\": 1.5392211114431098," +
-				 "        \"highrollProbability\": 0.10072320582001268," +
+				 "        \"highrollProbability\": 0.10155309454712286," +
 				 "        \"highrollThreshold\": 400" +
 				 "    }" +
 				 "}").replaceAll("\\s+", "");

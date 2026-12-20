@@ -163,9 +163,7 @@ impl Prior {
                     let x_offset_weight = f64::from(ow(k));
                     for l in -SNAPPING_RADIUS..=SNAPPING_RADIUS {
                         let z_offset_weight = f64::from(ow(l));
-                        // Java indexes the old grid z-major here although the grid is x-major, which mirrors
-                        // the snapping kernel across the diagonal through the centre. Kept to match Java.
-                        let idx2 = old_size1d * (j + l - old_z0) + i + k - old_x0;
+                        let idx2 = old_size1d * (i + k - old_x0) + j + l - old_z0;
                         w += old_chunks[idx2 as usize].weight * x_offset_weight * z_offset_weight / offset_weight_sum;
                     }
                 }
