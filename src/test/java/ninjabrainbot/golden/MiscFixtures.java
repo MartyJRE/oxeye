@@ -208,7 +208,7 @@ public class MiscFixtures {
 	}
 
 	/**
-	 * Shape consumed by the nbb-input replay test; cases with non-finite numbers are left out as JSON cannot hold them.
+	 * Shape consumed by the oxeye-input replay test; cases with non-finite numbers are left out as JSON cannot hold them.
 	 */
 	static Obj replayCase(String text, Obj base) {
 		Obj o = GoldenJson.obj().put("input", text);

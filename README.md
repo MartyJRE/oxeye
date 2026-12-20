@@ -1,4 +1,4 @@
-<p align="center"><img src="rust/crates/nbb-app/assets/icon/png/oxeye-256.png" width="128" alt="oxeye icon"></p>
+<p align="center"><img src="rust/crates/oxeye-app/assets/icon/png/oxeye-256.png" width="128" alt="oxeye icon"></p>
 
 # oxeye
 
@@ -27,7 +27,7 @@ oxeye needs a current stable Rust (1.95 or newer).
 
 ```sh
 cd rust
-cargo run -p nbb-app
+cargo run -p oxeye-app
 ```
 
 - **macOS:** global hotkeys need the Input Monitoring permission. When you start oxeye from a terminal, macOS uses the terminal's permission.

@@ -1,0 +1,39 @@
+//! Conversions into the plain-data inputs of `oxeye_core::model`, which cannot depend on this crate.
+
+use oxeye_core::model::input_data as model;
+
+use crate::clipboard::{ClipboardInput, F3IData};
+use crate::hotkey::HotkeyAction;
+
+impl From<F3IData> for model::F3IData {
+    fn from(data: F3IData) -> Self {
+        Self { x: data.x, y: data.y, z: data.z }
+    }
+}
+
+impl From<ClipboardInput> for model::ClipboardInput {
+    fn from(input: ClipboardInput) -> Self {
+        match input {
+            ClipboardInput::Detailed(position) => model::ClipboardInput::Detailed(position),
+            ClipboardInput::Limited(position) => model::ClipboardInput::Limited(position),
+            ClipboardInput::F3I(data) => model::ClipboardInput::F3I(data.into()),
+        }
+    }
+}
+
+/// `None` for hotkeys the model does not handle (minimize is a window concern).
+pub fn model_hotkey(action: HotkeyAction) -> Option<model::Hotkey> {
+    Some(match action {
+        HotkeyAction::Increment => model::Hotkey::Increment,
+        HotkeyAction::Decrement => model::Hotkey::Decrement,
+        HotkeyAction::Reset => model::Hotkey::Reset,
+        HotkeyAction::Undo => model::Hotkey::Undo,
+        HotkeyAction::Redo => model::Hotkey::Redo,
+        HotkeyAction::AltStd => model::Hotkey::AltStd,
+        HotkeyAction::Lock => model::Hotkey::Lock,
+        HotkeyAction::Boat => model::Hotkey::Boat,
+        HotkeyAction::Mod360 => model::Hotkey::Mod360,
+        HotkeyAction::ToggleAllAdvancementsMode => model::Hotkey::ToggleAllAdvancementsMode,
+        HotkeyAction::Minimize => return None,
+    })
+}

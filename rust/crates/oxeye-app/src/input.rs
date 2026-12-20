@@ -1,0 +1,228 @@
+//! The threads that feed the core: clipboard, global keys and the active Minecraft instance.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+use oxeye_core::endereye::DetectedGameView;
+use oxeye_core::preferences::Preferences;
+use oxeye_input::hotkey::HotkeyBinding;
+#[cfg(not(target_os = "macos"))]
+use oxeye_input::listener::spawn_rdev_hook as spawn_hook;
+#[cfg(target_os = "macos")]
+use oxeye_input::mac_hook::spawn_mac_hook as spawn_hook;
+use oxeye_input::{ClipboardReader, HotkeyAction, KeyboardListener, Platform};
+use oxeye_platform::mcinstance::{create_platform_provider, ActiveInstanceMonitor, POLL_INTERVAL};
+
+use crate::core::{Core, WindowRequest};
+
+pub type SharedCore = Arc<Mutex<Core>>;
+
+/// Keeps the input sources alive; dropping it stops the clipboard and instance threads.
+pub struct InputHandles {
+    reader: ClipboardReader,
+    listener: Arc<Mutex<KeyboardListener>>,
+    alt_clipboard_reader: Arc<AtomicBool>,
+    hotkeys_available: Arc<AtomicBool>,
+    supports_world_reading: bool,
+    _monitor: Arc<ActiveInstanceMonitor>,
+}
+
+/// The game window height and FOV read at one moment.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct GameViewReading {
+    pub view: DetectedGameView,
+    /// `false` when the height is an estimate (macOS cannot report the content size).
+    pub exact: bool,
+}
+
+/// Reads the client height of the active Minecraft window and the `fov` of its `options.txt`.
+pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> GameViewReading {
+    let (area, options) = monitor.with_provider(|p| (p.client_area_px(), p.active_options()));
+    GameViewReading {
+        view: DetectedGameView {
+            height: area.map(|a| f64::from(a.size.height)).filter(|h| *h >= 1.0),
+            fov: options.and_then(|o| o.fov_degrees()).filter(|fov| (1.0..180.0).contains(fov)),
+        },
+        exact: area.is_none_or(|a| a.exact),
+    }
+}
+
+/// The stored code and modifier of a hotkey.
+pub fn hotkey_fields(preferences: &mut Preferences, action: HotkeyAction) -> (&mut i32, &mut i32) {
+    let p = preferences;
+    match action {
+        HotkeyAction::Increment => (&mut p.hotkey_increment_code, &mut p.hotkey_increment_modifier),
+        HotkeyAction::Decrement => (&mut p.hotkey_decrement_code, &mut p.hotkey_decrement_modifier),
+        HotkeyAction::Reset => (&mut p.hotkey_reset_code, &mut p.hotkey_reset_modifier),
+        HotkeyAction::Undo => (&mut p.hotkey_undo_code, &mut p.hotkey_undo_modifier),
+        HotkeyAction::Redo => (&mut p.hotkey_redo_code, &mut p.hotkey_redo_modifier),
+        HotkeyAction::Minimize => (&mut p.hotkey_minimize_code, &mut p.hotkey_minimize_modifier),
+        HotkeyAction::AltStd => (&mut p.hotkey_alt_std_code, &mut p.hotkey_alt_std_modifier),
+        HotkeyAction::Lock => (&mut p.hotkey_lock_code, &mut p.hotkey_lock_modifier),
+        HotkeyAction::Boat => (&mut p.hotkey_boat_code, &mut p.hotkey_boat_modifier),
+        HotkeyAction::Mod360 => (&mut p.hotkey_mod_360_code, &mut p.hotkey_mod_360_modifier),
+        HotkeyAction::ToggleAllAdvancementsMode => {
+            (&mut p.hotkey_toggle_aa_mode_code, &mut p.hotkey_toggle_aa_mode_modifier)
+        }
+    }
+}
+
+pub fn hotkey_binding(preferences: &Preferences, action: HotkeyAction) -> HotkeyBinding {
+    let mut copy = preferences.clone();
+    let (code, modifier) = hotkey_fields(&mut copy, action);
+    HotkeyBinding { code: *code, modifier: *modifier }
+}
+
+pub fn hotkey_bindings(preferences: &Preferences) -> Vec<(HotkeyAction, HotkeyBinding)> {
+    HotkeyAction::ALL
+        .into_iter()
+        .map(|action| (action, hotkey_binding(preferences, action)))
+        .filter(|(_, binding)| binding.is_bound())
+        .collect()
+}
+
+impl InputHandles {
+    pub fn listener(&self) -> Arc<Mutex<KeyboardListener>> {
+        self.listener.clone()
+    }
+
+    /// False once the global keyboard hook failed to start.
+    pub fn hotkeys_available(&self) -> bool {
+        self.hotkeys_available.load(Ordering::SeqCst)
+    }
+
+    pub fn supports_world_reading(&self) -> bool {
+        self.supports_world_reading
+    }
+
+    /// Applies the preferences the input sources depend on: hotkeys and the alternative clipboard reader.
+    pub fn apply_preferences(&self, preferences: &Preferences) {
+        self.alt_clipboard_reader.store(preferences.alt_clipboard_reader, Ordering::SeqCst);
+        self.reader.set_alt_clipboard_reader(preferences.alt_clipboard_reader);
+        if let Ok(mut listener) = self.listener.lock() {
+            listener.set_passive_hotkeys(hotkey_bindings(preferences));
+        }
+    }
+}
+
+/// Requests from threads for the window, which only the UI thread can carry out.
+#[derive(Default)]
+pub struct WindowRequests {
+    toggle_minimized: AtomicBool,
+}
+
+impl WindowRequests {
+    pub fn take_toggle_minimized(&self) -> bool {
+        self.toggle_minimized.swap(false, Ordering::SeqCst)
+    }
+}
+
+/// Starts all input threads. `wake` repaints the window (it may be asleep when nothing is going on).
+pub fn start(
+    core: &SharedCore,
+    preferences: &Preferences,
+    requests: &Arc<WindowRequests>,
+    wake: impl Fn() + Clone + Send + 'static,
+) -> InputHandles {
+    let provider = create_platform_provider();
+    let supports_world_reading = provider.supports_reading_active_world();
+    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(provider, POLL_INTERVAL);
+    let monitor = Arc::new(monitor);
+
+    let (reader, clipboard_rx) = ClipboardReader::spawn_system(preferences.alt_clipboard_reader);
+    {
+        let (core, wake, monitor) = (core.clone(), wake.clone(), Arc::downgrade(&monitor));
+        spawn("clipboard-forwarder", move || {
+            for input in clipboard_rx {
+                // Sampled before taking the lock because the window query can be slow.
+                let reading = monitor.upgrade().map(|m| sample_game_view(&m));
+                {
+                    let mut core = lock(&core);
+                    if let Some(reading) = reading {
+                        core.set_game_view(reading);
+                    }
+                    core.on_clipboard(input);
+                }
+                wake();
+            }
+        });
+    }
+    {
+        let (core, wake, monitor) = (core.clone(), wake.clone(), Arc::downgrade(&monitor));
+        spawn("game-view-sampler", move || {
+            while let Some(monitor) = monitor.upgrade() {
+                let reading = sample_game_view(&monitor);
+                drop(monitor);
+                let mut core = lock(&core);
+                if core.game_view() != reading {
+                    core.set_game_view(reading);
+                    drop(core);
+                    wake();
+                }
+                thread::sleep(POLL_INTERVAL);
+            }
+        });
+    }
+
+    {
+        let (core, wake) = (core.clone(), wake.clone());
+        spawn("instance-forwarder", move || {
+            for event in instance_rx {
+                lock(&core).on_instance_event(event);
+                wake();
+            }
+        });
+    }
+
+    let alt = Arc::new(AtomicBool::new(preferences.alt_clipboard_reader));
+    let mut keyboard = KeyboardListener::new(Platform::current(), alt.clone(), reader.force_read_flag());
+    keyboard.set_passive_hotkeys(hotkey_bindings(preferences));
+    let listener = Arc::new(Mutex::new(keyboard));
+    let hotkeys_available = Arc::new(AtomicBool::new(true));
+    {
+        let (core, requests, wake) = (core.clone(), requests.clone(), wake.clone());
+        let unavailable = hotkeys_available.clone();
+        // The hook is passive (it observes keys and never swallows them), like JNativeHook. macOS cannot use rdev,
+        // see `oxeye_input::mac_hook`.
+        spawn_hook(
+            listener.clone(),
+            move |action| {
+                if lock(&core).on_hotkey(action) == Some(WindowRequest::ToggleMinimized) {
+                    requests.toggle_minimized.store(true, Ordering::SeqCst);
+                }
+                wake();
+            },
+            move |error| {
+                unavailable.store(false, Ordering::SeqCst);
+                eprintln!("The global keyboard hook is unavailable, hotkeys will not work: {error}");
+            },
+        );
+    }
+
+    {
+        let core = core.clone();
+        spawn("core-ticker", move || loop {
+            thread::sleep(Duration::from_millis(25));
+            lock(&core).tick();
+        });
+    }
+
+    InputHandles {
+        reader,
+        listener,
+        alt_clipboard_reader: alt,
+        hotkeys_available,
+        supports_world_reading,
+        _monitor: monitor,
+    }
+}
+
+fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {
+    thread::Builder::new().name(name.into()).spawn(f).expect("failed to spawn a thread");
+}
+
+pub fn lock(core: &SharedCore) -> std::sync::MutexGuard<'_, Core> {
+    core.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}

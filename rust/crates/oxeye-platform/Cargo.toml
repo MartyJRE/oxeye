@@ -1,0 +1,26 @@
+[package]
+name = "oxeye-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+oxeye-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+directories.workspace = true
+notify.workspace = true
+plist.workspace = true
+regex.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+core-graphics.workspace = true
+core-foundation.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(oxeye_check_windows)'] }
