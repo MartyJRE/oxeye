@@ -133,7 +133,7 @@ impl SettingsWindow {
             Tab::Theme => self.theme(ui, env, prefs),
             Tab::Hotkeys => self.hotkeys(ui, env, prefs),
             Tab::Overlay => self.overlay(ui, env, prefs),
-            Tab::Language => self.language(ui, env, prefs),
+            Tab::Language => self.language(ui, env),
             Tab::Optional => self.optional(ui, env, prefs),
         });
         self.delete_confirmation(ui, env);
@@ -439,14 +439,13 @@ impl SettingsWindow {
 
     // ---- language ----
 
-    fn language(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+    fn language(&mut self, ui: &mut Ui, env: &SettingsEnv) {
         let current = env.i18n.language();
         let mut chosen = current;
         for language in SUPPORTED_LANGUAGES {
-            ui.radio_value(&mut chosen, language, language_name(language, current));
+            ui.radio_value(&mut chosen, language, language_name(language));
         }
         if chosen != current {
-            p.language = chosen.tag.to_owned();
             self.events.push(SettingsEvent::SetLanguage(chosen.tag.to_owned()));
         }
     }
@@ -645,32 +644,27 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
     }
 }
 
-/// `LanguageOption`: the language in the current language, plus its English name when that differs.
-fn language_name(language: Language, current: Language) -> String {
-    let (native, english) = match language.tag {
-        "en-US" => ("English (United States)", "English (United States)"),
-        "es-ES" => ("español (España)", "Spanish (Spain)"),
-        "it-IT" => ("italiano (Italia)", "Italian (Italy)"),
-        "ja-JP" => ("日本語 (日本)", "Japanese (Japan)"),
-        "ja" => ("日本語 (琉球)", "Japanese (Ryukyuan)"),
-        "ko-KR" => ("한국어(대한민국)", "Korean (South Korea)"),
-        "pl-PL" => ("polski (Polska)", "Polish (Poland)"),
-        "pt-PT" => ("português (Portugal)", "Portuguese (Portugal)"),
-        "pt-BR" => ("português (Brasil)", "Portuguese (Brazil)"),
-        "ru-RU" => ("русский (Россия)", "Russian (Russia)"),
-        "zh-CN" => ("中文 (中国)", "Chinese (China)"),
-        "zh-TW" => ("中文 (台灣)", "Chinese (Taiwan)"),
-        "fr-FR" => ("français (France)", "French (France)"),
-        "uk-UA" => ("українська (Україна)", "Ukrainian (Ukraine)"),
-        "cs-CZ" => ("čeština (Česko)", "Czech (Czechia)"),
-        "tr-TR" => ("Türkçe (Türkiye)", "Turkish (Türkiye)"),
-        _ => (language.tag, language.tag),
-    };
-    let _ = current;
-    if language.tag == "en-US" {
-        english.to_owned()
-    } else {
-        format!("{native} - {english}")
+/// `LanguageOption`, with English names only: the native names need CJK and Cyrillic glyphs that the bundled font
+/// lacks while another language is active.
+fn language_name(language: Language) -> &'static str {
+    match language.tag {
+        "en-US" => "English (United States)",
+        "es-ES" => "Spanish (Spain)",
+        "it-IT" => "Italian (Italy)",
+        "ja-JP" => "Japanese (Japan)",
+        "ja" => "Japanese (Ryukyuan)",
+        "ko-KR" => "Korean (South Korea)",
+        "pl-PL" => "Polish (Poland)",
+        "pt-PT" => "Portuguese (Portugal)",
+        "pt-BR" => "Portuguese (Brazil)",
+        "ru-RU" => "Russian (Russia)",
+        "zh-CN" => "Chinese (China)",
+        "zh-TW" => "Chinese (Taiwan)",
+        "fr-FR" => "French (France)",
+        "uk-UA" => "Ukrainian (Ukraine)",
+        "cs-CZ" => "Czech (Czechia)",
+        "tr-TR" => "Turkish (Turkey)",
+        other => other,
     }
 }
 
@@ -678,6 +672,8 @@ fn language_name(language: Language, current: Language) -> String {
 fn theme_card(ui: &mut Ui, theme: &Theme, selected: bool) -> egui::Response {
     let width = ui.available_width();
     let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 44.0), Sense::click());
+    let accessible_name = if theme.name.is_empty() { "Unnamed theme" } else { &theme.name };
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, accessible_name));
     let painter = ui.painter();
     let name_height = 26.0;
     let name_rect = egui::Rect::from_min_size(rect.min, egui::vec2(width, name_height));
@@ -713,3 +709,6 @@ fn theme_card(ui: &mut Ui, theme: &Theme, selected: bool) -> egui::Response {
 pub fn title(i18n: &I18n) -> String {
     i18n.get("settings", &[]).unwrap_or_else(|_| "Settings".to_owned())
 }
+
+#[cfg(test)]
+mod tests;

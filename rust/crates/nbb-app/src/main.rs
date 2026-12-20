@@ -10,7 +10,6 @@ use nbb_app::prefs_load;
 use nbb_platform::prefs::PrefsStore;
 use nbb_platform::savestate::SaveStateFile;
 use nbb_services::overlay::Renderer;
-use nbb_services::update_checker::GithubUpdateChecker;
 
 fn window_icon() -> Option<egui::IconData> {
     let image = image::load_from_memory(assets::APP_ICON).ok()?.to_rgba8();
@@ -27,7 +26,6 @@ fn main() -> eframe::Result {
     };
 
     let core = Core::new(preferences.clone(), store, SaveStateFile::in_temp_dir(), Box::new(wake.clone()));
-    let check_for_updates = preferences.check_for_updates;
     let initial_size = {
         let overlay = core.view().overlay;
         let (width, height) = Renderer::new(core.i18n().clone()).frame_size(&overlay);
@@ -60,11 +58,6 @@ fn main() -> eframe::Result {
             let icons = Icons::load(&cc.egui_ctx);
             let handles = input::start(&core, &preferences, &requests, wake);
             lock(&core).set_input(handles);
-            if check_for_updates {
-                let target = core.clone();
-                let checker = GithubUpdateChecker::new(nbb_app::view::VERSION);
-                checker.check(move |update| lock(&target).set_update_available(update));
-            }
             lock(&core).add_publisher(Box::new(ApiPublisher::new(nbb_app::view::VERSION)));
             Ok(Box::new(NinjabrainApp::new(core, icons, requests, initial_size)))
         }),

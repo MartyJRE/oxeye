@@ -3,8 +3,9 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Vec2, ViewportCommand, WindowLevel};
 use nbb_core::model::input::ButtonInputHandler;
+use nbb_services::update_checker::GithubUpdateChecker;
 
-use crate::assets::Icons;
+use crate::assets::{self, Icons};
 use crate::input::{lock, SharedCore, WindowRequests};
 use crate::ui::{draw_main_window, FrameParams, UiAction};
 use crate::windows::ChildWindows;
@@ -24,16 +25,18 @@ pub struct NinjabrainApp {
     position: Option<(i32, i32)>,
     moved_at: Option<Instant>,
     checked_on_screen: bool,
+    update_check_started: bool,
+    language_revision: u64,
 }
 
 impl NinjabrainApp {
     pub fn new(core: SharedCore, icons: Icons, requests: Arc<WindowRequests>, initial_size: Vec2) -> Self {
         let always_on_top = lock(&core).model().preferences().always_on_top;
         Self {
+            children: ChildWindows::new(core.clone()),
             core,
             icons,
             requests,
-            children: ChildWindows::default(),
             started: Instant::now(),
             last_size: initial_size,
             minimized: false,
@@ -41,6 +44,8 @@ impl NinjabrainApp {
             position: None,
             moved_at: None,
             checked_on_screen: false,
+            update_check_started: false,
+            language_revision: 0,
         }
     }
 
@@ -65,6 +70,24 @@ impl NinjabrainApp {
                 ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
             }
             UiAction::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
+        }
+    }
+
+    /// Like Java's notifications button: checks once, and again when the setting is switched on later.
+    fn start_update_check(&mut self) {
+        if self.update_check_started || !lock(&self.core).model().preferences().check_for_updates {
+            return;
+        }
+        self.update_check_started = true;
+        let target = self.core.clone();
+        GithubUpdateChecker::new(crate::view::VERSION).check(move |update| lock(&target).set_update_available(update));
+    }
+
+    fn reload_fonts_on_language_change(&mut self, ctx: &egui::Context) {
+        let core = lock(&self.core);
+        if core.language_revision() != self.language_revision {
+            self.language_revision = core.language_revision();
+            assets::install_fonts(ctx, core.i18n().language().tag);
         }
     }
 
@@ -113,6 +136,8 @@ impl eframe::App for NinjabrainApp {
         self.minimized = false;
         self.track_window(&ctx);
 
+        self.start_update_check();
+        self.reload_fonts_on_language_change(&ctx);
         let (output, translucent, always_on_top, update) = {
             let core = lock(&self.core);
             let preferences = core.model().preferences();
@@ -144,7 +169,7 @@ impl eframe::App for NinjabrainApp {
         for action in output.actions {
             self.apply(&ctx, action);
         }
-        self.children.show(&ctx, update.as_ref());
+        self.children.show(&ctx, &self.icons);
         if update.is_some() {
             ctx.request_repaint_after(Duration::from_millis(33));
         }

@@ -53,7 +53,10 @@ pub enum EditorOutcome {
     None,
     /// The edited theme was saved, see [`ThemeEditor::preview`].
     Saved,
+    /// Closed without saving (the unsaved changes dialog's "No").
     Close,
+    /// Saved and closed (the dialog's "Yes").
+    SavedAndClose,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -430,7 +433,9 @@ struct DialogResult {
 
 impl DialogResult {
     fn max_outcome(self, outcome: EditorOutcome) -> EditorOutcome {
-        if self.close {
+        if self.close && self.saved {
+            EditorOutcome::SavedAndClose
+        } else if self.close {
             EditorOutcome::Close
         } else if self.saved {
             EditorOutcome::Saved

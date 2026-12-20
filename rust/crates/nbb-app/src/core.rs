@@ -162,8 +162,9 @@ impl Core {
         build_view(&self.model, &ViewContext { i18n: &self.i18n, theme: self.theme() })
     }
 
+    /// A newer release, unless update notifications are switched off.
     pub fn update_available(&self) -> Option<&VersionUrl> {
-        self.update.as_ref()
+        self.update.as_ref().filter(|_| self.model.preferences().check_for_updates)
     }
 
     pub fn set_update_available(&mut self, update: VersionUrl) {
@@ -479,6 +480,48 @@ mod tests {
         // JSON without `float_roundtrip` can be off in the last digit.
         assert!((second.model().top_prediction().unwrap().chunk.weight - weight).abs() < 1e-9);
         assert!(!second.model().can_undo());
+    }
+
+    #[test]
+    fn calibration_takes_over_the_inputs_until_it_stops() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        let (sink, inputs) = std::sync::mpsc::channel();
+        core.start_calibration(sink);
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        assert!(core.model().throws().is_empty());
+        assert!(matches!(inputs.try_recv(), Ok(CalibrationInput::Clipboard(..))));
+        assert!(core.on_hotkey(HotkeyAction::Increment).is_none());
+        assert!(matches!(inputs.try_recv(), Ok(CalibrationInput::Increment(_))));
+        assert_eq!(core.on_hotkey(HotkeyAction::Minimize), Some(WindowRequest::ToggleMinimized));
+        core.on_hotkey(HotkeyAction::Lock);
+        assert!(!core.model().locked());
+        core.stop_calibration();
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        assert_eq!(core.model().throws().len(), 1);
+    }
+
+    #[test]
+    fn the_language_changes_without_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.set_language("cs-CZ");
+        assert_eq!(core.i18n().language().tag, "cs-CZ");
+        assert_eq!(core.model().preferences().language, "cs-CZ");
+        assert_eq!(core.language_revision(), 1);
+        core.set_language("cs-CZ");
+        core.set_language("xx-XX");
+        assert_eq!(core.language_revision(), 1);
+    }
+
+    #[test]
+    fn updates_are_hidden_when_notifications_are_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.set_update_available(VersionUrl { url: "u".into(), html_url: "h".into(), tag: "v9".into() });
+        assert!(core.update_available().is_some());
+        core.update_preferences(Preferences { check_for_updates: false, ..core.model().preferences().clone() });
+        assert!(core.update_available().is_none());
     }
 
     #[test]
