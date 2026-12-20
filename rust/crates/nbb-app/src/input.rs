@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use nbb_core::endereye::DetectedGameView;
 use nbb_core::preferences::Preferences;
 use nbb_input::hotkey::HotkeyBinding;
 #[cfg(not(target_os = "macos"))]
@@ -25,7 +26,27 @@ pub struct InputHandles {
     alt_clipboard_reader: Arc<AtomicBool>,
     hotkeys_available: Arc<AtomicBool>,
     supports_world_reading: bool,
-    _monitor: ActiveInstanceMonitor,
+    _monitor: Arc<ActiveInstanceMonitor>,
+}
+
+/// The game window height and FOV read at one moment.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct GameViewReading {
+    pub view: DetectedGameView,
+    /// `false` when the height is an estimate (macOS cannot report the content size).
+    pub exact: bool,
+}
+
+/// Reads the client height of the active Minecraft window and the `fov` of its `options.txt`.
+pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> GameViewReading {
+    let (area, options) = monitor.with_provider(|p| (p.client_area_px(), p.active_options()));
+    GameViewReading {
+        view: DetectedGameView {
+            height: area.map(|a| f64::from(a.size.height)).filter(|h| *h >= 1.0),
+            fov: options.and_then(|o| o.fov_degrees()).filter(|fov| (1.0..180.0).contains(fov)),
+        },
+        exact: area.is_none_or(|a| a.exact),
+    }
 }
 
 /// The stored code and modifier of a hotkey.
@@ -105,20 +126,46 @@ pub fn start(
     requests: &Arc<WindowRequests>,
     wake: impl Fn() + Clone + Send + 'static,
 ) -> InputHandles {
+    let provider = create_platform_provider();
+    let supports_world_reading = provider.supports_reading_active_world();
+    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(provider, POLL_INTERVAL);
+    let monitor = Arc::new(monitor);
+
     let (reader, clipboard_rx) = ClipboardReader::spawn_system(preferences.alt_clipboard_reader);
     {
-        let (core, wake) = (core.clone(), wake.clone());
+        let (core, wake, monitor) = (core.clone(), wake.clone(), Arc::downgrade(&monitor));
         spawn("clipboard-forwarder", move || {
             for input in clipboard_rx {
-                lock(&core).on_clipboard(input);
+                // Sampled before taking the lock because the window query can be slow.
+                let reading = monitor.upgrade().map(|m| sample_game_view(&m));
+                {
+                    let mut core = lock(&core);
+                    if let Some(reading) = reading {
+                        core.set_game_view(reading);
+                    }
+                    core.on_clipboard(input);
+                }
                 wake();
             }
         });
     }
+    {
+        let (core, wake, monitor) = (core.clone(), wake.clone(), Arc::downgrade(&monitor));
+        spawn("game-view-sampler", move || {
+            while let Some(monitor) = monitor.upgrade() {
+                let reading = sample_game_view(&monitor);
+                drop(monitor);
+                let mut core = lock(&core);
+                if core.game_view() != reading {
+                    core.set_game_view(reading);
+                    drop(core);
+                    wake();
+                }
+                thread::sleep(POLL_INTERVAL);
+            }
+        });
+    }
 
-    let provider = create_platform_provider();
-    let supports_world_reading = provider.supports_reading_active_world();
-    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(provider, POLL_INTERVAL);
     {
         let (core, wake) = (core.clone(), wake.clone());
         spawn("instance-forwarder", move || {

@@ -29,9 +29,10 @@ impl Options {
         self.get(key)?.parse().ok()
     }
 
-    /// FOV in degrees. Some versions store degrees (`fov:90.0`) and others the slider position
-    /// (`fov:0.0` = 70, `fov:1.0` = 110, `fov:-1.0` = 30). The real minimum FOV is 30, so |value| <= 1.5
-    /// is read as a slider position. The slider mapping is from memory, not verified against every version.
+    /// Vertical FOV in degrees. Minecraft (1.8 through current releases) stores the slider position
+    /// `(fov - 70) / 40` in `options.txt`: `fov:0.0` is 70, `fov:1.0` is 110 and `fov:-1.0` is 30. Its source
+    /// reads it back as `value * 40 + 70` (`GameSettings`/`Options`). The minecraft.wiki lists degrees (30 to 110),
+    /// so a value outside [-1.5, 1.5] is taken as degrees, which is unambiguous because the minimum FOV is 30.
     pub fn fov_degrees(&self) -> Option<f64> {
         let raw = self.get_f64("fov")?;
         Some(if raw.abs() <= 1.5 { 70.0 + 40.0 * raw } else { raw })
@@ -51,6 +52,11 @@ mod tests {
         assert_eq!(Options::parse("fov:90.0").fov_degrees(), Some(90.0));
         assert_eq!(Options::parse("fov:-1.0").fov_degrees(), Some(30.0));
         assert_eq!(Options::parse("fov:1.0\r\n").fov_degrees(), Some(110.0));
+        assert_eq!(Options::parse("fov:0.0").fov_degrees(), Some(70.0));
+        assert_eq!(Options::parse("fov:-0.5").fov_degrees(), Some(50.0));
+        assert_eq!(Options::parse("fov:70").fov_degrees(), Some(70.0));
+        assert_eq!(Options::parse("fov:30.0").fov_degrees(), Some(30.0));
+        assert_eq!(Options::parse("fov:110").fov_degrees(), Some(110.0));
         assert_eq!(Options::parse("fov:abc").fov_degrees(), None);
         assert_eq!(Options::parse("").fov_degrees(), None);
     }

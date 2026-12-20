@@ -75,3 +75,23 @@ impl Action for RestoreAction {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nbb_core::endereye::EnderEyeThrowType;
+
+    #[test]
+    fn detected_view_survives_a_round_trip_and_old_files_still_load() {
+        let throw = EnderEyeThrow::new(1.0, 2.0, 30.0, -31.6, 0.0, 0, EnderEyeThrowType::Normal);
+        let detected =
+            throw.with_detected_view(nbb_core::endereye::DetectedGameView { height: Some(16384.0), fov: Some(30.0) });
+        let json = serde_json::to_string(&[detected, throw]).unwrap();
+        let back: Vec<EnderEyeThrow> = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, vec![detected, throw]);
+        assert!(!serde_json::to_string(&throw).unwrap().contains("detected"));
+
+        let old = r#"{"x":1.0,"z":2.0,"horizontal_angle_without_correction":30.0,"vertical_angle":-31.6,"correction":0.0,"correction_increments":0,"throw_type":"NORMAL"}"#;
+        assert_eq!(serde_json::from_str::<EnderEyeThrow>(old).unwrap(), throw);
+    }
+}

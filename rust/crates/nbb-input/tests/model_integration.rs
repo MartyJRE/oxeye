@@ -492,6 +492,41 @@ fn result_type_updates_correctly() {
     assert_eq!(h.model.result_type(), ResultType::None);
 }
 
+// ---- Detected game view -------------------------------------------------------------------------------------
+
+#[test]
+fn detected_game_view_is_kept_on_the_throw_across_undo_redo_and_later_changes() {
+    use nbb_core::endereye::DetectedGameView;
+    let mut h = Harness::new();
+    h.update_preferences(|p| {
+        p.angle_adjustment_type = nbb_core::preferences::AngleAdjustmentType::Tall;
+        p.resolution_height = 4000.0;
+    });
+    h.model.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: Some(30.0) });
+    h.input_detailed_player_position(player_position(2000.0, 1000.0, 45.0));
+    // The window is resized back and the detection changes after the measurement.
+    h.model.set_detected_game_view(DetectedGameView { height: Some(1080.0), fov: Some(70.0) });
+    h.trigger_hotkey(Hotkey::Increment);
+
+    let throw = h.model.throws()[0];
+    assert_eq!((throw.detected_height, throw.detected_fov), (Some(16384.0), Some(30.0)));
+    let to_rad = std::f64::consts::PI / 180.0;
+    let step = math::atan(2.0 * math::tan(15.0 * to_rad) / 16384.0) / math::cos(throw.vertical_angle * to_rad) / to_rad;
+    assert_eq!(throw.correction, step);
+
+    h.model.undo();
+    assert_eq!(h.model.throws()[0].correction, 0.0);
+    assert_eq!(h.model.throws()[0].detected_height, Some(16384.0));
+    h.model.redo();
+    assert_eq!(h.model.throws()[0].correction, step);
+    assert_eq!(h.model.throws()[0].detected_fov, Some(30.0));
+
+    // Without auto-detection the manual values win and nothing is recorded.
+    h.update_preferences(|p| p.auto_detect_game_view = false);
+    h.input_detailed_player_position(player_position(2100.0, 1000.0, 50.0));
+    assert_eq!(h.model.throws()[1].detected_height, None);
+}
+
 // ---- ActiveInstanceInputHandlerTest ----------------------------------------------------------------------------
 
 fn world(name: &str) -> MinecraftWorld {

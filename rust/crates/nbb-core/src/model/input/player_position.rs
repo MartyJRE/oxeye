@@ -23,7 +23,7 @@ impl EnderEyeThrowFactory {
 
     pub fn create_from_detailed_player_position(model: &ModelState, position: &PlayerPosition) -> EnderEyeThrow {
         let preferences: &Preferences = model.preferences();
-        match Self::boat_angle(model) {
+        let throw = match Self::boat_angle(model) {
             Some(boat_angle) => EnderEyeThrow::boat(
                 position,
                 preferences.sensitivity_automatic,
@@ -31,6 +31,11 @@ impl EnderEyeThrowFactory {
                 boat_angle,
             ),
             None => EnderEyeThrow::normal(position, preferences.crosshair_correction),
+        };
+        if preferences.auto_detect_game_view {
+            throw.with_detected_view(model.detected_game_view())
+        } else {
+            throw
         }
     }
 
