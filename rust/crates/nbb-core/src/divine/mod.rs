@@ -82,8 +82,13 @@ impl DivineContext {
 
     /// Density of the first-ring stronghold angle `phi` (radians, any sign) before biome snapping.
     pub fn density_at_angle_before_snapping(&self, mut phi: f64) -> f64 {
-        while phi < 0.0 {
+        phi %= 2.0 * PI;
+        if phi < 0.0 {
             phi += 2.0 * PI;
+        }
+        // A tiny negative phi rounds up to exactly 2pi above
+        if phi >= 2.0 * PI {
+            phi = 0.0;
         }
         self.discretized_angular_density.density(phi)
     }

@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 20e59514ffd7b52bf80447a662894bb76c047fcc03aaeb018e1431cca2a50276 # shrinks to throws = [EnderEyeThrow { x: 0.0, z: -3800.9341068539293, horizontal_angle_without_correction: -15.084024270006228, vertical_angle: -31.6, correction: 0.0, correction_increments: 0, throw_type: Normal }], std = StandardDeviationSettings { std: 0.10000000149011612, alt_std: 0.10000000149011612, manual_std: 0.10000000149011612, boat_std: 0.10000000149011612 }, adv = false, version = Pre119, fossil = Some(Fossil { x: 14 })

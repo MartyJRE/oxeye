@@ -141,7 +141,6 @@ fn replay(file: &'static str) {
         let divine = DivineContext::new(config["fossil_x"].as_i64().map(|x| Fossil::new(x as i32)));
         let posterior = calculator.posterior(&throws, &divine).unwrap();
         let r = &s["result"];
-        // TODO oracle fix pending: far_* edge scenarios have "NaN" weights in the current fixtures; NaN is matched as NaN.
         ck.eq(id, "num_chunks", posterior.chunks().len() as i64, int(&r["num_chunks"]));
         ck.eq(id, "early_return", posterior.chunks().is_empty(), r["early_return"].as_bool().unwrap());
         let sum = posterior.chunks().iter().fold(0.0, |acc, c| acc + c.weight);

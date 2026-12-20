@@ -138,6 +138,12 @@ impl Posterior {
         for chunk in &self.chunks {
             weight_sum += chunk.weight;
         }
+        if !weight_sum.is_finite() {
+            for chunk in &mut self.chunks {
+                chunk.weight = 0.0;
+            }
+            return;
+        }
         // All weights are zero when the throws contradict every chunk, keep them so the result is a failure instead of NaN
         if weight_sum.is_nan() || weight_sum <= 0.0 {
             return;
@@ -258,14 +264,13 @@ impl ClosestStrongholdContext {
             pdfint += pdf * dphi;
             let phi_prime_l = phi_prime_l_mu + f64::from(k) * dphi;
             let gamma = self.phi_p - phi_prime_l;
-            let sin_gamma = gamma.sin();
-            let sin_beta = self.r_p / d_i * sin_gamma;
+            let sin_beta = self.r_p / d_i * gamma.sin();
             if sin_beta < 1.0 && sin_beta > -1.0 {
-                let beta = sin_beta.asin();
-                let alpha0 = beta - gamma;
-                let alpha1 = PI - gamma - beta;
-                let mut r0 = d_i * alpha0.sin() / sin_gamma;
-                let mut r1 = d_i * alpha1.sin() / sin_gamma;
+                // Intersections of the ray at angle phi_prime_l with the circle of radius d_i around the player,
+                // without dividing by sin(gamma) (0/0 when gamma = 0)
+                let half_chord = d_i * (1.0 - sin_beta * sin_beta).sqrt();
+                let mut r0 = self.r_p * gamma.cos() - half_chord;
+                let mut r1 = self.r_p * gamma.cos() + half_chord;
                 if r1 > ring.outer_radius_post_snapping {
                     r1 = ring.outer_radius_post_snapping;
                 }
