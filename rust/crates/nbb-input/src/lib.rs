@@ -10,6 +10,7 @@ pub mod keys;
 pub mod listener;
 pub mod mac_hook;
 pub mod model_glue;
+pub mod presser;
 pub mod watcher;
 
 pub use clipboard::{
@@ -19,4 +20,5 @@ pub use hotkey::{HotkeyAction, HotkeyBinding, KeyPress, Platform};
 pub use keys::Key;
 pub use listener::{CaptureResult, GlobalHotkeyBackend, KeyboardListener};
 pub use model_glue::model_hotkey;
+pub use presser::KeyPresser;
 pub use watcher::ClipboardReader;

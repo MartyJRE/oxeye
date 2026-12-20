@@ -1,0 +1,714 @@
+//! The settings window: a port of `gui/options/`. Every tab edits a copy of the preferences, and the caller applies
+//! the copy to the model when it differs, so changes take effect as they are made.
+
+use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use eframe::egui::{self, Color32, ScrollArea, Sense, Stroke, Ui};
+use nbb_core::preferences::{
+    AllAdvancementsToggleType, AngleAdjustmentDisplayType, AngleAdjustmentType, DefaultBoatType, MainViewType,
+    Preferences, SizeSetting, StrongholdDisplayType,
+};
+use nbb_core::version::McVersion;
+use nbb_input::{CaptureResult, HotkeyAction, KeyboardListener, Platform};
+use nbb_services::i18n::{Arg, I18n, Language, SUPPORTED_LANGUAGES};
+use nbb_services::theme::{Theme, ThemeRegistry};
+
+use crate::input::{hotkey_binding, hotkey_fields};
+use crate::ui::color;
+use crate::widgets::{
+    checkbox_row, double_row, explanation, float_row, labeled, radio_row, titled_divider, NumberSpec,
+};
+
+const WIKI: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot/wiki";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Basic,
+    Advanced,
+    Theme,
+    Hotkeys,
+    Overlay,
+    Language,
+    Optional,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OptionalTab {
+    General,
+    AllAdvancements,
+    AngleAdjustment,
+    Boat,
+}
+
+/// What the settings ask the app to do besides changing preferences.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SettingsEvent {
+    Calibrate { manual: bool },
+    CreateTheme,
+    EditTheme(i32),
+    DeleteTheme(i32),
+    SetLanguage(String),
+}
+
+pub struct SettingsEnv<'a> {
+    pub i18n: &'a I18n,
+    pub themes: &'a ThemeRegistry,
+    pub keyboard: Option<Arc<Mutex<KeyboardListener>>>,
+    pub supports_world_reading: bool,
+    pub overlay_path: String,
+    pub api_error: Option<String>,
+    pub platform: Platform,
+}
+
+impl SettingsEnv<'_> {
+    pub fn t(&self, key: &str) -> String {
+        self.i18n.get(key, &[]).unwrap_or_else(|_| key.to_owned())
+    }
+
+    fn t_with(&self, key: &str, args: &[Arg]) -> String {
+        self.i18n.get(key, args).unwrap_or_else(|_| key.to_owned())
+    }
+}
+
+pub struct SettingsWindow {
+    pub tab: Tab,
+    pub optional_tab: OptionalTab,
+    capture: Option<(HotkeyAction, Receiver<CaptureResult>)>,
+    pending_delete: Option<i32>,
+    events: Vec<SettingsEvent>,
+}
+
+impl Default for SettingsWindow {
+    fn default() -> Self {
+        Self {
+            tab: Tab::Basic,
+            optional_tab: OptionalTab::General,
+            capture: None,
+            pending_delete: None,
+            events: vec![],
+        }
+    }
+}
+
+fn spec_sigma() -> NumberSpec {
+    NumberSpec::new(0.001, 1.0, 4)
+}
+
+impl SettingsWindow {
+    /// Stops waiting for a key press, as closing the options frame does in Java.
+    pub fn cancel_capture(&mut self, keyboard: Option<&Arc<Mutex<KeyboardListener>>>) {
+        if self.capture.take().is_some() {
+            if let Some(listener) = keyboard {
+                listener.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_capture();
+            }
+        }
+    }
+
+    pub fn is_capturing(&self) -> bool {
+        self.capture.is_some()
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, env: &SettingsEnv, prefs: &mut Preferences) -> Vec<SettingsEvent> {
+        self.poll_capture(ui, prefs);
+        ui.horizontal_wrapped(|ui| {
+            let tabs = [
+                (Tab::Basic, "settings.basic"),
+                (Tab::Advanced, "settings.advanced"),
+                (Tab::Theme, "settings.theme"),
+                (Tab::Hotkeys, "settings.keyboard_shortcuts"),
+                (Tab::Overlay, "settings.overlay"),
+                (Tab::Language, "settings.language"),
+                (Tab::Optional, "settings.optional_features"),
+            ];
+            for (tab, key) in tabs {
+                ui.selectable_value(&mut self.tab, tab, env.t(key));
+            }
+        });
+        ui.separator();
+        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match self.tab {
+            Tab::Basic => self.basic(ui, env, prefs),
+            Tab::Advanced => self.advanced(ui, env, prefs),
+            Tab::Theme => self.theme(ui, env, prefs),
+            Tab::Hotkeys => self.hotkeys(ui, env, prefs),
+            Tab::Overlay => self.overlay(ui, env, prefs),
+            Tab::Language => self.language(ui, env),
+            Tab::Optional => self.optional(ui, env, prefs),
+        });
+        self.delete_confirmation(ui, env);
+        std::mem::take(&mut self.events)
+    }
+
+    fn poll_capture(&mut self, ui: &Ui, prefs: &mut Preferences) {
+        let Some((action, receiver)) = &self.capture else { return };
+        let action = *action;
+        match receiver.try_recv() {
+            Ok(CaptureResult::Captured(binding)) => {
+                let (code, modifier) = hotkey_fields(prefs, action);
+                (*code, *modifier) = (binding.code, binding.modifier);
+                self.capture = None;
+            }
+            Ok(CaptureResult::Cleared) => {
+                let (code, modifier) = hotkey_fields(prefs, action);
+                (*code, *modifier) = (-1, -1);
+                self.capture = None;
+            }
+            Ok(CaptureResult::Cancelled) | Err(TryRecvError::Disconnected) => self.capture = None,
+            Err(TryRecvError::Empty) => ui.ctx().request_repaint_after(Duration::from_millis(50)),
+        }
+    }
+
+    fn hotkey_row(
+        &mut self,
+        ui: &mut Ui,
+        env: &SettingsEnv,
+        text: &str,
+        action: HotkeyAction,
+        prefs: &Preferences,
+        enabled: bool,
+    ) {
+        let capturing = matches!(&self.capture, Some((a, _)) if *a == action);
+        let binding = hotkey_binding(prefs, action);
+        let button_text = if capturing {
+            "...".to_owned()
+        } else {
+            binding.display_text(env.platform).unwrap_or_else(|| env.t("settings.not_in_use"))
+        };
+        let mut clicked = false;
+        labeled(ui, text, enabled, 140.0, |ui, _| {
+            clicked = ui.add_sized([128.0, 22.0], egui::Button::new(button_text)).clicked();
+        });
+        if clicked && !capturing {
+            if let Some(listener) = &env.keyboard {
+                let receiver = listener.lock().unwrap_or_else(std::sync::PoisonError::into_inner).begin_capture();
+                self.capture = Some((action, receiver));
+            }
+        }
+    }
+
+    fn hotkeys_visible(env: &SettingsEnv) -> bool {
+        env.keyboard.is_some()
+    }
+
+    // ---- basic ----
+
+    fn basic(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        ui.columns(2, |cols| {
+            let ui = &mut cols[0];
+            checkbox_row(ui, &env.t("settings.show_nether_coordinates"), &mut p.show_nether_coords, true, None);
+            checkbox_row(ui, &env.t("settings.auto_reset"), &mut p.auto_reset, true, None);
+            if env.supports_world_reading {
+                checkbox_row(
+                    ui,
+                    &env.t("settings.auto_reset_when_world_is_reset"),
+                    &mut p.auto_reset_when_changing_instance,
+                    true,
+                    None,
+                );
+            }
+            checkbox_row(ui, &env.t("settings.always_on_top"), &mut p.always_on_top, true, None);
+            checkbox_row(ui, &env.t("settings.translucent_window"), &mut p.translucent, true, None);
+            checkbox_row(
+                ui,
+                &env.t("settings.notify_when_a_new_version_is_available"),
+                &mut p.check_for_updates,
+                true,
+                None,
+            );
+
+            let ui = &mut cols[1];
+            radio_row(
+                ui,
+                &env.t("settings.display_stronghold_location_using"),
+                &mut p.stronghold_display_type,
+                &[
+                    (StrongholdDisplayType::FourFour, "(4, 4)".to_owned()),
+                    (StrongholdDisplayType::EightEight, "(8, 8)".to_owned()),
+                    (StrongholdDisplayType::Chunk, env.t("chunk")),
+                ],
+                false,
+                true,
+            );
+            radio_row(
+                ui,
+                &env.t("settings.view_type"),
+                &mut p.view,
+                &[(MainViewType::Basic, env.t("basic")), (MainViewType::Detailed, env.t("detailed"))],
+                false,
+                true,
+            );
+            radio_row(
+                ui,
+                &env.t("settings.window_size"),
+                &mut p.size,
+                &[
+                    (SizeSetting::Small, env.t("small")),
+                    (SizeSetting::Medium, env.t("medium")),
+                    (SizeSetting::Large, env.t("large")),
+                ],
+                false,
+                true,
+            );
+            radio_row(
+                ui,
+                &env.t("settings.mc_version"),
+                &mut p.mc_version,
+                &[
+                    (McVersion::Pre119, env.t("settings.mc_version.1")),
+                    (McVersion::Post119, env.t("settings.mc_version.2")),
+                ],
+                false,
+                true,
+            );
+        });
+    }
+
+    // ---- advanced ----
+
+    fn advanced(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        let mut calibrate = None;
+        ui.columns(2, |cols| {
+            let ui = &mut cols[0];
+            float_row(ui, &env.t("settings.standard_deviation"), &mut p.sigma, spec_sigma(), true);
+            if ui.button(env.t("settings.calibrate_standard_deviation")).clicked() {
+                calibrate = Some(false);
+            }
+            float_row(ui, &env.t("settings.standard_deviation_manual"), &mut p.sigma_manual, spec_sigma(), true);
+            if ui.button(env.t("settings.calibrate_standard_deviation_manual")).clicked() {
+                calibrate = Some(true);
+            }
+            checkbox_row(ui, &env.t("settings.enable_standard_deviation_toggle"), &mut p.use_alt_std, true, None);
+            float_row(ui, &env.t("settings.alt_standard_deviation"), &mut p.sigma_alt, spec_sigma(), p.use_alt_std);
+            if Self::hotkeys_visible(env) {
+                let enabled = p.use_alt_std;
+                self.hotkey_row(ui, env, &env.t("settings.alt_std_on_last_angle"), HotkeyAction::AltStd, p, enabled);
+            }
+
+            let ui = &mut cols[1];
+            double_row(
+                ui,
+                &env.t("settings.crosshair_correction"),
+                &mut p.crosshair_correction,
+                NumberSpec::new(-1.0, 1.0, 4),
+                true,
+            );
+            checkbox_row(ui, &env.t("settings.show_angle_errors"), &mut p.show_angle_errors, true, None);
+            checkbox_row(ui, &env.t("settings.color_negative_coords"), &mut p.color_code_negative_coords, true, None);
+            checkbox_row(
+                ui,
+                &env.t("settings.use_advanced_stronghold_statistics"),
+                &mut p.use_adv_statistics,
+                true,
+                None,
+            );
+            checkbox_row(
+                ui,
+                &env.t("settings.use_alternative_clipboard_reader"),
+                &mut p.alt_clipboard_reader,
+                true,
+                None,
+            );
+            checkbox_row(
+                ui,
+                &env.t("settings.enable_api"),
+                &mut p.enable_http_server,
+                true,
+                Some(&format!("{WIKI}/API")),
+            );
+            if let Some(error) = &env.api_error {
+                ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), error);
+            }
+            checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
+        });
+        if let Some(manual) = calibrate {
+            self.events.push(SettingsEvent::Calibrate { manual });
+        }
+    }
+
+    // ---- theme ----
+
+    fn theme(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        titled_divider(ui, &env.t("settings.theme.defaultThemes"));
+        let standard: Vec<&Theme> = env.themes.standard_themes().iter().collect();
+        for row in standard.chunks(3) {
+            ui.columns(3, |cols| {
+                for (col, theme) in cols.iter_mut().zip(row) {
+                    if theme_card(col, theme, p.theme == theme.uid).clicked() {
+                        p.theme = theme.uid;
+                    }
+                }
+            });
+        }
+        ui.add_space(6.0);
+        titled_divider(ui, &env.t("settings.theme.customThemes"));
+        let custom = env.themes.custom_themes();
+        for row in custom.chunks(3) {
+            ui.columns(3, |cols| {
+                for (col, custom) in cols.iter_mut().zip(row) {
+                    let theme = custom.theme();
+                    if theme_card(col, theme, p.theme == theme.uid).clicked() {
+                        p.theme = theme.uid;
+                    }
+                    col.horizontal(|ui| {
+                        if ui.button("Edit").clicked() {
+                            self.events.push(SettingsEvent::EditTheme(theme.uid));
+                        }
+                        if ui.button("Delete").clicked() {
+                            self.pending_delete = Some(theme.uid);
+                        }
+                    });
+                }
+            });
+        }
+        ui.add_space(6.0);
+        if ui.button(env.t("settings.theme.createNew")).clicked() {
+            self.events.push(SettingsEvent::CreateTheme);
+        }
+    }
+
+    fn delete_confirmation(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        let Some(uid) = self.pending_delete else { return };
+        let Some(custom) = env.themes.get_custom(uid) else {
+            self.pending_delete = None;
+            return;
+        };
+        let mut decision = None;
+        egui::Modal::new(egui::Id::unique("delete-theme")).show(ui.ctx(), |ui| {
+            ui.heading(env.t("settings.theme.deletetheme"));
+            ui.label(env.t_with("settings.theme.areyousure", &[Arg::from(custom.name())]));
+            ui.horizontal(|ui| {
+                if ui.button("Yes").clicked() {
+                    decision = Some(true);
+                }
+                if ui.button("No").clicked() {
+                    decision = Some(false);
+                }
+            });
+        });
+        match decision {
+            Some(true) => {
+                self.events.push(SettingsEvent::DeleteTheme(uid));
+                self.pending_delete = None;
+            }
+            Some(false) => self.pending_delete = None,
+            None => {}
+        }
+    }
+
+    // ---- hotkeys ----
+
+    fn hotkeys(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        if !Self::hotkeys_visible(env) {
+            ui.label("Global hotkeys are not available on this system.");
+            return;
+        }
+        let rows = [
+            ("settings.up_001_to_last_angle", HotkeyAction::Increment),
+            ("settings.down_001_to_last_angle", HotkeyAction::Decrement),
+            ("reset", HotkeyAction::Reset),
+            ("undo", HotkeyAction::Undo),
+            ("redo", HotkeyAction::Redo),
+            ("lock", HotkeyAction::Lock),
+            ("hide_show_window", HotkeyAction::Minimize),
+        ];
+        for (key, action) in rows {
+            self.hotkey_row(ui, env, &env.t(key), action, p, true);
+        }
+    }
+
+    // ---- overlay ----
+
+    fn overlay(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        let overlay_label = explanation(ui, &env.t("settings.overlay_explanation"));
+        let mut path = env.overlay_path.clone();
+        ui.add(egui::TextEdit::singleline(&mut path).desired_width(f32::INFINITY)).labelled_by(overlay_label.id);
+        ui.add_space(6.0);
+        checkbox_row(ui, &env.t("settings.overlay_enable"), &mut p.use_overlay, true, None);
+        checkbox_row(ui, &env.t("settings.overlay_hide_locked"), &mut p.overlay_hide_when_locked, true, None);
+        checkbox_row(ui, &env.t("settings.overlay_auto_hide"), &mut p.overlay_auto_hide, true, None);
+        let auto_hide = p.overlay_auto_hide;
+        float_row(
+            ui,
+            &env.t("settings.overlay_auto_hide_duration"),
+            &mut p.overlay_hide_delay,
+            NumberSpec::new(1.0, 3600.0, 4),
+            auto_hide,
+        );
+    }
+
+    // ---- language ----
+
+    fn language(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        let current = env.i18n.language();
+        let mut chosen = current;
+        for language in SUPPORTED_LANGUAGES {
+            ui.radio_value(&mut chosen, language, language_name(language));
+        }
+        if chosen != current {
+            self.events.push(SettingsEvent::SetLanguage(chosen.tag.to_owned()));
+        }
+    }
+
+    // ---- optional features ----
+
+    fn optional(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        ui.horizontal(|ui| {
+            for (tab, key) in [
+                (OptionalTab::General, "settings.general"),
+                (OptionalTab::AllAdvancements, "settings.all_advancements"),
+                (OptionalTab::AngleAdjustment, "settings.angle_adjustment"),
+                (OptionalTab::Boat, "settings.boat_eye"),
+            ] {
+                ui.selectable_value(&mut self.optional_tab, tab, env.t(key));
+            }
+        });
+        ui.add_space(4.0);
+        match self.optional_tab {
+            OptionalTab::General => {
+                checkbox_row(ui, &env.t("settings.show_angle_updates"), &mut p.show_angle_updates, true, None);
+                titled_divider(ui, "Information messages");
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_mismeasure_warning"),
+                    &mut p.information_mismeasure_enabled,
+                    true,
+                    None,
+                );
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_portal_linking_warning"),
+                    &mut p.information_portal_linking_enabled,
+                    true,
+                    None,
+                );
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_combined_certainty_information"),
+                    &mut p.information_combined_certainty_enabled,
+                    true,
+                    None,
+                );
+                checkbox_row(
+                    ui,
+                    &env.t("settings.information.enable_direction_help_information"),
+                    &mut p.information_direction_help_enabled,
+                    true,
+                    None,
+                );
+            }
+            OptionalTab::AllAdvancements => self.all_advancements(ui, env, p),
+            OptionalTab::AngleAdjustment => angle_adjustment(ui, env, p),
+            OptionalTab::Boat => self.boat(ui, env, p),
+        }
+    }
+
+    fn all_advancements(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        explanation(ui, &env.t("settings.all_advancements.explanation"));
+        for key in [
+            "settings.all_advancements.spawn_coords",
+            "settings.all_advancements.monument_coords",
+            "settings.all_advancements.outpost_coords",
+        ] {
+            explanation(ui, &format!("  \u{2022} {}", env.t(key)));
+        }
+        ui.add_space(4.0);
+        checkbox_row(ui, &env.t("settings.enable_all_advancements_mode"), &mut p.all_advancements, true, None);
+        let aa = p.all_advancements;
+        checkbox_row(
+            ui,
+            &env.t("settings.enable_120plus_all_advancements_mode"),
+            &mut p.one_dot_twenty_plus_aa,
+            aa,
+            Some(&format!("{WIKI}/All-advancements-mode-with-Minecraft-version-1.20-and-later")),
+        );
+        radio_row(
+            ui,
+            &env.t("settings.all_advancements.switch_type"),
+            &mut p.all_advancements_toggle_type,
+            &[
+                (AllAdvancementsToggleType::Automatic, env.t("settings.all_advancements.automatic")),
+                (AllAdvancementsToggleType::Hotkey, env.t("settings.all_advancements.hotkey")),
+            ],
+            true,
+            aa,
+        );
+        if Self::hotkeys_visible(env) {
+            let enabled = aa && p.all_advancements_toggle_type == AllAdvancementsToggleType::Hotkey;
+            self.hotkey_row(
+                ui,
+                env,
+                &env.t("settings.all_advancements.toggle_aa_mode_hotkey"),
+                HotkeyAction::ToggleAllAdvancementsMode,
+                p,
+                enabled,
+            );
+        }
+    }
+
+    fn boat(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        checkbox_row(
+            ui,
+            &env.t("settings.use_precise_angle"),
+            &mut p.use_precise_angle,
+            true,
+            Some(&format!("{WIKI}/Boat-measurements")),
+        );
+        let on = p.use_precise_angle;
+        float_row(
+            ui,
+            &env.t("settings.sensitivityManual"),
+            &mut p.sensitivity_manual,
+            NumberSpec::new(0.0, 1.0, 10).wide(),
+            on,
+        );
+        double_row(
+            ui,
+            &env.t("settings.sensitivityAutomatic"),
+            &mut p.sensitivity_automatic,
+            NumberSpec::new(0.0, 1.0, 10).wide(),
+            on,
+        );
+        if Self::hotkeys_visible(env) {
+            self.hotkey_row(ui, env, &env.t("settings.enter_boat"), HotkeyAction::Boat, p, on);
+            self.hotkey_row(ui, env, &env.t("settings.boat_eye.mod_360"), HotkeyAction::Mod360, p, on);
+        }
+        radio_row(
+            ui,
+            &env.t("settings.boat_eye.default_boat_type"),
+            &mut p.default_boat_type,
+            &[
+                (DefaultBoatType::Gray, env.t("settings.boat_eye.gray_boat")),
+                (DefaultBoatType::Blue, env.t("settings.boat_eye.blue_boat")),
+                (DefaultBoatType::Green, env.t("settings.boat_eye.green_boat")),
+            ],
+            true,
+            on,
+        );
+        float_row(ui, &env.t("settings.boat_error"), &mut p.boat_error_limit, NumberSpec::new(0.0, 0.7, 2), on);
+        float_row(
+            ui,
+            &env.t("settings.boat_standard_deviation"),
+            &mut p.sigma_boat,
+            NumberSpec::new(0.0001, 1.0, 5),
+            on,
+        );
+    }
+}
+
+fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+    radio_row(
+        ui,
+        &env.t("settings.angle_adjustment.display_type"),
+        &mut p.angle_adjustment_display_type,
+        &[
+            (AngleAdjustmentDisplayType::AngleChange, env.t("settings.angle_adjustment.angle_change")),
+            (AngleAdjustmentDisplayType::Increments, env.t("settings.angle_adjustment.increments")),
+        ],
+        true,
+        true,
+    );
+    radio_row(
+        ui,
+        &env.t("settings.angle_adjustment.adjustment_type"),
+        &mut p.angle_adjustment_type,
+        &[
+            (AngleAdjustmentType::Subpixel, env.t("settings.angle_adjustment.subpixel")),
+            (AngleAdjustmentType::Tall, env.t("settings.angle_adjustment.tall_resolution")),
+            (AngleAdjustmentType::Custom, env.t("settings.angle_adjustment.custom_adjustment")),
+        ],
+        true,
+        true,
+    );
+    match p.angle_adjustment_type {
+        AngleAdjustmentType::Tall => {
+            explanation(ui, &env.t("settings.tall_resolution_explanation"));
+            float_row(
+                ui,
+                &env.t("settings.resolution_height"),
+                &mut p.resolution_height,
+                NumberSpec::new(1.0, 16384.0, 0),
+                true,
+            );
+        }
+        AngleAdjustmentType::Custom => {
+            double_row(
+                ui,
+                &env.t("settings.angle_adjustment.custom_amount"),
+                &mut p.custom_adjustment,
+                NumberSpec::new(0.0, 1.0, 8),
+                true,
+            );
+        }
+        AngleAdjustmentType::Subpixel => {}
+    }
+}
+
+/// `LanguageOption`, with English names only: the native names need CJK and Cyrillic glyphs that the bundled font
+/// lacks while another language is active.
+fn language_name(language: Language) -> &'static str {
+    match language.tag {
+        "en-US" => "English (United States)",
+        "es-ES" => "Spanish (Spain)",
+        "it-IT" => "Italian (Italy)",
+        "ja-JP" => "Japanese (Japan)",
+        "ja" => "Japanese (Ryukyuan)",
+        "ko-KR" => "Korean (South Korea)",
+        "pl-PL" => "Polish (Poland)",
+        "pt-PT" => "Portuguese (Portugal)",
+        "pt-BR" => "Portuguese (Brazil)",
+        "ru-RU" => "Russian (Russia)",
+        "zh-CN" => "Chinese (China)",
+        "zh-TW" => "Chinese (Taiwan)",
+        "fr-FR" => "French (France)",
+        "uk-UA" => "Ukrainian (Ukraine)",
+        "cs-CZ" => "Czech (Czechia)",
+        "tr-TR" => "Turkish (Turkey)",
+        other => other,
+    }
+}
+
+/// `ThemePanel`: the name on the theme's own title colour over five of its colours.
+fn theme_card(ui: &mut Ui, theme: &Theme, selected: bool) -> egui::Response {
+    let width = ui.available_width();
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 44.0), Sense::click());
+    let accessible_name = if theme.name.is_empty() { "Unnamed theme" } else { &theme.name };
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, accessible_name));
+    let painter = ui.painter();
+    let name_height = 26.0;
+    let name_rect = egui::Rect::from_min_size(rect.min, egui::vec2(width, name_height));
+    painter.rect_filled(name_rect, 0.0, color(theme.strongest));
+    painter.text(
+        name_rect.left_center() + egui::vec2(8.0, 0.0),
+        egui::Align2::LEFT_CENTER,
+        &theme.name,
+        egui::FontId::proportional(13.0),
+        color(theme.text_title),
+    );
+    let swatches = [theme.neutral, theme.slightly_weak, theme.strong, theme.divider, theme.divider_dark];
+    let swatch_width = width / swatches.len() as f32;
+    for (i, c) in swatches.into_iter().enumerate() {
+        let r = egui::Rect::from_min_size(
+            egui::pos2(rect.min.x + i as f32 * swatch_width, rect.min.y + name_height),
+            egui::vec2(swatch_width, rect.height() - name_height),
+        );
+        painter.rect_filled(r, 0.0, color(c));
+    }
+    let stroke = if selected {
+        Stroke::new(2.0, color(theme.saturated))
+    } else if response.hovered() {
+        Stroke::new(1.0, Color32::WHITE)
+    } else {
+        Stroke::new(1.0, color(theme.divider_dark))
+    };
+    painter.rect_stroke(rect, 0.0, stroke, egui::StrokeKind::Inside);
+    response
+}
+
+/// Title bar text of the window.
+pub fn title(i18n: &I18n) -> String {
+    i18n.get("settings", &[]).unwrap_or_else(|_| "Settings".to_owned())
+}
+
+#[cfg(test)]
+mod tests;

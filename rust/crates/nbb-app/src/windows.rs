@@ -1,9 +1,17 @@
-//! Secondary windows. Settings and notifications are placeholders until their ports land; the about window carries
-//! the attribution and licence notice.
+//! Secondary windows: settings, calibration, theme editor, notifications and about. Each is its own OS window.
 
-use eframe::egui::{self, Context, ViewportBuilder, ViewportClass, ViewportId};
+use eframe::egui::{self, Context, Ui, ViewportBuilder, ViewportClass, ViewportCommand, ViewportId};
+use nbb_input::Platform;
+use nbb_services::overlay::PngFileWriter;
+use nbb_services::theme::Theme;
 use nbb_services::update_checker::VersionUrl;
 
+use crate::assets::Icons;
+use crate::calibration::{CalibrationOutcome, CalibrationSession, KeyTyper, SystemTyper};
+use crate::input::{lock, SharedCore};
+use crate::settings::{self, SettingsEnv, SettingsEvent, SettingsWindow};
+use crate::style::apply_theme;
+use crate::theme_editor::{self, EditorEnv, EditorOutcome, SystemClipboard, ThemeEditor};
 use crate::view::VERSION;
 
 pub const UPSTREAM_URL: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot";
@@ -13,20 +21,73 @@ pub const LICENSE_NOTICE: &str =
 the GNU General Public License version 3 as published by the Free Software Foundation. It is distributed without any \
 warranty, see the LICENSE file for details.";
 
-#[derive(Default)]
+pub type TyperFactory = Box<dyn Fn() -> Result<Box<dyn KeyTyper>, String>>;
+
 pub struct ChildWindows {
-    pub settings: bool,
-    pub notifications: bool,
+    core: SharedCore,
+    typer_factory: TyperFactory,
     pub about: bool,
+    pub settings: Option<SettingsWindow>,
+    pub notifications: bool,
+    pub theme_editor: Option<ThemeEditor>,
+    pub calibration: Option<CalibrationSession>,
+}
+
+/// One frame of the settings: edits preferences through the core and returns what else was asked for.
+pub fn run_settings(ui: &mut Ui, window: &mut SettingsWindow, core: &SharedCore) -> Vec<SettingsEvent> {
+    let mut core = lock(core);
+    let mut preferences = core.model().preferences().clone();
+    let events = {
+        let env = SettingsEnv {
+            i18n: core.i18n(),
+            themes: core.themes(),
+            keyboard: core.keyboard(),
+            supports_world_reading: core.supports_world_reading(),
+            overlay_path: PngFileWriter::new().path().display().to_string(),
+            api_error: core.publisher_errors().into_iter().next(),
+            platform: Platform::current(),
+        };
+        window.show(ui, &env, &mut preferences)
+    };
+    if preferences != *core.model().preferences() {
+        core.update_preferences(preferences);
+    }
+    events
 }
 
 impl ChildWindows {
-    /// Entry point for the options window.
-    pub fn open_settings(&mut self) {
-        self.settings = !self.settings;
+    pub fn new(core: SharedCore) -> Self {
+        let typer_factory: TyperFactory = Box::new(|| SystemTyper::new().map(|t| Box::new(t) as Box<dyn KeyTyper>));
+        Self {
+            core,
+            typer_factory,
+            about: false,
+            settings: None,
+            notifications: false,
+            theme_editor: None,
+            calibration: None,
+        }
     }
 
-    /// Entry point for the notifications window.
+    /// Replaces what types into Minecraft, which tests must not do for real.
+    pub fn set_typer_factory(&mut self, factory: TyperFactory) {
+        self.typer_factory = factory;
+    }
+
+    pub fn open_settings(&mut self) {
+        if self.settings.is_some() {
+            self.close_settings();
+        } else {
+            self.settings = Some(SettingsWindow::default());
+        }
+    }
+
+    fn close_settings(&mut self) {
+        if let Some(mut window) = self.settings.take() {
+            window.cancel_capture(lock(&self.core).keyboard().as_ref());
+        }
+    }
+
     pub fn open_notifications(&mut self) {
         self.notifications = !self.notifications;
     }
@@ -35,9 +96,58 @@ impl ChildWindows {
         self.about = true;
     }
 
-    pub fn show(&mut self, ctx: &Context, update: Option<&VersionUrl>) {
+    pub fn open_theme_editor(&mut self, uid: i32) {
+        let core = lock(&self.core);
+        if let Some(theme) = core.themes().get_custom(uid) {
+            self.theme_editor = Some(ThemeEditor::new(uid, theme));
+        }
+    }
+
+    pub fn open_calibration(&mut self, ctx: &Context, manual: bool) {
+        if self.calibration.is_some() {
+            return;
+        }
+        let mut core = lock(&self.core);
+        let preferences = core.model().preferences().clone();
+        let typer = (self.typer_factory)();
+        let repaint = ctx.clone();
+        let (session, sender) =
+            CalibrationSession::start(&preferences, manual, typer, Box::new(move || repaint.request_repaint()));
+        core.start_calibration(sender);
+        self.calibration = Some(session);
+    }
+
+    fn close_calibration(&mut self) {
+        if self.calibration.take().is_some() {
+            lock(&self.core).stop_calibration();
+        }
+    }
+
+    pub fn apply(&mut self, ctx: &Context, event: SettingsEvent) {
+        match event {
+            SettingsEvent::Calibrate { manual } => self.open_calibration(ctx, manual),
+            SettingsEvent::CreateTheme => {
+                lock(&self.core).create_custom_theme();
+            }
+            SettingsEvent::EditTheme(uid) => self.open_theme_editor(uid),
+            SettingsEvent::DeleteTheme(uid) => {
+                lock(&self.core).delete_custom_theme(uid);
+                if self.theme_editor.as_ref().is_some_and(|e| e.uid() == uid) {
+                    self.theme_editor = None;
+                }
+            }
+            SettingsEvent::SetLanguage(tag) => lock(&self.core).set_language(&tag),
+        }
+    }
+
+    pub fn show(&mut self, ctx: &Context, icons: &Icons) {
+        let (theme, always_on_top) = {
+            let core = lock(&self.core);
+            (core.theme().clone(), core.model().preferences().always_on_top)
+        };
+        let style = WindowStyle { theme: &theme, always_on_top };
         if self.about {
-            show_window(ctx, "about", "About", [380.0, 230.0], &mut self.about, |ui| {
+            let closed = show_window(ctx, "about", "About", [380.0, 230.0], &style, |ui| {
                 ui.heading(format!("oxeye v{VERSION}"));
                 ui.hyperlink_to(ATTRIBUTION, UPSTREAM_URL);
                 ui.add_space(8.0);
@@ -45,44 +155,158 @@ impl ChildWindows {
                 ui.add_space(8.0);
                 ui.hyperlink_to("GNU GPL v3.0", "https://www.gnu.org/licenses/gpl-3.0.html");
             });
+            self.about = !closed;
         }
-        if self.settings {
-            show_window(ctx, "settings", "Settings", [360.0, 160.0], &mut self.settings, |ui| {
-                ui.label("The settings window is not ported yet.");
-            });
+        self.show_settings(ctx, &style);
+        self.show_notifications(ctx, &style);
+        self.show_theme_editor(ctx, &style, icons);
+        self.show_calibration(ctx, &style);
+    }
+
+    fn show_settings(&mut self, ctx: &Context, style: &WindowStyle) {
+        let Some(window) = &mut self.settings else { return };
+        let (title, wide) = {
+            let core = lock(&self.core);
+            (settings::title(core.i18n()), core.i18n().locale_requires_extra_space())
+        };
+        let core = self.core.clone();
+        let mut events = Vec::new();
+        let closed = show_window(ctx, "settings", &title, [if wide { 760.0 } else { 600.0 }, 540.0], style, |ui| {
+            events = run_settings(ui, window, &core);
+        });
+        if closed {
+            self.close_settings();
         }
-        if self.notifications {
-            show_window(ctx, "notifications", "Notifications", [360.0, 160.0], &mut self.notifications, |ui| {
-                match update {
-                    Some(update) => {
-                        ui.label(format!("A new version is available: {}", update.tag));
-                        ui.hyperlink_to("Download", &update.html_url);
-                    }
-                    None => {
-                        ui.label("No notifications.");
-                    }
-                }
-            });
+        for event in events {
+            self.apply(ctx, event);
+        }
+    }
+
+    fn show_notifications(&mut self, ctx: &Context, style: &WindowStyle) {
+        if !self.notifications {
+            return;
+        }
+        let (update, i18n_title, changelog) = {
+            let core = lock(&self.core);
+            let t = |key: &str| core.i18n().get(key, &[]).unwrap_or_else(|_| key.to_owned());
+            (
+                core.update_available().cloned(),
+                t("notificationsframe.new_version_available"),
+                t("notificationsframe.changelog_button"),
+            )
+        };
+        let Some(update) = update else {
+            self.notifications = false;
+            return;
+        };
+        let closed = show_window(ctx, "notifications", &i18n_title, [330.0, 190.0], style, |ui| {
+            notification_content(ui, &update, &changelog);
+        });
+        self.notifications = !closed;
+    }
+
+    fn show_theme_editor(&mut self, ctx: &Context, style: &WindowStyle, icons: &Icons) {
+        let Some(editor) = &mut self.theme_editor else { return };
+        let uid = editor.uid();
+        let mut outcome = EditorOutcome::None;
+        let closed = {
+            let core = lock(&self.core);
+            let title = theme_editor::title(core.i18n());
+            let env = EditorEnv { i18n: core.i18n(), standard_themes: core.themes().standard_themes(), icons };
+            let mut clipboard = SystemClipboard;
+            show_window(ctx, "theme-editor", &title, [1000.0, 720.0], style, |ui| {
+                outcome = editor.show(ui, &env, &mut clipboard);
+            })
+        };
+        let mut close = matches!(outcome, EditorOutcome::Close | EditorOutcome::SavedAndClose);
+        if closed {
+            close = self.theme_editor.as_mut().is_some_and(ThemeEditor::close_requested) || close;
+            if !close {
+                ctx.send_viewport_cmd_to(viewport_id("theme-editor"), ViewportCommand::CancelClose);
+            }
+        }
+        if matches!(outcome, EditorOutcome::Saved | EditorOutcome::SavedAndClose) {
+            if let Some(editor) = &self.theme_editor {
+                lock(&self.core).save_custom_theme(uid, editor.preview());
+            }
+        }
+        if close {
+            self.theme_editor = None;
+        }
+    }
+
+    fn show_calibration(&mut self, ctx: &Context, style: &WindowStyle) {
+        let Some(session) = &self.calibration else { return };
+        let (title, preferences) = {
+            let core = lock(&self.core);
+            let title = core.i18n().get(session.kind().title_key(), &[]).unwrap_or_default();
+            (title, core.model().preferences().clone())
+        };
+        let mut result = (CalibrationOutcome::Open, None);
+        let core = self.core.clone();
+        let closed = show_window(ctx, "calibration", &title, [720.0, 560.0], style, |ui| {
+            let core = lock(&core);
+            result = session.show(ui, core.i18n(), core.theme(), &preferences);
+        });
+        self.finish_calibration(result, closed);
+    }
+
+    /// Applies the measured std when "Done" was pressed and closes the dialog when it is finished.
+    pub fn finish_calibration(&mut self, result: (CalibrationOutcome, Option<f64>), closed: bool) {
+        let Some(session) = &self.calibration else { return };
+        if let (CalibrationOutcome::Done, Some(std)) = result {
+            let mut core = lock(&self.core);
+            let mut updated = core.model().preferences().clone();
+            session.kind().apply(&mut updated, std);
+            core.update_preferences(updated);
+        }
+        if closed || result.0 != CalibrationOutcome::Open {
+            self.close_calibration();
         }
     }
 }
 
+fn notification_content(ui: &mut Ui, update: &VersionUrl, changelog: &str) {
+    ui.label(format!("Version {} is available. This notification can be disabled in the settings menu.", update.tag));
+    ui.add_space(8.0);
+    if ui.button("Download").clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(&update.url));
+    }
+    if ui.button(changelog).clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(&update.html_url));
+    }
+}
+
+struct WindowStyle<'a> {
+    theme: &'a Theme,
+    always_on_top: bool,
+}
+
+fn viewport_id(id: &str) -> ViewportId {
+    ViewportId::from_hash_of(id)
+}
+
+/// Shows `content` in its own viewport; returns whether the user asked to close it.
 fn show_window(
     ctx: &Context,
     id: &str,
     title: &str,
     size: [f32; 2],
-    open: &mut bool,
-    mut content: impl FnMut(&mut egui::Ui),
-) {
-    let builder = ViewportBuilder::default().with_title(title).with_inner_size(size).with_always_on_top();
-    ctx.show_viewport_immediate(ViewportId::from_hash_of(id), builder, |ui, class| {
+    style: &WindowStyle,
+    mut content: impl FnMut(&mut Ui),
+) -> bool {
+    let mut builder = ViewportBuilder::default().with_title(title).with_inner_size(size);
+    if style.always_on_top {
+        builder = builder.with_always_on_top();
+    }
+    let mut closed = false;
+    ctx.show_viewport_immediate(viewport_id(id), builder, |ui, class| {
         if class == ViewportClass::EmbeddedWindow {
             return;
         }
+        apply_theme(ui.style_mut(), style.theme);
         egui::Frame::central_panel(ui.style()).show(ui, |ui| content(ui));
-        if ui.ctx().input(|i| i.viewport().close_requested()) {
-            *open = false;
-        }
+        closed = ui.ctx().input(|i| i.viewport().close_requested());
     });
+    closed
 }

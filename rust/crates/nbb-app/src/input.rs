@@ -23,32 +23,59 @@ pub struct InputHandles {
     reader: ClipboardReader,
     listener: Arc<Mutex<KeyboardListener>>,
     alt_clipboard_reader: Arc<AtomicBool>,
+    hotkeys_available: Arc<AtomicBool>,
+    supports_world_reading: bool,
     _monitor: ActiveInstanceMonitor,
 }
 
-pub fn hotkey_bindings(preferences: &Preferences) -> Vec<(HotkeyAction, HotkeyBinding)> {
+/// The stored code and modifier of a hotkey.
+pub fn hotkey_fields(preferences: &mut Preferences, action: HotkeyAction) -> (&mut i32, &mut i32) {
     let p = preferences;
-    let pairs = [
-        (HotkeyAction::Increment, p.hotkey_increment_code, p.hotkey_increment_modifier),
-        (HotkeyAction::Decrement, p.hotkey_decrement_code, p.hotkey_decrement_modifier),
-        (HotkeyAction::Reset, p.hotkey_reset_code, p.hotkey_reset_modifier),
-        (HotkeyAction::Undo, p.hotkey_undo_code, p.hotkey_undo_modifier),
-        (HotkeyAction::Redo, p.hotkey_redo_code, p.hotkey_redo_modifier),
-        (HotkeyAction::Minimize, p.hotkey_minimize_code, p.hotkey_minimize_modifier),
-        (HotkeyAction::AltStd, p.hotkey_alt_std_code, p.hotkey_alt_std_modifier),
-        (HotkeyAction::Lock, p.hotkey_lock_code, p.hotkey_lock_modifier),
-        (HotkeyAction::Boat, p.hotkey_boat_code, p.hotkey_boat_modifier),
-        (HotkeyAction::Mod360, p.hotkey_mod_360_code, p.hotkey_mod_360_modifier),
-        (HotkeyAction::ToggleAllAdvancementsMode, p.hotkey_toggle_aa_mode_code, p.hotkey_toggle_aa_mode_modifier),
-    ];
-    pairs
+    match action {
+        HotkeyAction::Increment => (&mut p.hotkey_increment_code, &mut p.hotkey_increment_modifier),
+        HotkeyAction::Decrement => (&mut p.hotkey_decrement_code, &mut p.hotkey_decrement_modifier),
+        HotkeyAction::Reset => (&mut p.hotkey_reset_code, &mut p.hotkey_reset_modifier),
+        HotkeyAction::Undo => (&mut p.hotkey_undo_code, &mut p.hotkey_undo_modifier),
+        HotkeyAction::Redo => (&mut p.hotkey_redo_code, &mut p.hotkey_redo_modifier),
+        HotkeyAction::Minimize => (&mut p.hotkey_minimize_code, &mut p.hotkey_minimize_modifier),
+        HotkeyAction::AltStd => (&mut p.hotkey_alt_std_code, &mut p.hotkey_alt_std_modifier),
+        HotkeyAction::Lock => (&mut p.hotkey_lock_code, &mut p.hotkey_lock_modifier),
+        HotkeyAction::Boat => (&mut p.hotkey_boat_code, &mut p.hotkey_boat_modifier),
+        HotkeyAction::Mod360 => (&mut p.hotkey_mod_360_code, &mut p.hotkey_mod_360_modifier),
+        HotkeyAction::ToggleAllAdvancementsMode => {
+            (&mut p.hotkey_toggle_aa_mode_code, &mut p.hotkey_toggle_aa_mode_modifier)
+        }
+    }
+}
+
+pub fn hotkey_binding(preferences: &Preferences, action: HotkeyAction) -> HotkeyBinding {
+    let mut copy = preferences.clone();
+    let (code, modifier) = hotkey_fields(&mut copy, action);
+    HotkeyBinding { code: *code, modifier: *modifier }
+}
+
+pub fn hotkey_bindings(preferences: &Preferences) -> Vec<(HotkeyAction, HotkeyBinding)> {
+    HotkeyAction::ALL
         .into_iter()
-        .map(|(action, code, modifier)| (action, HotkeyBinding { code, modifier }))
+        .map(|action| (action, hotkey_binding(preferences, action)))
         .filter(|(_, binding)| binding.is_bound())
         .collect()
 }
 
 impl InputHandles {
+    pub fn listener(&self) -> Arc<Mutex<KeyboardListener>> {
+        self.listener.clone()
+    }
+
+    /// False once the global keyboard hook failed to start.
+    pub fn hotkeys_available(&self) -> bool {
+        self.hotkeys_available.load(Ordering::SeqCst)
+    }
+
+    pub fn supports_world_reading(&self) -> bool {
+        self.supports_world_reading
+    }
+
     /// Applies the preferences the input sources depend on: hotkeys and the alternative clipboard reader.
     pub fn apply_preferences(&self, preferences: &Preferences) {
         self.alt_clipboard_reader.store(preferences.alt_clipboard_reader, Ordering::SeqCst);
@@ -89,7 +116,9 @@ pub fn start(
         });
     }
 
-    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(create_platform_provider(), POLL_INTERVAL);
+    let provider = create_platform_provider();
+    let supports_world_reading = provider.supports_reading_active_world();
+    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(provider, POLL_INTERVAL);
     {
         let (core, wake) = (core.clone(), wake.clone());
         spawn("instance-forwarder", move || {
@@ -104,8 +133,10 @@ pub fn start(
     let mut keyboard = KeyboardListener::new(Platform::current(), alt.clone(), reader.force_read_flag());
     keyboard.set_passive_hotkeys(hotkey_bindings(preferences));
     let listener = Arc::new(Mutex::new(keyboard));
+    let hotkeys_available = Arc::new(AtomicBool::new(true));
     {
         let (core, requests, wake) = (core.clone(), requests.clone(), wake.clone());
+        let unavailable = hotkeys_available.clone();
         // The hook is passive (it observes keys and never swallows them), like JNativeHook. macOS cannot use rdev,
         // see `nbb_input::mac_hook`.
         spawn_hook(
@@ -116,7 +147,10 @@ pub fn start(
                 }
                 wake();
             },
-            |error| eprintln!("The global keyboard hook is unavailable, hotkeys will not work: {error}"),
+            move |error| {
+                unavailable.store(false, Ordering::SeqCst);
+                eprintln!("The global keyboard hook is unavailable, hotkeys will not work: {error}");
+            },
         );
     }
 
@@ -128,7 +162,14 @@ pub fn start(
         });
     }
 
-    InputHandles { reader, listener, alt_clipboard_reader: alt, _monitor: monitor }
+    InputHandles {
+        reader,
+        listener,
+        alt_clipboard_reader: alt,
+        hotkeys_available,
+        supports_world_reading,
+        _monitor: monitor,
+    }
 }
 
 fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {

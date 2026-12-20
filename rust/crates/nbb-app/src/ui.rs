@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use eframe::egui::text::{LayoutJob, TextFormat, TextWrapping};
 use eframe::egui::{
-    self, Color32, CornerRadius, CursorIcon, FontId, Galley, Id, Painter, Pos2, Rect, Sense, Ui, Vec2, ViewportCommand,
+    self, Color32, CornerRadius, CursorIcon, FontId, Galley, Painter, Pos2, Rect, Sense, Ui, Vec2, ViewportCommand,
 };
 use nbb_core::model::datastate::alladvancements::AllAdvancementsStructureType as Structure;
 use nbb_core::model::datastate::boat::BoatState;
@@ -58,6 +58,8 @@ pub struct FrameParams<'a> {
     /// 0.75 for the translucent window setting.
     pub opacity: f32,
     pub time_secs: f64,
+    /// False for previews, whose title bar must not drag the window.
+    pub interactive: bool,
 }
 
 pub struct FrameOutput {
@@ -186,7 +188,7 @@ impl Canvas<'_> {
     }
 
     fn click(&self, id: impl std::hash::Hash + std::fmt::Debug, rect: Rect) -> egui::Response {
-        let response = self.ui.interact(rect, Id::unique(id), Sense::click());
+        let response = self.ui.interact(rect, self.ui.scope_id().with(id), Sense::click());
         if response.hovered() {
             self.ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
@@ -335,8 +337,8 @@ fn paint_title_bar(c: &mut Canvas, layout: &Layout, origin: Pos2, params: &Frame
     let bar = rect(origin.x, origin.y, w, tbh);
     c.fill_rounded(bar, CornerRadius { nw: WINDOW_ROUNDING, ne: WINDOW_ROUNDING, sw: 0, se: 0 }, t.strongest);
 
-    let drag = c.ui.interact(bar, Id::unique("title-bar"), Sense::click_and_drag());
-    if drag.drag_started_by(egui::PointerButton::Primary) {
+    let drag = c.ui.interact(bar, c.ui.scope_id().with("title-bar"), Sense::click_and_drag());
+    if params.interactive && drag.drag_started_by(egui::PointerButton::Primary) {
         c.ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
     }
 

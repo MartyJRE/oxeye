@@ -28,8 +28,15 @@ fn window_size(preferences: Preferences, inputs: &[&str]) -> egui::Vec2 {
     let mut icons: Option<Icons> = None;
     let mut harness = Harness::new_ui(|ui| {
         let icons = icons.get_or_insert_with(|| Icons::load(ui.ctx()));
-        let params =
-            FrameParams { view: &view, i18n: &i18n, icons, update_available: true, opacity: 1.0, time_secs: 0.3 };
+        let params = FrameParams {
+            view: &view,
+            i18n: &i18n,
+            icons,
+            update_available: true,
+            opacity: 1.0,
+            time_secs: 0.3,
+            interactive: true,
+        };
         size = draw_main_window(ui, &params).size;
     });
     harness.run();

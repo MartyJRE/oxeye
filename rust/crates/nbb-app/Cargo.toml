@@ -17,6 +17,7 @@ nbb-services = { path = "../nbb-services" }
 eframe = "0.38"
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde.workspace = true
+arboard.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

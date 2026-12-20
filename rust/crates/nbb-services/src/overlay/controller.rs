@@ -120,6 +120,11 @@ impl<W: ImageWriter> OverlayController<W> {
         &self.settings
     }
 
+    /// Switches the language of the rendered image.
+    pub fn set_renderer(&mut self, renderer: Renderer) {
+        self.renderer = renderer;
+    }
+
     /// The domain model or any display-affecting setting changed.
     pub fn mark_changed(&mut self, now_ms: u64, view: &mut dyn FnMut() -> OverlayView) {
         let since_last = now_ms as i64 - self.last_update_ms;
