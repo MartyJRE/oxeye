@@ -6,6 +6,7 @@ pub mod calculator;
 pub mod divine;
 pub mod endereye;
 pub mod position;
+pub mod preferences;
 pub mod settings;
 pub mod statistics;
 pub mod stronghold;
