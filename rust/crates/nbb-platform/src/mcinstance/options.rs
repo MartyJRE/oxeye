@@ -1,0 +1,57 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+/// Parsed `options.txt` (`key:value` per line).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Options {
+    values: HashMap<String, String>,
+}
+
+pub fn read_options(path: &Path) -> Option<Options> {
+    std::fs::read_to_string(path).ok().map(|text| Options::parse(&text))
+}
+
+impl Options {
+    pub fn parse(text: &str) -> Self {
+        let values = text
+            .lines()
+            .filter_map(|line| line.split_once(':'))
+            .map(|(k, v)| (k.trim().to_owned(), v.trim().to_owned()))
+            .collect();
+        Self { values }
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.values.get(key).map(String::as_str)
+    }
+
+    pub fn get_f64(&self, key: &str) -> Option<f64> {
+        self.get(key)?.parse().ok()
+    }
+
+    /// FOV in degrees. Some versions store degrees (`fov:90.0`) and others the slider position
+    /// (`fov:0.0` = 70, `fov:1.0` = 110, `fov:-1.0` = 30). The real minimum FOV is 30, so |value| <= 1.5
+    /// is read as a slider position. The slider mapping is from memory, not verified against every version.
+    pub fn fov_degrees(&self) -> Option<f64> {
+        let raw = self.get_f64("fov")?;
+        Some(if raw.abs() <= 1.5 { 70.0 + 40.0 * raw } else { raw })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_lines_and_fov_forms() {
+        let o = Options::parse("version:3465\nfov:0.5\nlang:en_us\nresourcePacks:[\"vanilla\"]\nbroken line\n");
+        assert_eq!(o.get("lang"), Some("en_us"));
+        assert_eq!(o.get("resourcePacks"), Some("[\"vanilla\"]"));
+        assert_eq!(o.fov_degrees(), Some(90.0));
+        assert_eq!(Options::parse("fov:90.0").fov_degrees(), Some(90.0));
+        assert_eq!(Options::parse("fov:-1.0").fov_degrees(), Some(30.0));
+        assert_eq!(Options::parse("fov:1.0\r\n").fov_degrees(), Some(110.0));
+        assert_eq!(Options::parse("fov:abc").fov_degrees(), None);
+        assert_eq!(Options::parse("").fov_degrees(), None);
+    }
+}
