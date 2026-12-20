@@ -65,12 +65,10 @@ fn construct(r: &impl OverworldRay, tolerance: f64, divine_context: &DivineConte
         let minor_v = origin_minor + vk * (f64::from(i) - origin_major);
         let mut j = (if right_positive { minor_u.ceil() } else { minor_u.floor() }) as i32;
         j = j.clamp(-max_chunk, max_chunk);
-        // Java's ternary only bounds-checks the leftward branch.
-        while if right_positive {
-            f64::from(j) < minor_v
-        } else {
-            f64::from(j) > minor_v && j <= max_chunk && j >= -max_chunk
-        } {
+        while (if right_positive { f64::from(j) < minor_v } else { f64::from(j) > minor_v })
+            && j <= max_chunk
+            && j >= -max_chunk
+        {
             let (cx, cz) = if major_x { (i, j) } else { (j, i) };
             let n = 2;
             let mut weight = 0.0;

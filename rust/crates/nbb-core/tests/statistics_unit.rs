@@ -10,7 +10,7 @@ use nbb_core::endereye::{EnderEyeThrow, EnderEyeThrowType};
 use nbb_core::position::{OverworldPosition, OverworldRay};
 use nbb_core::settings::{CalculatorSettings, StandardDeviationSettings};
 use nbb_core::statistics::{Prior, RayApproximatedPrior};
-use nbb_core::stronghold::{Chunk, Ring};
+use nbb_core::stronghold::{Chunk, Ring, MAX_CHUNK};
 use nbb_core::version::McVersion;
 
 struct Ray(f64, f64, f64);
@@ -220,6 +220,19 @@ fn true_prior_second_ring() -> &'static HashMap<(i32, i32), f64> {
 
 fn ray_prior(x: f64, z: f64, angle: f64) -> RayApproximatedPrior {
     RayApproximatedPrior::new(&Ray(x, z, angle), 10.0 * PI / 180.0, &no_divine(), McVersion::Pre119)
+}
+
+#[test]
+fn ray_prior_chunks_stay_within_stronghold_bounds_when_ray_misses_all_rings() {
+    for (x, z, angle) in
+        [(1e5, 1e5, 180.0), (1e5, 1e5, -90.0), (1e5, 1e5, -135.0), (-1e5, 1e5, -90.0), (1e5, -1e5, 180.0)]
+    {
+        let prior = RayApproximatedPrior::new(&Ray(x, z, angle), 0.03 * PI / 180.0, &no_divine(), McVersion::Pre119);
+        for c in prior.chunks() {
+            assert!(c.x.abs().min(c.z.abs()) <= MAX_CHUNK, "chunk {c:?} is outside the stronghold rings");
+            assert_eq!(c.weight, 0.0);
+        }
+    }
 }
 
 #[test]
