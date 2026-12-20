@@ -26,6 +26,8 @@ public class InputData1_12 {
 				z += 0.5; // Add 0.5 if block coords are being used
 
 			double rawAlpha = Double.parseDouble(substrings[2]);
+			if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(rawAlpha))
+				return null;
 
 			int correction = 0;
 			if (substrings.length == 4)
