@@ -23,6 +23,9 @@ tempfile = "3"
 libc = "0.2"
 core-graphics = "0.25"
 core-foundation = "0.10"
+ureq = "2"
+tiny-skia = "0.11"
+ab_glyph = "0.2"
 
 # The prior and posterior loops are too slow unoptimized for interactive use and the fixture tests.
 [profile.dev.package.nbb-core]

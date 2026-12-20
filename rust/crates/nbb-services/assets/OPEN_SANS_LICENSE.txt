@@ -1,0 +1,5 @@
+OpenSans-Regular.ttf: Open Sans, Copyright 2010-2011 Google Corporation (Ascender Corporation build 1.10),
+licensed under the Apache License, Version 2.0, http://www.apache.org/licenses/LICENSE-2.0
+The same file ships in the Java application's resources.
+
+The PNG icons in this directory are copied unchanged from src/main/resources and are part of Ninjabrain Bot (GPL-3.0).
