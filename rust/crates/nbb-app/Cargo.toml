@@ -16,8 +16,8 @@ nbb-platform = { path = "../nbb-platform" }
 nbb-services = { path = "../nbb-services" }
 eframe = "0.38"
 image = { version = "0.25", default-features = false, features = ["png"] }
-arboard.workspace = true
-open = "5"
+serde.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 egui_kittest = "0.38"
