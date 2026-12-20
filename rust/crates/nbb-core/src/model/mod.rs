@@ -28,7 +28,7 @@ pub mod input_data;
 use crate::blind::{BlindPosition, BlindResult};
 use crate::calculator::CalculatorResult;
 use crate::divine::{DivineContext, DivineResult, Fossil};
-use crate::endereye::EnderEyeThrow;
+use crate::endereye::{DetectedGameView, EnderEyeThrow};
 use crate::position::{PlayerPosition, Position};
 use crate::preferences::Preferences;
 use crate::stronghold::ChunkPrediction;
@@ -63,6 +63,7 @@ pub struct ModelState {
     derived: DerivedState,
     information: InformationMessageList,
     active_instance_mc_version: Option<McVersion>,
+    detected_game_view: DetectedGameView,
     action_executor_disabled: bool,
     revision: u64,
     domain_modifications: u64,
@@ -80,6 +81,7 @@ impl ModelState {
             derived: DerivedState::default(),
             information: InformationMessageList::new(),
             active_instance_mc_version: None,
+            detected_game_view: DetectedGameView::default(),
             action_executor_disabled: false,
             revision: 0,
             domain_modifications: 0,
@@ -362,6 +364,16 @@ impl ModelState {
         self.active_instance_mc_version = mc_version;
         self.raise_information(InformationProvider::McVersionWarning);
         self.revision += 1;
+    }
+
+    /// The game window height and FOV read just before the next input; copied onto new detailed throws.
+    /// Not part of the undoable state and does not change the revision.
+    pub fn set_detected_game_view(&mut self, view: DetectedGameView) {
+        self.detected_game_view = view;
+    }
+
+    pub fn detected_game_view(&self) -> DetectedGameView {
+        self.detected_game_view
     }
 
     // ---- internals -----------------------------------------------------------------------------

@@ -19,7 +19,7 @@ use nbb_services::overlay::{OverlayController, OverlaySettings, PngFileWriter, R
 use nbb_services::theme::{CustomTheme, Theme, ThemeRegistry, DARK_THEME_UID};
 use nbb_services::update_checker::VersionUrl;
 
-use crate::input::InputHandles;
+use crate::input::{GameViewReading, InputHandles};
 use crate::publish::StatePublisher;
 use crate::save_state::{RestoreAction, SavedState};
 use crate::view::{build_view, MainView, ViewContext};
@@ -61,6 +61,7 @@ pub struct Core {
     supports_world_reading: bool,
     calibration: Option<Sender<CalibrationInput>>,
     language_revision: u64,
+    game_view: GameViewReading,
 }
 
 /// `Locale.getDefault()` as a tag, from the environment.
@@ -123,6 +124,7 @@ impl Core {
             supports_world_reading: false,
             calibration: None,
             language_revision: 0,
+            game_view: GameViewReading::default(),
         };
         if restore {
             core.restore_saved_state();
@@ -263,6 +265,16 @@ impl Core {
         }
         on_clipboard_input(&mut self.model, input.into());
         self.after_change();
+    }
+
+    /// The latest game window reading; new detailed throws record it.
+    pub fn set_game_view(&mut self, reading: GameViewReading) {
+        self.game_view = reading;
+        self.model.set_detected_game_view(reading.view);
+    }
+
+    pub fn game_view(&self) -> GameViewReading {
+        self.game_view
     }
 
     pub fn on_hotkey(&mut self, action: HotkeyAction) -> Option<WindowRequest> {

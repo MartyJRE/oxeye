@@ -119,6 +119,7 @@ pub struct Preferences {
     pub sigma_manual: f32,
     pub sigma_boat: f32,
     pub resolution_height: f32,
+    pub game_fov: f32,
     #[serde(rename = "boat_error")]
     pub boat_error_limit: f32,
     pub overlay_hide_delay: f32,
@@ -143,6 +144,7 @@ pub struct Preferences {
     #[serde(rename = "color_negative_coords")]
     pub color_code_negative_coords: bool,
     pub use_precise_angle: bool,
+    pub auto_detect_game_view: bool,
     #[serde(rename = "use_obs_overlay")]
     pub use_overlay: bool,
     pub save_state: bool,
@@ -214,6 +216,7 @@ impl Default for Preferences {
             sigma_manual: 0.03,
             sigma_boat: 0.001,
             resolution_height: 16384.0,
+            game_fov: 30.0,
             boat_error_limit: 0.03,
             overlay_hide_delay: 30.0,
             sensitivity_automatic: f64::from(0.012727597f32),
@@ -232,6 +235,7 @@ impl Default for Preferences {
             use_alt_std: false,
             color_code_negative_coords: false,
             use_precise_angle: false,
+            auto_detect_game_view: true,
             use_overlay: false,
             save_state: true,
             enable_http_server: false,
@@ -267,6 +271,7 @@ impl Preferences {
         self.sigma_manual = clamp_f32(self.sigma_manual, 0.001, 1.0);
         self.sigma_boat = clamp_f32(self.sigma_boat, 0.0001, 1.0);
         self.resolution_height = clamp_f32(self.resolution_height, 1.0, 16384.0);
+        self.game_fov = clamp_f32(self.game_fov, 1.0, 170.0);
         self.boat_error_limit = clamp_f32(self.boat_error_limit, 0.0, 0.7);
         self.overlay_hide_delay = clamp_f32(self.overlay_hide_delay, 1.0, 3600.0);
         self.sensitivity_automatic = clamp_f64(self.sensitivity_automatic, 0.0, 1.0);
@@ -279,6 +284,9 @@ impl Preferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Preferences that Java does not have.
+    const OXEYE_ONLY_KEYS: [&str; 2] = ["auto_detect_game_view", "game_fov"];
 
     fn fixture() -> serde_json::Value {
         let text =
@@ -319,7 +327,10 @@ mod tests {
             }
             checked += 1;
         }
-        assert_eq!(checked, defaults.len(), "the struct has keys the fixture lacks");
+        assert_eq!(checked + OXEYE_ONLY_KEYS.len(), defaults.len(), "the struct has keys the fixture lacks");
+        for key in OXEYE_ONLY_KEYS {
+            assert!(defaults.contains_key(key), "{key}");
+        }
     }
 
     #[test]

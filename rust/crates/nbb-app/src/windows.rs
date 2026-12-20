@@ -43,6 +43,7 @@ pub fn run_settings(ui: &mut Ui, window: &mut SettingsWindow, core: &SharedCore)
             themes: core.themes(),
             keyboard: core.keyboard(),
             supports_world_reading: core.supports_world_reading(),
+            game_view: core.game_view(),
             overlay_path: PngFileWriter::new().path().display().to_string(),
             api_error: core.publisher_errors().into_iter().next(),
             platform: Platform::current(),

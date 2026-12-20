@@ -65,21 +65,43 @@ pub fn change_last_angle(
     correction_increments: i32,
 ) {
     let Some(&last_throw) = throws.last() else { return };
-    let new_correction = last_throw.correction
-        + angle_correction_amount_in_degrees(preferences, last_throw.vertical_angle, correction_increments);
+    let new_correction =
+        last_throw.correction + angle_correction_amount_in_degrees(preferences, &last_throw, correction_increments);
     let new_throw =
         last_throw.with_correction(new_correction, last_throw.correction_increments + correction_increments);
     let last = throws.len() - 1;
     throws.replace_at(last, new_throw);
 }
 
-fn angle_correction_amount_in_degrees(preferences: &Preferences, beta: f64, correction_increments: i32) -> f64 {
+/// The vertical FOV in degrees and the client height in pixels that the tall resolution step is based on: the
+/// manual preferences when auto-detection is off, otherwise the values detected when the throw was measured,
+/// each falling back to its manual preference.
+pub fn effective_game_view(preferences: &Preferences, throw: &EnderEyeThrow) -> (f64, f64) {
+    let manual = (f64::from(preferences.game_fov), f64::from(preferences.resolution_height));
+    if !preferences.auto_detect_game_view {
+        return manual;
+    }
+    (
+        throw.detected_fov.filter(|fov| *fov > 0.0 && *fov < 180.0).unwrap_or(manual.0),
+        throw.detected_height.filter(|height| *height >= 1.0).unwrap_or(manual.1),
+    )
+}
+
+/// The angle that one pixel row spans at the crosshair, in degrees.
+pub fn tall_step_degrees(fov_degrees: f64, height: f64, vertical_angle: f64) -> f64 {
+    let to_rad = std::f64::consts::PI / 180.0;
+    math::atan(2.0 * math::tan(fov_degrees / 2.0 * to_rad) / height) / math::cos(vertical_angle * to_rad) / to_rad
+}
+
+fn angle_correction_amount_in_degrees(
+    preferences: &Preferences,
+    throw: &EnderEyeThrow,
+    correction_increments: i32,
+) -> f64 {
     let change = match preferences.angle_adjustment_type {
         AngleAdjustmentType::Tall => {
-            let to_rad = std::f64::consts::PI / 180.0;
-            math::atan(2.0 * math::tan(15.0 * to_rad) / f64::from(preferences.resolution_height))
-                / math::cos(beta * to_rad)
-                / to_rad
+            let (fov, height) = effective_game_view(preferences, throw);
+            tall_step_degrees(fov, height, throw.vertical_angle)
         }
         AngleAdjustmentType::Custom => preferences.custom_adjustment,
         AngleAdjustmentType::Subpixel => 0.01,
@@ -104,5 +126,60 @@ impl Action for ToggleAltStdOnLastThrowAction {
             return;
         }
         ctx.state.throw_set.replace_at(last, new_throw);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::endereye::{DetectedGameView, EnderEyeThrowType};
+
+    fn throw(vertical: f64, view: DetectedGameView) -> EnderEyeThrow {
+        EnderEyeThrow::new(0.0, 0.0, 10.0, vertical, 0.0, 0, EnderEyeThrowType::Normal).with_detected_view(view)
+    }
+
+    fn old_formula(height: f64, beta: f64) -> f64 {
+        let to_rad = std::f64::consts::PI / 180.0;
+        math::atan(2.0 * math::tan(15.0 * to_rad) / height) / math::cos(beta * to_rad) / to_rad
+    }
+
+    #[test]
+    fn thirty_degrees_matches_the_old_formula_exactly() {
+        for (h, beta) in [(16384.0, -31.6), (16384.0, -80.0), (1080.0, -12.5)] {
+            assert_eq!(tall_step_degrees(30.0, h, beta), old_formula(h, beta));
+        }
+    }
+
+    #[test]
+    fn precedence_manual_then_detected_then_preferences() {
+        let detected = DetectedGameView { height: Some(8000.0), fov: Some(70.0) };
+        let t = throw(-30.0, detected);
+        let mut prefs = Preferences { resolution_height: 4000.0, game_fov: 30.0, ..Preferences::default() };
+
+        prefs.auto_detect_game_view = false;
+        assert_eq!(effective_game_view(&prefs, &t), (30.0, 4000.0));
+        prefs.auto_detect_game_view = true;
+        assert_eq!(effective_game_view(&prefs, &t), (70.0, 8000.0));
+
+        let none = throw(-30.0, DetectedGameView::default());
+        assert_eq!(effective_game_view(&prefs, &none), (30.0, 4000.0));
+        let height_only = throw(-30.0, DetectedGameView { height: Some(500.0), fov: None });
+        assert_eq!(effective_game_view(&prefs, &height_only), (30.0, 500.0));
+        let nonsense = throw(-30.0, DetectedGameView { height: Some(0.0), fov: Some(f64::NAN) });
+        assert_eq!(effective_game_view(&prefs, &nonsense), (30.0, 4000.0));
+    }
+
+    #[test]
+    fn wider_fov_and_smaller_height_give_bigger_steps() {
+        assert!(tall_step_degrees(70.0, 16384.0, 0.0) > tall_step_degrees(30.0, 16384.0, 0.0));
+        assert!(tall_step_degrees(30.0, 8192.0, 0.0) > tall_step_degrees(30.0, 16384.0, 0.0));
+    }
+
+    #[test]
+    fn the_step_uses_the_values_stored_on_the_throw() {
+        let prefs = Preferences { angle_adjustment_type: AngleAdjustmentType::Tall, ..Preferences::default() };
+        let t = throw(-30.0, DetectedGameView { height: Some(8192.0), fov: Some(30.0) });
+        let step = angle_correction_amount_in_degrees(&prefs, &t, 2);
+        assert_eq!(step, 2.0 * tall_step_degrees(30.0, 8192.0, -30.0));
     }
 }

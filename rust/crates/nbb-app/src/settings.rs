@@ -15,10 +15,11 @@ use nbb_input::{CaptureResult, HotkeyAction, KeyboardListener, Platform};
 use nbb_services::i18n::{Arg, I18n, Language, SUPPORTED_LANGUAGES};
 use nbb_services::theme::{Theme, ThemeRegistry};
 
+use crate::input::GameViewReading;
 use crate::input::{hotkey_binding, hotkey_fields};
 use crate::ui::color;
 use crate::widgets::{
-    checkbox_row, double_row, explanation, float_row, labeled, radio_row, titled_divider, NumberSpec,
+    checkbox_row, double_row, explanation, float_row, format_number, labeled, radio_row, titled_divider, NumberSpec,
 };
 
 const WIKI: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot/wiki";
@@ -57,6 +58,7 @@ pub struct SettingsEnv<'a> {
     pub themes: &'a ThemeRegistry,
     pub keyboard: Option<Arc<Mutex<KeyboardListener>>>,
     pub supports_world_reading: bool,
+    pub game_view: GameViewReading,
     pub overlay_path: String,
     pub api_error: Option<String>,
     pub platform: Platform,
@@ -623,6 +625,15 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
     match p.angle_adjustment_type {
         AngleAdjustmentType::Tall => {
             explanation(ui, &env.t("settings.tall_resolution_explanation"));
+            ui.add_space(4.0);
+            checkbox_row(ui, &env.t("settings.auto_detect_game_view"), &mut p.auto_detect_game_view, true, None);
+            explanation(ui, &env.t("settings.auto_detect_game_view_explanation"));
+            if p.auto_detect_game_view {
+                explanation(ui, &detected_game_view_text(env));
+                if env.game_view.view.height.is_some() && !env.game_view.exact {
+                    explanation(ui, &env.t("settings.game_view_estimated"));
+                }
+            }
             float_row(
                 ui,
                 &env.t("settings.resolution_height"),
@@ -630,6 +641,7 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
                 NumberSpec::new(1.0, 16384.0, 0),
                 true,
             );
+            float_row(ui, &env.t("settings.game_fov"), &mut p.game_fov, NumberSpec::new(1.0, 170.0, 1), true);
         }
         AngleAdjustmentType::Custom => {
             double_row(
@@ -641,6 +653,18 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
             );
         }
         AngleAdjustmentType::Subpixel => {}
+    }
+}
+
+fn detected_game_view_text(env: &SettingsEnv) -> String {
+    let view = env.game_view.view;
+    let height = view.height.map(|h| format!("{h:.0}"));
+    let fov = view.fov.map(|f| format!("{}\u{b0}", format_number(f, 1)));
+    match (height, fov) {
+        (Some(h), Some(f)) => env.t_with("settings.game_view_detected", &[Arg::from(h), Arg::from(f)]),
+        (Some(h), None) => env.t_with("settings.game_view_height_only", &[Arg::from(h)]),
+        (None, Some(f)) => env.t_with("settings.game_view_fov_only", &[Arg::from(f)]),
+        (None, None) => env.t("settings.game_view_not_detected"),
     }
 }
 

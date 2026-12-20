@@ -49,8 +49,9 @@ pub(super) fn client_area_from_window(
     display_points: (f64, f64),
     backing_scale: f64,
 ) -> (u32, u32, bool) {
-    let fullscreen =
-        (window_points.0 - display_points.0).abs() < 1.0 && (window_points.1 - display_points.1).abs() < 1.0;
+    // A titled window can't be as tall as its display, so a window that is must have no title bar: full screen,
+    // or the borderless tall window of a resizing tool.
+    let fullscreen = window_points.1 >= display_points.1 - 1.0;
     let height = if fullscreen { window_points.1 } else { window_points.1 - TITLE_BAR_POINTS };
     ((window_points.0 * backing_scale).round() as u32, (height.max(0.0) * backing_scale).round() as u32, fullscreen)
 }
@@ -149,11 +150,17 @@ mod imp {
     fn display_for(window: &CGRect) -> Option<((f64, f64), f64)> {
         let cx = window.origin.x + window.size.width / 2.0;
         let cy = window.origin.y + window.size.height / 2.0;
-        let displays = CGDisplay::active_displays().ok()?;
-        let display = displays.into_iter().map(CGDisplay::new).find(|d| {
+        let contains = |d: &CGDisplay, x: f64, y: f64| {
             let b = d.bounds();
-            cx >= b.origin.x && cx < b.origin.x + b.size.width && cy >= b.origin.y && cy < b.origin.y + b.size.height
-        })?;
+            x >= b.origin.x && x < b.origin.x + b.size.width && y >= b.origin.y && y < b.origin.y + b.size.height
+        };
+        let displays: Vec<CGDisplay> = CGDisplay::active_displays().ok()?.into_iter().map(CGDisplay::new).collect();
+        // A tall borderless window can have its center outside every display, so fall back to its top-left corner.
+        let display = displays
+            .iter()
+            .find(|d| contains(d, cx, cy))
+            .or_else(|| displays.iter().find(|d| contains(d, window.origin.x + 1.0, window.origin.y + 1.0)))
+            .or_else(|| displays.first())?;
         let bounds = display.bounds();
         let scale = display
             .display_mode()
@@ -237,6 +244,8 @@ mod tests {
         assert_eq!(client_area_from_window((1280.0, 748.0), (1512.0, 982.0), 2.0), (2560, 1440, false));
         assert_eq!(client_area_from_window((1512.0, 982.0), (1512.0, 982.0), 2.0), (3024, 1964, true));
         assert_eq!(client_area_from_window((854.0, 502.0), (1920.0, 1080.0), 1.0), (854, 474, false));
+        // A borderless 384 pt x 16384 pt window taller than the display keeps its full height.
+        assert_eq!(client_area_from_window((384.0, 16384.0), (1512.0, 982.0), 2.0), (768, 32768, true));
     }
 }
 

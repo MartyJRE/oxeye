@@ -17,6 +17,13 @@ pub enum EnderEyeThrowType {
     Boat,
 }
 
+/// What was read from the game window and `options.txt` at one moment.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DetectedGameView {
+    pub height: Option<f64>,
+    pub fov: Option<f64>,
+}
+
 /// Vertical angle assumed for throws whose input carries none (manual and limited boat throws).
 pub const DEFAULT_VERTICAL_ANGLE: f64 = -31.6;
 
@@ -31,6 +38,12 @@ pub struct EnderEyeThrow {
     pub correction: f64,
     pub correction_increments: i32,
     pub throw_type: EnderEyeThrowType,
+    /// Client height in pixels of the game window when the throw was measured, if it could be detected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detected_height: Option<f64>,
+    /// Vertical FOV in degrees from `options.txt` when the throw was measured, if it could be detected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detected_fov: Option<f64>,
 }
 
 impl EnderEyeThrow {
@@ -51,7 +64,13 @@ impl EnderEyeThrow {
             correction,
             correction_increments,
             throw_type,
+            detected_height: None,
+            detected_fov: None,
         }
+    }
+
+    pub fn with_detected_view(&self, view: DetectedGameView) -> Self {
+        Self { detected_height: view.height, detected_fov: view.fov, ..*self }
     }
 
     /// `NormalEnderEyeThrow(IDetailedPlayerPosition, crosshairCorrection)`.
