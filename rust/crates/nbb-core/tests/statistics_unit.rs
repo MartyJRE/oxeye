@@ -1,5 +1,6 @@
 //! Ports of `src/test/java/ninjabrainbot/model/statistics/*`.
 
+use nbb_core::math;
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 use std::sync::OnceLock;
@@ -301,7 +302,7 @@ fn throw_from_diagonal_towards_origin_gives_finite_normalized_weights() {
             CalculatorSettings::new(true, McVersion::Pre119),
             StandardDeviationSettings { std, alt_std: std, manual_std: std, boat_std: std },
         );
-        let angle = -180.0 / PI * (-x).atan2(-z);
+        let angle = -180.0 / PI * math::atan2(-x, -z);
         let throws = [EnderEyeThrow::new(x, z, angle, -31.0, 0.0, 0, EnderEyeThrowType::Normal)];
         let posterior = calculator.posterior(&throws, &no_divine()).unwrap();
         assert!(!posterior.chunks().is_empty());

@@ -1,3 +1,4 @@
+use crate::math;
 use std::f64::consts::PI;
 
 use crate::divine::DivineContext;
@@ -76,12 +77,12 @@ impl Posterior {
         for chunk in &mut self.chunks {
             let deltax = f64::from(chunk.x.wrapping_mul(16).wrapping_add(coord)) - tx;
             let deltaz = f64::from(chunk.z.wrapping_mul(16).wrapping_add(coord)) - tz;
-            let gamma = -180.0 / PI * deltax.atan2(deltaz);
+            let gamma = -180.0 / PI * math::atan2(deltax, deltaz);
             let delta = ((gamma - angle) % 360.0).abs();
             let delta = java_min(delta, 360.0 - delta);
             let v2 = if corner { 0.0 } else { variance_from_position_imprecision(deltax * deltax + deltaz * deltaz) };
             let v = s1 * s1 + v2;
-            chunk.weight *= (-delta * delta / (2.0 * v)).exp();
+            chunk.weight *= math::exp(-delta * delta / (2.0 * v));
         }
         self.normalize();
     }
@@ -267,21 +268,21 @@ impl ClosestStrongholdContext {
         for k in -K..=K {
             let delta_phi = f64::from(k) * dphi;
             let pdf = if same_ring_as_chunk {
-                (1.0 + delta_phi * ring.inner_radius / snapping_scale).powf(4.5)
-                    * (1.0 - delta_phi * ring.inner_radius / snapping_scale).powf(4.5)
+                math::pow(1.0 + delta_phi * ring.inner_radius / snapping_scale, 4.5)
+                    * math::pow(1.0 - delta_phi * ring.inner_radius / snapping_scale, 4.5)
             } else {
                 1.0
             };
             pdfint += pdf * dphi;
             let phi_prime_l = phi_prime_l_mu + f64::from(k) * dphi;
             let gamma = self.phi_p - phi_prime_l;
-            let sin_beta = self.r_p / d_i * gamma.sin();
+            let sin_beta = self.r_p / d_i * math::sin(gamma);
             if sin_beta < 1.0 && sin_beta > -1.0 {
                 // Intersections of the ray at angle phi_prime_l with the circle of radius d_i around the player,
                 // without dividing by sin(gamma) (0/0 when gamma = 0)
                 let half_chord = d_i * (1.0 - sin_beta * sin_beta).sqrt();
-                let mut r0 = self.r_p * gamma.cos() - half_chord;
-                let mut r1 = self.r_p * gamma.cos() + half_chord;
+                let mut r0 = self.r_p * math::cos(gamma) - half_chord;
+                let mut r1 = self.r_p * math::cos(gamma) + half_chord;
                 if r1 > ring.outer_radius_post_snapping {
                     r1 = ring.outer_radius_post_snapping;
                 }

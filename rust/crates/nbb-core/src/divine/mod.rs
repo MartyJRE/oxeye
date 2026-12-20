@@ -1,5 +1,6 @@
 //! Port of `model.datastate.divine`.
 
+use crate::math;
 use std::f64::consts::PI;
 
 use serde::{Deserialize, Serialize};
@@ -180,8 +181,8 @@ impl DivineResult {
         let mut highroll = Vec::with_capacity(n as usize);
         for i in 0..n {
             let phi = phi0 + 2.0 * PI * f64::from(i) / f64::from(n);
-            safe.push(DivineCoord { x: round(safe_r * phi.cos()), z: round(safe_r * phi.sin()) });
-            highroll.push(DivineCoord { x: round(highroll_r * phi.cos()), z: round(highroll_r * phi.sin()) });
+            safe.push(DivineCoord { x: round(safe_r * math::cos(phi)), z: round(safe_r * math::sin(phi)) });
+            highroll.push(DivineCoord { x: round(highroll_r * math::cos(phi)), z: round(highroll_r * math::sin(phi)) });
         }
         Self { fossil, safe, highroll }
     }

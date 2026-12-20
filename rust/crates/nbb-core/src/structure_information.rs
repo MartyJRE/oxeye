@@ -1,3 +1,4 @@
+use crate::math;
 use crate::position::{OverworldPosition, OverworldRay, PlayerPosition};
 
 /// Player-relative information about a structure: the player-dependent part of Java's
@@ -18,7 +19,7 @@ impl StructureInformation {
         let overworld_distance = structure.distance_in_overworld(player) as i32;
         let x_diff = structure.x_in_overworld() - player.x_in_overworld();
         let z_diff = structure.z_in_overworld() - player.z_in_overworld();
-        let angle_to_structure = -x_diff.atan2(z_diff) * 180.0 / std::f64::consts::PI;
+        let angle_to_structure = -math::atan2(x_diff, z_diff) * 180.0 / std::f64::consts::PI;
         let mut angle_difference = (angle_to_structure - player.horizontal_angle()) % 360.0;
         if angle_difference > 180.0 {
             angle_difference -= 360.0;

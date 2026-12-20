@@ -1,4 +1,5 @@
 use crate::divine::DivineContext;
+use crate::math;
 use crate::position::OverworldRay;
 use crate::stronghold::{Chunk, Ring, MAX_CHUNK};
 use crate::version::McVersion;
@@ -37,15 +38,15 @@ fn construct(r: &impl OverworldRay, tolerance: f64, divine_context: &DivineConte
     let mut chunks = Vec::new();
     let phi = r.horizontal_angle() / 180.0 * std::f64::consts::PI;
     // direction vector
-    let dx = -phi.sin();
-    let dz = phi.cos();
+    let dx = -math::sin(phi);
+    let dz = math::cos(phi);
     // boundary vectors
-    let ux = -(phi - tolerance).sin();
-    let uz = (phi - tolerance).cos();
-    let vx = -(phi + tolerance).sin();
-    let vz = (phi + tolerance).cos();
-    let major_x = phi.cos() * phi.cos() < 0.5;
-    let major_positive = if major_x { -phi.sin() > 0.0 } else { phi.cos() > 0.0 };
+    let ux = -math::sin(phi - tolerance);
+    let uz = math::cos(phi - tolerance);
+    let vx = -math::sin(phi + tolerance);
+    let vz = math::cos(phi + tolerance);
+    let major_x = math::cos(phi) * math::cos(phi) < 0.5;
+    let major_positive = if major_x { -math::sin(phi) > 0.0 } else { math::cos(phi) > 0.0 };
     // Subtract the stronghold chunk coord to center the grid at (8,8) (or (0,0) in 1.19).
     let coord = f64::from(version.stronghold_chunk_coord());
     let (o_major, o_minor) =

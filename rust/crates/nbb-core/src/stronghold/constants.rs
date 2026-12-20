@@ -1,4 +1,5 @@
 use super::Ring;
+use crate::math;
 
 pub const SNAPPING_RADIUS: i32 = 7;
 pub const DIST_PARAM: i32 = 32;
@@ -12,7 +13,7 @@ pub fn max_distance(x: f64, z: f64) -> f64 {
     let r = (x * x + z * z).sqrt() / 16.0;
     let mut max_distance = f64::INFINITY;
     for ring in Ring::all() {
-        let angle = (std::f64::consts::PI / ring.num_strongholds as f64).cos();
+        let angle = math::cos(std::f64::consts::PI / ring.num_strongholds as f64);
         let inner = ring.inner_radius * ring.inner_radius + r * r - 2.0 * r * ring.inner_radius * angle;
         let outer = ring.outer_radius * ring.outer_radius + r * r - 2.0 * r * ring.outer_radius * angle;
         let max = if inner > outer { inner } else { outer }.sqrt();
