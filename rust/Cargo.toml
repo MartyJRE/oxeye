@@ -9,15 +9,20 @@ license = "GPL-3.0"
 
 [workspace.dependencies]
 nbb-core = { path = "crates/nbb-core" }
-nbb-input = { path = "crates/nbb-input" }
-nbb-platform = { path = "crates/nbb-platform" }
-nbb-services = { path = "crates/nbb-services" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 proptest = "1"
 arboard = "3"
 global-hotkey = "0.7"
 rdev = "0.5"
+directories = "6"
+notify = "8"
+plist = "1"
+regex = "1"
+tempfile = "3"
+libc = "0.2"
+core-graphics = "0.25"
+core-foundation = "0.10"
 
 # The prior and posterior loops are too slow unoptimized for interactive use and the fixture tests.
 [profile.dev.package.nbb-core]
