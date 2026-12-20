@@ -9,6 +9,8 @@
 - [ ] **Rename crates to oxeye**: `nbb-*` → `oxeye-*`, with the binary named `oxeye`. Do it once the app agent's work has landed, to avoid merge churn.
 - [x] **Attribution to Ninjabrain1**: the README has an oxeye section (unofficial fork, credits, status, the fixes made, a GPL-3.0 modification notice dated 2026-12-20, and a caveat that oxeye isn't itself a listed speedrun resource). The About window credits Ninjabrain1, and the workspace `Cargo.toml` has `license = "GPL-3.0-only"` and `repository`.
 
+- [ ] **Final README pass at parity**: once the remaining items land, update the Status table to done, swap "Building from source" for the release download as the primary path, refresh paths after the crate rename and the move of `rust/` to the repo root, drop the mentions of the Java reference once Java is removed, replace the demo GIF with an oxeye recording, and re-check every link.
+
 ## Later ideas (not planned)
 
 - **Practice-only Fabric mod**: draw the prediction into the real F3 screen/HUD, with a live distance and a compass arrow from the player's actual position and facing, no F3+C needed. Not legal for verified runs, so it's practice/casual only and a separate project. Revisit after the overlay ships.
