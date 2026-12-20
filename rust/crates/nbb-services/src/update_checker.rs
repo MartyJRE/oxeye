@@ -295,7 +295,8 @@ impl GithubUpdateChecker {
     }
 
     /// Runs the check on a new thread and calls `on_update` if a newer release exists. Later calls do nothing.
-    /// Failures are logged to stderr like Java does; the returned handle is for tests and shutdown.
+    /// Failures are logged to stderr like Java does, except a repo with no stable release yet, which is normal for
+    /// a new fork. The returned handle is for tests and shutdown.
     pub fn check(&self, on_update: impl FnOnce(VersionUrl) + Send + 'static) -> Option<std::thread::JoinHandle<()>> {
         if self.has_checked.swap(true, Ordering::SeqCst) {
             return None;
@@ -305,7 +306,7 @@ impl GithubUpdateChecker {
         let current = self.current_version.clone();
         Some(std::thread::spawn(move || match check_for_updates(source.as_ref(), &config, &current) {
             Ok(Some(url)) => on_update(url),
-            Ok(None) => {}
+            Ok(None) | Err(UpdateError::NoStableRelease) => {}
             Err(e) => eprintln!("Update check failed: {e}"),
         }))
     }
