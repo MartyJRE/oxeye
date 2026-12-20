@@ -55,6 +55,7 @@ public class CalibratorFixtures {
 		double rad0 = ring0.innerRadius + r.nextDouble() * (ring0.outerRadius - ring0.innerRadius), phi0 = r.nextDouble() * 2 * Math.PI;
 		int[] target = { (int) Math.round(rad0 * StrictMath.cos(phi0)), (int) Math.round(rad0 * StrictMath.sin(phi0)) };
 		double trueSigma = 0.03;
+		int strongholdOffset = ninjabrainbot.model.datastate.stronghold.StrongholdConstants.getStrongholdChunkCoord(c.version);
 		boolean movedCase = index == 5;
 		boolean hotkeyCase = index == 6;
 
@@ -79,7 +80,7 @@ public class CalibratorFixtures {
 				if (movedCase && k == 3) {
 					ix += 1.0;
 				}
-				double exact = yawTo(ix, iz, target[0] * 16 + 8, target[1] * 16 + 8) + r.nextGaussian() * trueSigma;
+				double exact = yawTo(ix, iz, target[0] * 16 + strongholdOffset, target[1] * 16 + strongholdOffset) + r.nextGaussian() * trueSigma;
 				if (k == 0)
 					exact = round2(r.nextDouble() * 360 - 180);
 				if (boat) {
@@ -108,6 +109,12 @@ public class CalibratorFixtures {
 					prefs.hotkeyIncrement.execute();
 					in.put("hotkey", "increment");
 				}
+				Obj nextTp = null;
+				for (String cmd : commands) {
+					Matcher m = TP.matcher(cmd);
+					if (m.matches() && m.group(2).equals("251"))
+						nextTp = GoldenJson.obj().put("x", Double.parseDouble(m.group(1))).put("z", Double.parseDouble(m.group(3))).put("pitch", Double.parseDouble(m.group(5)));
+				}
 				Obj step = GoldenJson.obj().put("input", in);
 				List<Object> cmds = GoldenJson.arr();
 				for (String command : commands)
@@ -119,12 +126,6 @@ public class CalibratorFixtures {
 				ninjabrainbot.model.datastate.calculator.ICalculatorResult res = new ninjabrainbot.model.datastate.calculator.Calculator(new CalculatorSettings(c.adv, c.version),
 						new ninjabrainbot.model.environmentstate.StandardDeviationSettings(0.2, 0.2, 0.2, 0.2)).triangulate(cal.getThrows(), new ninjabrainbot.event.ObservableField<>(null), divine(null));
 				step.put("best_chunk", res == null ? null : GoldenJson.arr(res.getBestPrediction().chunk.x, res.getBestPrediction().chunk.z, res.getBestPrediction().chunk.weight));
-				Obj nextTp = null;
-				for (String cmd : commands) {
-					Matcher m = TP.matcher(cmd);
-					if (m.matches() && m.group(2).equals("251"))
-						nextTp = GoldenJson.obj().put("x", Double.parseDouble(m.group(1))).put("z", Double.parseDouble(m.group(3))).put("pitch", Double.parseDouble(m.group(5)));
-				}
 				step.put("next_tp", nextTp);
 				if (nextTp != null) {
 					x = (Double) nextTp.get("x");
