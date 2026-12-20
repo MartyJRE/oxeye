@@ -104,7 +104,6 @@ fn nether_position_scales_to_overworld() {
 ///    "horizontal_angle": f64, "vertical_angle": f64, "dimension": "overworld"|"nether"|"end"|null,
 ///    "correction_increments": i32}]` where unused fields are omitted.
 #[test]
-#[ignore = "needs rust/fixtures/input/clipboard_inputs.json from the Java fixture generator"]
 fn replay_java_clipboard_fixtures() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
