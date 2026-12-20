@@ -181,7 +181,7 @@ public class ApiV1IntegrationTests {
 				 "        \"zInNether\": 6.88," +
 				 "        \"averageDistance\": 1086.9952915836398," +
 				 "        \"improveDirection\": 1.5392211114431098," +
-				 "        \"highrollProbability\": 0.10155309454712286," +
+				 "        \"highrollProbability\": 0.10197370417099542," +
 				 "        \"highrollThreshold\": 400" +
 				 "    }" +
 				 "}").replaceAll("\\s+", "");

@@ -19,7 +19,7 @@ public class BlindTests {
 			"0";
 	private static final String input1_4 =
 			"/execute in minecraft:the_nether run tp @s -116.91 81.50 -85.55 -389.51 29.71," +
-			"1.9";
+			"2.2";
 	private static final String input1_5 =
 			"/execute in minecraft:the_nether run tp @s 358.32 80.00 -192.67 -157.99 39.66," +
 			"0";
@@ -36,9 +36,6 @@ public class BlindTests {
 	private static final String input2_2 =
 			"/execute in minecraft:the_nether run tp @s -155.00 73.00 -155.00 -25.41 77.67," +
 			"10.1";
-	private static final String input2_3 =
-			"/execute in minecraft:the_nether run tp @s 7.46 80.00 217.01 -197.69 37.85," +
-			"10.2";
 	private static final String input2_4 =
 			"/execute in minecraft:the_nether run tp @s 462.88 80.00 -398.47 -292.43 37.24," +
 			"7.5";
@@ -47,17 +44,27 @@ public class BlindTests {
 			"7.4";
 
 	@ParameterizedTest
-	@CsvSource({ input2_1, input2_2, input2_3, input2_4, input2_5 })
+	@CsvSource({ input2_1, input2_2, input2_4, input2_5 })
 	public void blindCalculationGivesExpectedResult_Excellent(String f3c1, double expectedHighrollProbabilityAsPercentage) {
 		blindTestBase(f3c1, expectedHighrollProbabilityAsPercentage, BlindResult.EXCELLENT);
 	}
 
+	private static final String input6_1 =
+			"/execute in minecraft:the_nether run tp @s 7.46 80.00 217.01 -197.69 37.85," +
+			"10.1";
+
+	@ParameterizedTest
+	@CsvSource({ input6_1 })
+	public void blindCalculationGivesExpectedResult_HighrollGood(String f3c1, double expectedHighrollProbabilityAsPercentage) {
+		blindTestBase(f3c1, expectedHighrollProbabilityAsPercentage, BlindResult.HIGHROLL_GOOD);
+	}
+
 	private static final String input3_1 =
 			"/execute in minecraft:the_nether run tp @s 21.65 80.00 170.19 -362.57 33.70," +
-			"5.8";
+			"5.5";
 	private static final String input3_2 =
 			"/execute in minecraft:the_nether run tp @s -40.88 80.00 -155.30 -540.73 27.98," +
-			"4.0";
+			"4.4";
 
 	@ParameterizedTest
 	@CsvSource({ input3_1, input3_2 })
@@ -107,7 +114,7 @@ public class BlindTests {
 	private static final String input5_1 =
 			"/execute in minecraft:the_nether run tp @s 170.00 73.00 150.60 -25.41 77.67," +
 			"/setblock 12 73 0 minecraft:bone_block[axis=y]," +
-			"10.2, 50.0";
+			"10.2, 49.8";
 
 	@ParameterizedTest
 	@CsvSource({ input5_1 })

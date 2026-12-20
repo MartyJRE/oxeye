@@ -17,6 +17,7 @@ import ninjabrainbot.model.datastate.statistics.Posterior;
 import ninjabrainbot.model.datastate.statistics.Prior;
 import ninjabrainbot.model.datastate.stronghold.Chunk;
 import ninjabrainbot.model.datastate.stronghold.Ring;
+import ninjabrainbot.model.datastate.stronghold.StrongholdConstants;
 import ninjabrainbot.model.environmentstate.CalculatorSettings;
 import ninjabrainbot.model.environmentstate.StandardDeviationSettings;
 import ninjabrainbot.util.Coords;
@@ -106,8 +107,8 @@ public class Calculator implements ICalculator {
 		Prior prior;
 		prior = new Prior((int) x * 8 / 16, (int) z * 8 / 16, distanceThreshold / 16 + 1, divineContext);
 		for (Chunk c : prior.getChunks()) {
-			double dx = x * 8 - c.x * 16 + 8;
-			double dz = z * 8 - c.z * 16 + 8;
+			double dx = c.x * 16 + StrongholdConstants.getStrongholdChunkCoord(mcVersion) - x * 8;
+			double dz = c.z * 16 + StrongholdConstants.getStrongholdChunkCoord(mcVersion) - z * 8;
 			if (dx * dx + dz * dz < distanceThreshold * distanceThreshold)
 				probability += c.weight;
 		}
