@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 use std::io::{self, Cursor, Write};
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tiny_http::{Header, Request, Response, Server, StatusCode};
@@ -79,7 +80,7 @@ impl Shared {
 /// A running API server. Dropping it stops the server and ends all event streams.
 pub struct ApiServer {
     shared: Arc<Shared>,
-    server: Arc<Server>,
+    server: Option<Arc<Server>>,
     wake: Option<Sender<(Arc<ApiSnapshot>, bool)>>,
     threads: Vec<JoinHandle<()>>,
     addr: SocketAddr,
@@ -115,7 +116,7 @@ impl ApiServer {
                 }
             })?
         };
-        Ok(Self { shared, server, wake: Some(wake), threads: vec![dispatcher, acceptor], addr })
+        Ok(Self { shared, server: Some(server), wake: Some(wake), threads: vec![dispatcher, acceptor], addr })
     }
 
     pub fn local_addr(&self) -> SocketAddr {
@@ -138,9 +139,21 @@ impl Drop for ApiServer {
         // Dropping the senders ends every event stream's writer thread.
         self.shared.hub.lock().expect("hub lock").by_query.clear();
         self.wake = None;
-        self.server.unblock();
+        if let Some(server) = &self.server {
+            server.unblock();
+        }
         for thread in self.threads.drain(..) {
             let _ = thread.join();
+        }
+        // tiny_http wakes its accept loop by connecting to the listen address, which Windows refuses for 0.0.0.0,
+        // leaving the port open. Wake it through loopback until the listener is gone.
+        self.server = None;
+        let loopback = SocketAddr::from((Ipv4Addr::LOCALHOST, self.addr.port()));
+        for _ in 0..100 {
+            if TcpStream::connect_timeout(&loopback, Duration::from_millis(50)).is_err() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
         }
     }
 }
