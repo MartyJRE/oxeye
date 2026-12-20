@@ -1,0 +1,256 @@
+//! Port of `ClipboardReader`: polls the clipboard every 100 ms, forwards changed contents.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::Arc;
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use crate::clipboard::{parse_clipboard, truncate_clipboard, ClipboardInput};
+
+pub const POLL_INTERVAL: Duration = Duration::from_millis(100);
+/// Time given to the game to update the clipboard after F3+C when the alt clipboard reader is used.
+pub const FORCE_READ_SETTLE_TIME: Duration = Duration::from_millis(100);
+
+pub trait ClipboardTextSource {
+    /// `None` when the clipboard is unavailable or holds no text.
+    fn get_text(&mut self) -> Option<String>;
+}
+
+pub struct ArboardClipboard(arboard::Clipboard);
+
+impl ArboardClipboard {
+    pub fn new() -> Result<Self, arboard::Error> {
+        arboard::Clipboard::new().map(Self)
+    }
+}
+
+impl ClipboardTextSource for ArboardClipboard {
+    fn get_text(&mut self) -> Option<String> {
+        self.0.get_text().ok()
+    }
+}
+
+/// One iteration of the Java polling loop, minus the loop itself.
+pub struct ClipboardPoller<S> {
+    source: S,
+    last_clipboard_string: String,
+    alt_clipboard_reader: Arc<AtomicBool>,
+    force_read_later: Arc<AtomicBool>,
+    settle_time: Duration,
+}
+
+impl<S: ClipboardTextSource> ClipboardPoller<S> {
+    pub fn new(
+        source: S,
+        alt_clipboard_reader: Arc<AtomicBool>,
+        force_read_later: Arc<AtomicBool>,
+    ) -> Self {
+        Self {
+            source,
+            last_clipboard_string: String::new(),
+            alt_clipboard_reader,
+            force_read_later,
+            settle_time: FORCE_READ_SETTLE_TIME,
+        }
+    }
+
+    pub fn with_settle_time(mut self, settle_time: Duration) -> Self {
+        self.settle_time = settle_time;
+        self
+    }
+
+    /// Returns the clipboard text if it differs from the last returned text.
+    pub fn poll_once(&mut self) -> Option<String> {
+        let alt = self.alt_clipboard_reader.load(Ordering::SeqCst);
+        let mut read = !alt;
+        // Java never clears this flag, which turns the alt reader into a normal poller after the first F3+C.
+        if alt && self.force_read_later.swap(false, Ordering::SeqCst) {
+            read = true;
+            thread::sleep(self.settle_time);
+        }
+        if !read {
+            return None;
+        }
+        let text = self.source.get_text()?;
+        let text = truncate_clipboard(&text);
+        if text == self.last_clipboard_string {
+            return None;
+        }
+        self.last_clipboard_string = text.to_owned();
+        Some(self.last_clipboard_string.clone())
+    }
+}
+
+pub struct ClipboardReader {
+    alt_clipboard_reader: Arc<AtomicBool>,
+    force_read_later: Arc<AtomicBool>,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl ClipboardReader {
+    /// Starts the polling thread. `make_source` runs on that thread because some clipboard backends are thread-bound.
+    pub fn spawn<S, F>(
+        make_source: F,
+        alt_clipboard_reader: bool,
+    ) -> (Self, Receiver<ClipboardInput>)
+    where
+        S: ClipboardTextSource,
+        F: FnOnce() -> Option<S> + Send + 'static,
+    {
+        let (tx, rx) = mpsc::channel();
+        let alt = Arc::new(AtomicBool::new(alt_clipboard_reader));
+        let force = Arc::new(AtomicBool::new(false));
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread = {
+            let (alt, force, stop) = (alt.clone(), force.clone(), stop.clone());
+            thread::Builder::new()
+                .name("clipboard-reader".into())
+                .spawn(move || {
+                    let Some(source) = make_source() else { return };
+                    let mut poller = ClipboardPoller::new(source, alt, force);
+                    while !stop.load(Ordering::SeqCst) {
+                        if let Some(text) = poller.poll_once() {
+                            if let Some(input) = parse_clipboard(&text) {
+                                if tx.send(input).is_err() {
+                                    return;
+                                }
+                            }
+                        }
+                        thread::sleep(POLL_INTERVAL);
+                    }
+                })
+                .expect("failed to spawn clipboard thread")
+        };
+        (
+            Self {
+                alt_clipboard_reader: alt,
+                force_read_later: force,
+                stop,
+                thread: Some(thread),
+            },
+            rx,
+        )
+    }
+
+    /// Spawns a reader on the system clipboard.
+    pub fn spawn_system(alt_clipboard_reader: bool) -> (Self, Receiver<ClipboardInput>) {
+        Self::spawn(|| ArboardClipboard::new().ok(), alt_clipboard_reader)
+    }
+
+    pub fn force_read(&self) {
+        self.force_read_later.store(true, Ordering::SeqCst);
+    }
+
+    pub fn set_alt_clipboard_reader(&self, enabled: bool) {
+        self.alt_clipboard_reader.store(enabled, Ordering::SeqCst);
+    }
+
+    /// Shared flag handle, for wiring `KeyboardListener` without a reference to the reader.
+    pub fn force_read_flag(&self) -> Arc<AtomicBool> {
+        self.force_read_later.clone()
+    }
+}
+
+impl Drop for ClipboardReader {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[derive(Clone, Default)]
+    pub struct FakeClipboard(Arc<Mutex<Option<String>>>);
+
+    impl FakeClipboard {
+        fn set(&self, s: &str) {
+            *self.0.lock().unwrap() = Some(s.to_owned());
+        }
+    }
+
+    impl ClipboardTextSource for FakeClipboard {
+        fn get_text(&mut self) -> Option<String> {
+            self.0.lock().unwrap().clone()
+        }
+    }
+
+    fn poller(
+        clip: &FakeClipboard,
+        alt: bool,
+    ) -> (ClipboardPoller<FakeClipboard>, Arc<AtomicBool>) {
+        let force = Arc::new(AtomicBool::new(false));
+        let p = ClipboardPoller::new(clip.clone(), Arc::new(AtomicBool::new(alt)), force.clone())
+            .with_settle_time(Duration::ZERO);
+        (p, force)
+    }
+
+    #[test]
+    fn deduplicates_identical_contents() {
+        let clip = FakeClipboard::default();
+        let (mut p, _) = poller(&clip, false);
+        assert_eq!(p.poll_once(), None);
+        clip.set("a");
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+        assert_eq!(p.poll_once(), None);
+        clip.set("b");
+        assert_eq!(p.poll_once().as_deref(), Some("b"));
+        clip.set("a");
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn empty_clipboard_is_not_an_event() {
+        let clip = FakeClipboard::default();
+        clip.set("");
+        let (mut p, _) = poller(&clip, false);
+        assert_eq!(p.poll_once(), None);
+    }
+
+    #[test]
+    fn existing_clipboard_is_emitted_on_first_poll() {
+        let clip = FakeClipboard::default();
+        clip.set("x");
+        let (mut p, _) = poller(&clip, false);
+        assert_eq!(p.poll_once().as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn long_contents_are_truncated() {
+        let clip = FakeClipboard::default();
+        clip.set(&"a".repeat(2000));
+        let (mut p, _) = poller(&clip, false);
+        assert_eq!(p.poll_once().unwrap().len(), 1000);
+    }
+
+    #[test]
+    fn alt_reader_only_reads_when_forced() {
+        let clip = FakeClipboard::default();
+        clip.set("a");
+        let (mut p, force) = poller(&clip, true);
+        assert_eq!(p.poll_once(), None);
+        force.store(true, Ordering::SeqCst);
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+        clip.set("b");
+        assert_eq!(p.poll_once(), None);
+    }
+
+    #[test]
+    fn thread_sends_parsed_inputs_only() {
+        let clip = FakeClipboard::default();
+        let c2 = clip.clone();
+        let (reader, rx) = ClipboardReader::spawn(move || Some(c2), false);
+        clip.set("garbage");
+        clip.set("/setblock 1 2 3 minecraft:stone");
+        let input = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(matches!(input, ClipboardInput::F3I(_)));
+        drop(reader);
+    }
+}

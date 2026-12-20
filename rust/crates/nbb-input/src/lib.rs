@@ -1,14 +1,20 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Input side of Ninjabrain Bot: clipboard parsing and watching, hotkeys and key capture.
+//! Ports `ninjabrainbot.io` (`ClipboardReader`, `KeyConverter`, `KeyboardListener`, `HotkeyPreference`) and the
+//! parsing in `ninjabrainbot.model.datastate.endereye`.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod clipboard;
+pub mod hotkey;
+pub mod java_parse;
+mod key_tables;
+pub mod keys;
+pub mod listener;
+pub mod watcher;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use clipboard::{
+    parse_clipboard, parse_f3c, parse_f3i, parse_input_1_12, ClipboardInput, F3CData, F3IData,
+    InputData1_12,
+};
+pub use hotkey::{HotkeyAction, HotkeyBinding, KeyPress, Platform};
+pub use keys::Key;
+pub use listener::{CaptureResult, GlobalHotkeyBackend, KeyboardListener};
+pub use watcher::ClipboardReader;
