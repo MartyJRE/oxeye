@@ -11,7 +11,7 @@ public class NormalEnderEyeThrow extends EnderEyeThrow {
 	private final boolean altStandardDeviation;
 
 	public NormalEnderEyeThrow(IDetailedPlayerPosition detailedPlayerPosition, double crosshairCorrection) {
-		this(detailedPlayerPosition.xInOverworld(), detailedPlayerPosition.zInPlayerDimension(), getCorrectedHorizontalAngle(detailedPlayerPosition.horizontalAngle(), crosshairCorrection),
+		this(detailedPlayerPosition.xInOverworld(), detailedPlayerPosition.zInOverworld(), getCorrectedHorizontalAngle(detailedPlayerPosition.horizontalAngle(), crosshairCorrection),
 				detailedPlayerPosition.verticalAngle(), 0, 0, false);
 	}
 
