@@ -236,7 +236,6 @@ impl Painter<'_> {
         self.spans(&[Span::new(text, style.color)], style, rect, align);
     }
 
-    #[allow(clippy::chunks_exact_to_as_chunks)]
     fn icon(&mut self, which: fn(&Icons) -> &Pixmap, tint: Rgba, rect: (i32, i32, i32, i32)) {
         let source = which(&self.r.icons);
         let mut tinted = Pixmap::new(source.width(), source.height()).expect("icon size");
