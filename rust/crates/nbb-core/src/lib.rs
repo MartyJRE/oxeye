@@ -5,6 +5,7 @@ pub mod blind;
 pub mod calculator;
 pub mod divine;
 pub mod endereye;
+pub mod model;
 pub mod position;
 pub mod preferences;
 pub mod settings;
