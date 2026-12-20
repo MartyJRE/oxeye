@@ -1,5 +1,6 @@
 use crate::endereye::EnderEyeThrow;
-use crate::position::{OverworldPosition, OverworldRay, Position};
+use crate::position::{OverworldPosition, OverworldRay, PlayerPosition, Position};
+use crate::structure_information::StructureInformation;
 use crate::version::McVersion;
 
 /// A candidate stronghold chunk with its posterior weight.
@@ -107,6 +108,18 @@ impl ChunkPrediction {
 
     pub fn format_certainty(&self) -> String {
         format!("{:.1}%", self.chunk.weight * 100.0)
+    }
+
+    pub fn structure_information(&self, player: &PlayerPosition) -> StructureInformation {
+        StructureInformation::new(&self.position(), player)
+    }
+
+    pub fn angle_errors(&self, throws: &[EnderEyeThrow]) -> Vec<f64> {
+        self.chunk.angle_errors(self.version, throws)
+    }
+
+    pub fn angle_error(&self, t: &EnderEyeThrow) -> f64 {
+        self.chunk.angle_error(self.version, t)
     }
 
     pub fn x_in_nether(&self) -> f64 {

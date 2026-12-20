@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::position::{OverworldPosition, OverworldRay, PlayerPosition};
 use crate::settings::StandardDeviationSettings;
+use crate::util::java_round;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum EnderEyeThrowType {
@@ -165,11 +166,6 @@ fn precise_boat_horizontal_angle(alpha: f64, sensitivity: f64, crosshair_correct
     corrected_horizontal_angle(f64::from(snapped), crosshair_correction)
 }
 
-/// Java's `Math.round(double)`: floor(x + 0.5), saturating to i64.
-pub(crate) fn java_round(x: f64) -> i64 {
-    (x + 0.5).floor() as i64
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,12 +176,5 @@ mod tests {
         assert_eq!(clamp_to_plus_minus_180_degrees(-190.0), 170.0);
         assert_eq!(clamp_to_plus_minus_180_degrees(540.0), 180.0);
         assert_eq!(clamp_to_plus_minus_180_degrees(-45.0), -45.0);
-    }
-
-    #[test]
-    fn java_round_matches_half_up() {
-        assert_eq!(java_round(2.5), 3);
-        assert_eq!(java_round(-2.5), -2);
-        assert_eq!(java_round(-2.6), -3);
     }
 }
