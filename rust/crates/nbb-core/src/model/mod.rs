@@ -65,6 +65,7 @@ pub struct ModelState {
     active_instance_mc_version: Option<McVersion>,
     action_executor_disabled: bool,
     revision: u64,
+    domain_modifications: u64,
     last_events: ModelEvents,
 }
 
@@ -81,6 +82,7 @@ impl ModelState {
             active_instance_mc_version: None,
             action_executor_disabled: false,
             revision: 0,
+            domain_modifications: 0,
             last_events: ModelEvents::default(),
             preferences,
         };
@@ -206,6 +208,12 @@ impl ModelState {
         self.revision
     }
 
+    /// Counts the transactions that modified the undoable domain state, which is when Java's
+    /// `IDomainModel.whenModified` fires. Unlike [`revision`](Self::revision) it ignores preference changes.
+    pub fn domain_modifications(&self) -> u64 {
+        self.domain_modifications
+    }
+
     /// The events of the most recent transaction.
     pub fn last_events(&self) -> ModelEvents {
         self.last_events
@@ -220,6 +228,7 @@ impl ModelState {
         }
         let mut events = ModelEvents::default();
         let mut any_change = false;
+        let mut domain_modified = false;
         for action in actions {
             {
                 let mut ctx = ActionContext {
@@ -233,10 +242,12 @@ impl ModelState {
             if changes.any() {
                 self.domain_model.mark_modified();
                 any_change = true;
+                domain_modified = true;
             }
             any_change |= self.update_derived(changes, false, &mut events);
         }
         self.domain_model.release_write_lock();
+        self.domain_modifications += u64::from(domain_modified);
         self.finish_transaction(events, any_change);
     }
 
@@ -281,6 +292,7 @@ impl ModelState {
             return;
         }
         let changes = self.domain_model.state_mut().take_changes();
+        self.domain_modifications += u64::from(changes.any());
         let mut events = ModelEvents::default();
         let derived_changed = self.update_derived(changes, false, &mut events);
         self.finish_transaction(events, changes.any() || derived_changed);
