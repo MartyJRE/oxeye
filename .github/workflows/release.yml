@@ -87,11 +87,19 @@ jobs:
         working-directory: rust/crates/nbb-app
         run: |
           case "${{ matrix.name }}" in
-            macos) formats=app,dmg ;;
-            windows) formats=nsis ;;
-            linux) formats=deb,appimage ;;
+            macos) cargo packager --release --formats app,dmg -c Packager.toml ;;
+            windows) cargo packager --release --formats nsis -c Packager.toml ;;
+            linux)
+              cargo packager --release --formats deb -c Packager.toml
+              # cargo-packager writes AppRun as 0744, which current appimagetool rejects; fix the mode and rerun its script.
+              if ! cargo packager --release --formats appimage -c Packager.toml; then
+                appdir_root=../../target/packager/.cargo-packager/appimage
+                chmod 0755 "$appdir_root"/*.AppDir/AppRun
+                (cd "$appdir_root" && ./build_appimage.sh)
+                find ../../target/packager -mindepth 2 -name '*.AppImage' -exec mv {} ../../target/packager/ \;
+              fi
+              ;;
           esac
-          cargo packager --release --formats "$formats" -c Packager.toml
 
       - name: Collect
         env:
