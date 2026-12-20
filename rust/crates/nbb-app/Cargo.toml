@@ -20,4 +20,6 @@ serde.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+tempfile.workspace = true
 egui_kittest = "0.38"
+egui = { package = "egui", version = "0.38" }

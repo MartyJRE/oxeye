@@ -8,6 +8,7 @@ pub mod java_parse;
 mod key_tables;
 pub mod keys;
 pub mod listener;
+pub mod mac_hook;
 pub mod model_glue;
 pub mod watcher;
 

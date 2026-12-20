@@ -8,7 +8,8 @@ use crate::view::VERSION;
 
 pub const UPSTREAM_URL: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot";
 pub const ATTRIBUTION: &str = "Rust port of Ninjabrain Bot by Ninjabrain1";
-pub const LICENSE_NOTICE: &str = "This program is free software: you can redistribute it and/or modify it under the terms of \
+pub const LICENSE_NOTICE: &str =
+    "This program is free software: you can redistribute it and/or modify it under the terms of \
 the GNU General Public License version 3 as published by the Free Software Foundation. It is distributed without any \
 warranty, see the LICENSE file for details.";
 

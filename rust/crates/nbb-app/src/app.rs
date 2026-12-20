@@ -74,10 +74,8 @@ impl NinjabrainApp {
         if !self.checked_on_screen {
             self.checked_on_screen = true;
             if let Some(monitor) = monitor {
-                let on_screen = outer.min.x >= 0.0
-                    && outer.min.y >= 0.0
-                    && outer.max.x <= monitor.x
-                    && outer.max.y <= monitor.y;
+                let on_screen =
+                    outer.min.x >= 0.0 && outer.min.y >= 0.0 && outer.max.x <= monitor.x && outer.max.y <= monitor.y;
                 if !on_screen {
                     ctx.send_viewport_cmd(ViewportCommand::OuterPosition(egui::pos2(100.0, 100.0)));
                 }

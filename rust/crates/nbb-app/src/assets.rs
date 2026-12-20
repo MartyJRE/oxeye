@@ -105,7 +105,9 @@ impl Icons {
     pub fn load(ctx: &egui::Context) -> Self {
         let textures = Icon::ALL
             .iter()
-            .map(|&icon| (icon, ctx.load_texture(format!("{icon:?}"), decode_png(icon.bytes()), TextureOptions::LINEAR)))
+            .map(|&icon| {
+                (icon, ctx.load_texture(format!("{icon:?}"), decode_png(icon.bytes()), TextureOptions::LINEAR))
+            })
             .collect();
         Self { textures }
     }
@@ -139,7 +141,8 @@ pub fn install_fonts(ctx: &egui::Context, language_tag: &str) {
     fonts.font_data.insert("open_sans".into(), std::sync::Arc::new(FontData::from_static(OPEN_SANS)));
     let proportional = fonts.families.entry(FontFamily::Proportional).or_default();
     proportional.insert(0, "open_sans".into());
-    if let Some((path, data)) = system_fallback_fonts(language_tag).iter().find_map(|p| Some((*p, std::fs::read(p).ok()?)))
+    if let Some((path, data)) =
+        system_fallback_fonts(language_tag).iter().find_map(|p| Some((*p, std::fs::read(p).ok()?)))
     {
         fonts.font_data.insert(path.into(), std::sync::Arc::new(FontData::from_owned(data)));
         fonts.families.entry(FontFamily::Proportional).or_default().push(path.into());

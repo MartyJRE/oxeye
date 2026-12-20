@@ -4,9 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use nbb_core::model::input::{
-    on_clipboard_input, ActiveInstanceInputHandler, HotkeyInputHandler,
-};
+use nbb_core::model::input::{on_clipboard_input, ActiveInstanceInputHandler, HotkeyInputHandler};
 use nbb_core::model::input_data::MinecraftWorld;
 use nbb_core::model::ModelState;
 use nbb_core::preferences::Preferences;
@@ -300,4 +298,72 @@ fn overlay_settings(preferences: &Preferences) -> OverlaySettings {
 fn overlay_view(model: &ModelState, i18n: &I18n, themes: &ThemeRegistry) -> nbb_services::overlay::OverlayView {
     let theme = themes.get(model.preferences().theme);
     build_view(model, &ViewContext { i18n, theme }).overlay
+}
+
+#[cfg(test)]
+mod tests {
+    use nbb_input::parse_clipboard;
+
+    use super::*;
+
+    const THROWS: [&str; 2] = [
+        "/execute in minecraft:overworld run tp @s 1477.68 70.00 -211.29 -103.76 -31.31",
+        "/execute in minecraft:overworld run tp @s 1478.10 70.00 -209.18 -103.92 -31.64",
+    ];
+
+    fn core(dir: &std::path::Path) -> Core {
+        Core::new(Preferences::default(), None, SaveStateFile::at(dir.join("state.json")), Box::new(|| {}))
+    }
+
+    #[test]
+    fn clipboard_and_hotkeys_change_the_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        for throw in THROWS {
+            core.on_clipboard(parse_clipboard(throw).unwrap());
+        }
+        assert_eq!(core.model().throws().len(), 2);
+        assert!(core.on_hotkey(HotkeyAction::Lock).is_none());
+        assert!(core.model().locked());
+        assert_eq!(core.on_hotkey(HotkeyAction::Minimize), Some(WindowRequest::ToggleMinimized));
+    }
+
+    #[test]
+    fn the_state_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut first = core(dir.path());
+        for throw in THROWS {
+            first.on_clipboard(parse_clipboard(throw).unwrap());
+        }
+        first.on_hotkey(HotkeyAction::Lock);
+        let weight = first.model().top_prediction().unwrap().chunk.weight;
+        first.shutdown();
+
+        let second = core(dir.path());
+        assert_eq!(second.model().throws().len(), 2);
+        assert!(second.model().locked());
+        // JSON without `float_roundtrip` can be off in the last digit.
+        assert!((second.model().top_prediction().unwrap().chunk.weight - weight).abs() < 1e-9);
+        assert!(!second.model().can_undo());
+    }
+
+    #[test]
+    fn publishers_see_every_change() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+
+        struct Counter(Arc<AtomicUsize>);
+        impl StatePublisher for Counter {
+            fn publish(&mut self, _: &ModelState) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        let count = Arc::new(AtomicUsize::new(0));
+        core.add_publisher(Box::new(Counter(count.clone())));
+        let before = count.load(Ordering::SeqCst);
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        assert!(count.load(Ordering::SeqCst) > before);
+    }
 }

@@ -7,7 +7,10 @@ use std::time::Duration;
 
 use nbb_core::preferences::Preferences;
 use nbb_input::hotkey::HotkeyBinding;
-use nbb_input::listener::spawn_rdev_hook;
+#[cfg(not(target_os = "macos"))]
+use nbb_input::listener::spawn_rdev_hook as spawn_hook;
+#[cfg(target_os = "macos")]
+use nbb_input::mac_hook::spawn_mac_hook as spawn_hook;
 use nbb_input::{ClipboardReader, HotkeyAction, KeyboardListener, Platform};
 use nbb_platform::mcinstance::{create_platform_provider, ActiveInstanceMonitor, POLL_INTERVAL};
 
@@ -103,8 +106,9 @@ pub fn start(
     let listener = Arc::new(Mutex::new(keyboard));
     {
         let (core, requests, wake) = (core.clone(), requests.clone(), wake.clone());
-        // The hook is passive (it observes keys and never swallows them), like JNativeHook.
-        spawn_rdev_hook(
+        // The hook is passive (it observes keys and never swallows them), like JNativeHook. macOS cannot use rdev,
+        // see `nbb_input::mac_hook`.
+        spawn_hook(
             listener.clone(),
             move |action| {
                 if lock(&core).on_hotkey(action) == Some(WindowRequest::ToggleMinimized) {

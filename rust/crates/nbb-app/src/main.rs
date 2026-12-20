@@ -63,7 +63,7 @@ fn main() -> eframe::Result {
         options,
         Some(ctx),
         Box::new(move |cc| {
-            assets::install_fonts(&cc.egui_ctx, &lock(&core).i18n().language().tag);
+            assets::install_fonts(&cc.egui_ctx, lock(&core).i18n().language().tag);
             let icons = Icons::load(&cc.egui_ctx);
             let handles = input::start(&core, &preferences, &requests, wake);
             lock(&core).set_input(handles);

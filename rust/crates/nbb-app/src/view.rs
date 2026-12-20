@@ -164,7 +164,8 @@ fn throw_kind(kind: EnderEyeThrowType) -> ov::ThrowKind {
 
 fn throw_rows(model: &ModelState) -> Vec<ov::ThrowRow> {
     let top = model.top_prediction();
-    let display_increments = model.preferences().angle_adjustment_display_type == AngleAdjustmentDisplayType::Increments;
+    let display_increments =
+        model.preferences().angle_adjustment_display_type == AngleAdjustmentDisplayType::Increments;
     model
         .throws()
         .iter()

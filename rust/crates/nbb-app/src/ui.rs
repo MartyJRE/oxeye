@@ -194,7 +194,14 @@ impl Canvas<'_> {
     }
 
     /// A `FlatButton` background: `bg`, or `hover` under the pointer. Returns whether it is hovered.
-    fn flat_button(&mut self, id: impl std::hash::Hash + std::fmt::Debug, rect: Rect, bg: Rgba, hover: Rgba, action: UiAction) -> bool {
+    fn flat_button(
+        &mut self,
+        id: impl std::hash::Hash + std::fmt::Debug,
+        rect: Rect,
+        bg: Rgba,
+        hover: Rgba,
+        action: UiAction,
+    ) -> bool {
         let response = self.click(id, rect);
         self.fill(rect, if response.hovered() { hover } else { bg });
         if response.clicked() {
@@ -249,7 +256,8 @@ fn aa_header_height(sz: &SizePreference) -> f32 {
 }
 
 fn message_height(c: &Canvas, message: &MessageView, width: f32) -> f32 {
-    let wrap = TextWrapping { max_width: width - 2.0 * MESSAGE_ICON_MARGIN_X - MESSAGE_ICON_SIZE, ..Default::default() };
+    let wrap =
+        TextWrapping { max_width: width - 2.0 * MESSAGE_ICON_MARGIN_X - MESSAGE_ICON_SIZE, ..Default::default() };
     let spans = message_spans(message, c.theme.text_neutral);
     let text_height = c.galley(&spans, c.sz.text_size_small as f32, Some(wrap)).size().y;
     text_height.max(MESSAGE_ICON_SIZE + 2.0 * MESSAGE_ICON_MARGIN_Y) + 1.0
@@ -363,11 +371,8 @@ fn paint_title_bar(c: &mut Canvas, layout: &Layout, origin: Pos2, params: &Frame
     // Right to left in the order Java adds them; hidden ones take no room.
     let button = |c: &mut Canvas, id: &str, icon: Icon, hover: Rgba, bg: Rgba, action: UiAction, x: f32| {
         let r = rect(origin.x + x, origin.y, tbh, tbh);
-        let corner = if id == "exit" {
-            CornerRadius { nw: 0, ne: WINDOW_ROUNDING, sw: 0, se: 0 }
-        } else {
-            CornerRadius::ZERO
-        };
+        let corner =
+            if id == "exit" { CornerRadius { nw: 0, ne: WINDOW_ROUNDING, sw: 0, se: 0 } } else { CornerRadius::ZERO };
         let response = c.click(id, r);
         c.fill_rounded(r, corner, if response.hovered() { hover } else { bg });
         c.icon(icon, Some(t.text_title), r);
@@ -718,7 +723,15 @@ fn paint_button_panel(c: &mut Canvas, layout: &Layout, origin: Pos2) {
     }
 }
 
-fn paint_remove_button(c: &mut Canvas, id: impl std::hash::Hash + std::fmt::Debug, r: Rect, bg: Rgba, fg: Rgba, size: f32, action: UiAction) {
+fn paint_remove_button(
+    c: &mut Canvas,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    r: Rect,
+    bg: Rgba,
+    fg: Rgba,
+    size: f32,
+    action: UiAction,
+) {
     let hover = c.theme.exit_button_hover;
     c.flat_button(id, r, bg, hover, action);
     c.label("-", fg, size, false, r, Align::Center);
