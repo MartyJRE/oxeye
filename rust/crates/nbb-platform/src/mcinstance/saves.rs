@@ -19,7 +19,7 @@ pub fn notify_watcher_factory() -> WatcherFactory {
 }
 
 struct NotifyWatcher {
-    saves_dir: PathBuf,
+    saves_dirs: Vec<PathBuf>,
     rx: Receiver<notify::Result<notify::Event>>,
     _watcher: RecommendedWatcher,
 }
@@ -32,9 +32,15 @@ impl NotifyWatcher {
         })
         .map_err(io::Error::other)?;
         watcher.watch(saves_dir, RecursiveMode::NonRecursive).map_err(io::Error::other)?;
-        // FSEvents reports resolved paths (/private/var/... for /var/...), so compare against the canonical dir.
-        let saves_dir = saves_dir.canonicalize().unwrap_or_else(|_| saves_dir.to_owned());
-        Ok(Self { saves_dir, rx, _watcher: watcher })
+        // FSEvents reports resolved paths (/private/var/... for /var/...), while on Windows canonicalize() adds a
+        // verbatim \\?\ prefix that events lack, so match against both forms.
+        let mut saves_dirs = vec![saves_dir.to_owned()];
+        if let Ok(canonical) = saves_dir.canonicalize() {
+            if canonical != saves_dir {
+                saves_dirs.push(canonical);
+            }
+        }
+        Ok(Self { saves_dirs, rx, _watcher: watcher })
     }
 }
 
@@ -47,7 +53,9 @@ impl SavesWatcher for NotifyWatcher {
                 continue;
             }
             for path in event.paths {
-                let Ok(relative) = path.strip_prefix(&self.saves_dir) else { continue };
+                let Some(relative) = self.saves_dirs.iter().find_map(|dir| path.strip_prefix(dir).ok()) else {
+                    continue;
+                };
                 if let Some(first) = relative.components().next() {
                     names.push(first.as_os_str().to_string_lossy().into_owned());
                 }

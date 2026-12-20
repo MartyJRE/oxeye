@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 pub const DEFAULT_OWNER: &str = "MartyJRE";
-pub const DEFAULT_REPO: &str = "Ninjabrain-Bot";
+pub const DEFAULT_REPO: &str = "oxeye";
 
 /// `VersionURL`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -391,7 +391,7 @@ mod tests {
     fn default_repository_is_the_fork() {
         assert_eq!(
             UpdateCheckerConfig::default().releases_url(),
-            "https://api.github.com/repos/MartyJRE/Ninjabrain-Bot/releases"
+            "https://api.github.com/repos/MartyJRE/oxeye/releases"
         );
         let source = releases(&[release("v1.0.0", false, "2024-01-01T00:00:00Z", &["a.jar"])]);
         let config = UpdateCheckerConfig { owner: "me".into(), repo: "fork".into(), ..Default::default() };
