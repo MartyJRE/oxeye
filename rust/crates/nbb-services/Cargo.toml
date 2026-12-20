@@ -11,3 +11,4 @@ serde_json.workspace = true
 ureq.workspace = true
 tiny-skia.workspace = true
 ab_glyph.workspace = true
+tiny_http.workspace = true

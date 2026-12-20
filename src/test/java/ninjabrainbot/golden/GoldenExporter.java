@@ -35,6 +35,8 @@ public class GoldenExporter {
 			timed("theme", () -> MiscFixtures.exportTheme(dir));
 			timed("preferences", () -> MiscFixtures.exportPreferences(dir));
 		}
+		if (run(only, "api"))
+			timed("api", () -> ApiFixtures.export(dir, scale));
 		if (run(only, "calibrator"))
 			timed("calibrator", () -> CalibratorFixtures.export(dir, scale));
 		System.out.println("done in " + (System.currentTimeMillis() - t0) / 1000 + "s");
