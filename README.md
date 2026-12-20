@@ -1,25 +1,64 @@
-# Ninjabrain Bot
+<p align="center"><img src="rust/crates/nbb-app/assets/icon/png/oxeye-256.png" width="128" alt="oxeye icon"></p>
 
-An accurate stronghold calculator for Minecraft speedrunning. Ninjabrain Bot uses Bayesian inference to combine eye measurements, player error, and Minecraft's stronghold-generation mechanics, producing ranked locations with estimated confidence. For the derivation of the core algorithm, read [Predicting stronghold locations with Bayesian statistics](triangulation.pdf).
+# oxeye
 
+**oxeye is a native Rust port of [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot)**, the stronghold calculator for Minecraft speedrunning by Ninjabrain1. It's a fork that aims for full feature parity with the original, as a single native app for Windows, macOS and Linux, with no Java required.
+
+oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain1. The calculator's design, the Bayesian stronghold model ([Predicting stronghold locations with Bayesian statistics](triangulation.pdf)) and the features all come from the original project and its contributors. Please send support questions about Ninjabrain Bot itself upstream.
+
+## Status
+
+**Work in progress, no release yet.** The port lives in [`rust/`](rust/). The original Java app stays in this repository for now as the numerical reference: the Rust code is tested against thousands of scenarios recorded from the Java implementation, and must match them to within 1e-9.
+
+| Part | State |
+|---|---|
+| Stronghold math (priors, posterior, divine, blind) | Done, matches Java on every recorded scenario |
+| Throws, undo/redo, hotkeys, boat, all advancements, calibrator | Done, matches recorded Java sessions |
+| Clipboard input, passive global hotkeys, Minecraft instance detection | Done |
+| HTTP API v1 | Done, byte-compatible with Java, so tools that read it keep working |
+| Translations, themes, OBS overlay, update checker | Done |
+| Main window | Done |
+| Settings, calibration dialog, theme editor | In progress |
+| Installers for Windows, macOS and Linux | Planned |
+
+## Building from source
+
+oxeye needs a current stable Rust (1.95 or newer).
+
+```sh
+cd rust
+cargo run -p nbb-app
+```
+
+- **macOS:** global hotkeys need the Input Monitoring permission. When you start oxeye from a terminal, macOS uses the terminal's permission.
+- **Linux:** X11 only for now. Global hotkeys and window detection aren't available under Wayland.
+- **First start:** oxeye imports your existing Ninjabrain Bot settings once. It only reads them and never changes the Java app's settings.
+
+## Fixes made during the port
+
+Porting meant checking every calculation against the original, which turned up a few bugs. They're fixed in both the Rust port and the Java code in this fork:
+
+- **Blind mode:** the biome-snapping step read its probability grid mirrored across the diagonal, so blind highroll probabilities came from the wrong chunks. The fixed values match a 20-million-world simulation of Minecraft's stronghold generation.
+- **Advanced statistics:** chunks just outside a stronghold ring could keep probability, and in rare cases a chunk where no stronghold can generate was shown at up to 99.99% certainty.
+- **NaN results:** a player standing exactly on a diagonal (x = ±z), or throws that contradict every chunk, could make the certainty NaN.
+- Smaller fixes: rounding that produced tiny negative probabilities, a missing bounds check that could exhaust memory for throws far outside the rings, a crash in the fossil-divine angle lookup, and clipboard input with NaN or Infinity coordinates being accepted.
+
+The certainty the calculator shows was also checked against a simulation of Minecraft's real stronghold generation, and it is **calibrated**: a 70% prediction is right about 70% of the time, as long as your standard deviation setting matches how precisely you actually measure. If your certainty seems low, run the standard deviation calibration (see the FAQ below).
+
+## Credits and license
+
+- **Original project:** [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot) by Ninjabrain1 and contributors.
+- **Font:** Open Sans (Apache License 2.0).
+- **License:** oxeye is licensed under the [GNU General Public License v3.0](LICENSE), like the original.
+- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied to the Java code in this repository.
+
+---
+
+# About the calculator
+
+The rest of this README is adapted from the original Ninjabrain Bot README. Everything in it applies to oxeye too: oxeye has the same features, settings and behaviour.
 
 ![Ninjabrain Bot calculating a stronghold from two eye throws](docs/assets/demo.gif)
-
-## Contents
-
-- [Quick start](#quick-start)
-- [Video guides](#video-guides)
-- [Features](#features)
-- [How it works](#how-it-works)
-- [FAQ](#faq)
-- [Project history](#project-history)
-
-## Quick start
-
-1. Download the [latest release](https://github.com/Ninjabrain1/Ninjabrain-Bot/releases/latest).
-2. Run the downloaded JAR.
-3. Throw an eye of ender, look directly at it, and press `F3+C`.
-4. Move to a new position and repeat. The calculator ranks potential stronghold locations and shows how confident it is in its predictions.
 
 ## Video guides
 
@@ -60,7 +99,7 @@ The displayed certainty is an estimated probability produced by this model. Its 
 <details>
 <summary><strong>Is this legal to use in speedruns?</strong></summary>
 
-Yes, stronghold calculators were unbanned for Minecraft speedruns on December 9, 2021. Ninjabrain Bot is also listed as a community speedrunning resource.
+Stronghold calculators were unbanned for Minecraft speedruns on December 9, 2021, and Ninjabrain Bot is listed as a community speedrunning resource. **oxeye is a separate, unofficial port and is not listed itself**, so check with the moderators before using it in verified runs.
 
 Check the current category rules before submitting a run.
 
@@ -166,7 +205,3 @@ The hotkey toggles locked mode. While locked:
 Ninjabrain Bot began in November 2020, during the era of Throwpro, when calculated travel was still emerging. Existing calculators used simpler models that were unreliable at long distances, so the first version introduced a probability based approach that accounted for measurement error.
 
 The project initially ran as a Twitch chat bot before becoming the standalone desktop application maintained today. An early example of the calculator being used in a run can be seen [here](https://youtu.be/zK96gjkLTGc?t=880).
-
-## License
-
-Ninjabrain Bot is licensed under the [GNU General Public License v3.0](LICENSE).
