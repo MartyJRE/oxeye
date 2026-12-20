@@ -19,9 +19,9 @@ struct Subscribers {
 }
 
 struct Hub {
-    /// The snapshot the subscribers are up to date with; new subscriptions start from it so that they never see a
+    /// The newest snapshot handled so far; a first subscription to a query starts from it so that it never sees a
     /// state older than the events still queued.
-    processed: Arc<ApiSnapshot>,
+    live: Arc<ApiSnapshot>,
     by_query: HashMap<Query, Subscribers>,
 }
 
@@ -29,7 +29,7 @@ impl Hub {
     /// `EventSender.addSubscriber`: the new subscriber first gets the last event sent to the query's subscribers.
     fn subscribe(&mut self, query: Query, version: &str) -> Option<Receiver<Vec<u8>>> {
         if !self.by_query.contains_key(&query) {
-            let last_sent = query.get(&self.processed, version)?;
+            let last_sent = query.get(&self.live, version)?;
             self.by_query.insert(query, Subscribers { last_sent, senders: Vec::new() });
         }
         let subscribers = self.by_query.get_mut(&query).expect("just inserted");
@@ -39,8 +39,14 @@ impl Hub {
         Some(receiver)
     }
 
-    /// `EventSender.onDomainModelUpdated`: only queries whose output changed send an event.
-    fn dispatch(&mut self, snapshot: Arc<ApiSnapshot>, version: &str) {
+    /// `EventSender.onDomainModelUpdated`: only queries whose output changed send an event. Java fires it only when
+    /// the domain model was modified, not for changes of derived state caused by preferences, so `notify` says whether
+    /// this snapshot comes with such a modification.
+    fn dispatch(&mut self, snapshot: Arc<ApiSnapshot>, notify: bool, version: &str) {
+        self.live = snapshot.clone();
+        if !notify {
+            return;
+        }
         for (query, subscribers) in &mut self.by_query {
             let Some(rendered) = query.get(&snapshot, version) else { continue };
             if rendered == subscribers.last_sent {
@@ -51,7 +57,6 @@ impl Hub {
             subscribers.senders.retain(|sender| sender.send(event.clone()).is_ok());
         }
         self.by_query.retain(|_, subscribers| !subscribers.senders.is_empty());
-        self.processed = snapshot;
     }
 }
 
@@ -75,7 +80,7 @@ impl Shared {
 pub struct ApiServer {
     shared: Arc<Shared>,
     server: Arc<Server>,
-    wake: Option<Sender<Arc<ApiSnapshot>>>,
+    wake: Option<Sender<(Arc<ApiSnapshot>, bool)>>,
     threads: Vec<JoinHandle<()>>,
     addr: SocketAddr,
 }
@@ -90,15 +95,15 @@ impl ApiServer {
         let shared = Arc::new(Shared {
             version: version.to_owned(),
             snapshot: Mutex::new(snapshot.clone()),
-            hub: Mutex::new(Hub { processed: snapshot, by_query: HashMap::new() }),
+            hub: Mutex::new(Hub { live: snapshot, by_query: HashMap::new() }),
         });
 
-        let (wake, wake_receiver) = mpsc::channel::<Arc<ApiSnapshot>>();
+        let (wake, wake_receiver) = mpsc::channel::<(Arc<ApiSnapshot>, bool)>();
         let dispatcher = {
             let shared = shared.clone();
             thread::Builder::new().name("api-events".into()).spawn(move || {
-                for snapshot in wake_receiver {
-                    shared.hub.lock().expect("hub lock").dispatch(snapshot, &shared.version);
+                for (snapshot, notify) in wake_receiver {
+                    shared.hub.lock().expect("hub lock").dispatch(snapshot, notify, &shared.version);
                 }
             })?
         };
@@ -117,12 +122,13 @@ impl ApiServer {
         self.addr
     }
 
-    /// Replaces the snapshot the queries render from and pushes changed results to the subscribers.
-    pub fn publish(&self, snapshot: ApiSnapshot) {
+    /// Replaces the snapshot the queries render from. With `notify` (the domain model was modified, as in Java) the
+    /// changed results are also pushed to the subscribers.
+    pub fn publish(&self, snapshot: ApiSnapshot, notify: bool) {
         let snapshot = Arc::new(snapshot);
         *self.shared.snapshot.lock().expect("snapshot lock") = snapshot.clone();
         if let Some(wake) = &self.wake {
-            let _ = wake.send(snapshot);
+            let _ = wake.send((snapshot, notify));
         }
     }
 }
@@ -149,8 +155,10 @@ enum Route {
 fn route(url: &str) -> Route {
     let raw_path = url.split(['?', '#']).next().unwrap_or("");
     let path = percent_decode(raw_path);
-    // The JDK matches the "/api/v1" context by string prefix.
-    let Some(rest) = path.strip_prefix("/api/v1") else { return Route::NoContext };
+    // The JDK matches the "/api/v1" context on whole path segments.
+    let Some(rest) = path.strip_prefix("/api/v1").filter(|r| r.is_empty() || r.starts_with('/')) else {
+        return Route::NoContext;
+    };
     let segments: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
     let Some(query) = segments.first().and_then(|s| Query::from_path_segment(s)) else { return Route::BadRequest };
     match segments.len() {
@@ -186,7 +194,8 @@ fn handle(shared: &Arc<Shared>, request: Request) {
     match route(request.url()) {
         Route::NoContext => {
             let body = "<h1>404 Not Found</h1>No context found for request";
-            let response = Response::from_string(body).with_status_code(404).with_header(header("Content-Type", "text/html"));
+            let response =
+                Response::from_string(body).with_status_code(404).with_header(header("Content-Type", "text/html"));
             let _ = request.respond(response);
         }
         Route::BadRequest => {

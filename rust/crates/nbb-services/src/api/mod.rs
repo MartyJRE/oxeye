@@ -4,11 +4,15 @@
 //! copies the observable state into an immutable [`ApiSnapshot`] and hands it to the server threads, which render the
 //! queries and push changed results to event stream subscribers. No lock is held across the app's frame: the hand-over
 //! is one pointer swap and a channel wake-up.
+//!
+//! Like Java, event streams are only pushed to when the undoable domain state changed (a throw, a hotkey, a world
+//! change), not when a preference changes derived values such as the information messages. Plain queries always
+//! answer from the newest snapshot.
 
 mod json;
 mod queries;
 mod server;
-mod snapshot;
+pub mod snapshot;
 
 pub use queries::Query;
 pub use server::ApiServer;
@@ -28,6 +32,7 @@ pub struct ApiService {
     server: Option<ApiServer>,
     start_attempted: bool,
     last_revision: u64,
+    last_modifications: u64,
     error: Option<io::Error>,
 }
 
@@ -37,7 +42,15 @@ impl ApiService {
     }
 
     pub fn with_port(version: &str, port: u16) -> Self {
-        Self { version: version.to_owned(), port, server: None, start_attempted: false, last_revision: 0, error: None }
+        Self {
+            version: version.to_owned(),
+            port,
+            server: None,
+            start_attempted: false,
+            last_revision: 0,
+            last_modifications: 0,
+            error: None,
+        }
     }
 
     /// Call once per frame. Cheap unless the server runs and the model changed.
@@ -50,6 +63,7 @@ impl ApiService {
                     Ok(server) => {
                         self.server = Some(server);
                         self.last_revision = model.revision();
+                        self.last_modifications = model.domain_modifications();
                     }
                     Err(e) => self.error = Some(e),
                 }
@@ -61,7 +75,9 @@ impl ApiService {
         if let Some(server) = &self.server {
             if model.revision() != self.last_revision {
                 self.last_revision = model.revision();
-                server.publish(ApiSnapshot::from_model(model));
+                let modified = model.domain_modifications() != self.last_modifications;
+                self.last_modifications = model.domain_modifications();
+                server.publish(ApiSnapshot::from_model(model), modified);
             }
         }
     }

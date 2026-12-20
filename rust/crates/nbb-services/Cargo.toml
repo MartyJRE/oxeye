@@ -12,3 +12,7 @@ ureq.workspace = true
 tiny-skia.workspace = true
 ab_glyph.workspace = true
 tiny_http.workspace = true
+
+[dev-dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+nbb-input = { path = "../nbb-input" }

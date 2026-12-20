@@ -10,7 +10,6 @@ use nbb_core::position::{OverworldPosition, OverworldRay};
 
 use nbb_core::blind::BlindEvaluation;
 
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct PredictionData {
     pub certainty: f64,

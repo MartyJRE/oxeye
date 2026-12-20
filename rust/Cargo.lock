@@ -952,6 +952,7 @@ version = "1.5.2"
 dependencies = [
  "ab_glyph",
  "nbb-core",
+ "nbb-input",
  "serde",
  "serde_json",
  "tiny-skia",
