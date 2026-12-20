@@ -152,6 +152,11 @@ public class Posterior {
 		int samples = 0;
 		for (int i = 0; i < chunks.size(); i++) {
 			Chunk c = chunks.get(i);
+			if (Ring.get(Math.sqrt(c.x * c.x + c.z * c.z)) == null) {
+				// No stronghold can be outside every ring, and these chunks say nothing about the average for the others
+				c.weight = 0;
+				continue;
+			}
 			if (i < 100 || c.weight > probabilityTheshold) {
 				double a = closestStrongholdCondition(c, t);
 				totalClosestStrongholdProbability += a;
@@ -178,6 +183,7 @@ public class Posterior {
 		double stronghold_r_max = r_p + maxDist;
 		Ring ring_chunk = Ring.get(Math.sqrt(chunk.x * chunk.x + chunk.z * chunk.z));
 		if (ring_chunk == null) {
+			chunk.weight = 0;
 			return 0;
 		}
 		for (int i = 0; i < StrongholdConstants.numRings; i++) {

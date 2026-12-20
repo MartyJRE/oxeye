@@ -9,6 +9,7 @@ import ninjabrainbot.model.datastate.divine.DivineContext;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
 import ninjabrainbot.model.datastate.statistics.Posterior;
 import ninjabrainbot.model.datastate.stronghold.Chunk;
+import ninjabrainbot.model.datastate.stronghold.Ring;
 import ninjabrainbot.model.domainmodel.IListComponent;
 import ninjabrainbot.model.domainmodel.ListComponent;
 import ninjabrainbot.model.environmentstate.CalculatorSettings;
@@ -59,6 +60,25 @@ class PosteriorTests {
 			weightSum += chunk.weight;
 		}
 		assertEquals(1.0, weightSum, 1e-9);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "0, 0, -90, 0.1", "2000, 0, -90, 0.03", "-2000, 2000, 135, 0.1", "3000, 0, 90, 0.03" })
+	void closestStrongholdCondition_givesZeroWeightOutsideEveryRing(double x, double z, double angle, double std) {
+		Calculator calculator = new Calculator(new CalculatorSettings(true, McVersion.PRE_119), new StandardDeviationSettings(std, std, std, std));
+		DivineContext divineContext = new DivineContext(new DetachedDomainModel());
+		IListComponent<IEnderEyeThrow> eyeThrows = new ListComponent<>("throw_list", new DetachedDomainModel(), 10);
+		eyeThrows.add(new TestEnderEyeThrow(x, z, angle, std));
+
+		Posterior posterior = calculator.getPosterior(eyeThrows, divineContext);
+		int chunksOutsideRings = 0;
+		for (Chunk chunk : posterior.getChunks()) {
+			if (Ring.get(Math.sqrt(chunk.x * chunk.x + chunk.z * chunk.z)) == null) {
+				assertEquals(0, chunk.weight, "Weight of " + chunk + " should be 0");
+				chunksOutsideRings++;
+			}
+		}
+		assertTrue(chunksOutsideRings > 0);
 	}
 
 }
