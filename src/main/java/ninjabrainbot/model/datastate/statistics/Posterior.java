@@ -56,13 +56,7 @@ public class Posterior {
 	public void condition(IEnderEyeThrow t) {
 		// Update weights
 		chunks.forEach((chunk) -> updateConditionalProbability(chunk, t));
-		// Normalize
-		double weightSum = 0.0;
-		for (Chunk chunk : chunks) {
-			weightSum += chunk.weight;
-		}
-		final double totalWeight = weightSum;
-		chunks.forEach((chunk) -> chunk.weight /= totalWeight);
+		normalize();
 	}
 
 	/**
@@ -124,6 +118,18 @@ public class Posterior {
 		return maxLateralError * maxLateralError / distance2 / 6; // Variance for uniform distribution
 	}
 
+	private void normalize() {
+		double weightSum = 0.0;
+		for (Chunk chunk : chunks) {
+			weightSum += chunk.weight;
+		}
+		// All weights are zero when the throws contradict every chunk, keep them so the result is a failure instead of NaN
+		if (!(weightSum > 0))
+			return;
+		final double totalWeight = weightSum;
+		chunks.forEach((chunk) -> chunk.weight /= totalWeight);
+	}
+
 	public List<Chunk> getChunks() {
 		return chunks;
 	}
@@ -150,13 +156,7 @@ public class Posterior {
 				c.weight *= totalClosestStrongholdProbability / samples; // Approximation, no need to be precise for chunks that dont matter
 			}
 		}
-		// Normalize
-		double weightSum = 0.0;
-		for (Chunk chunk : chunks) {
-			weightSum += chunk.weight;
-		}
-		final double totalWeight = weightSum;
-		chunks.forEach((chunk) -> chunk.weight /= totalWeight);
+		normalize();
 	}
 
 	final int K = 7;
