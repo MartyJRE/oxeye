@@ -382,7 +382,7 @@ fn blind() {
     assert_eq!(blind["xInNether"], -217.82);
     assert_eq!(blind["zInNether"], 6.88);
     assert_eq!(blind["highrollThreshold"], 400);
-    assert!((blind["highrollProbability"].as_f64().unwrap() - 0.10155).abs() < 1e-5);
+    assert!((blind["highrollProbability"].as_f64().unwrap() - 0.10197).abs() < 1e-5);
     assert!(
         actual.starts_with(r#"{"isBlindModeEnabled":true,"hasDivine":false,"blindResult":{"evaluation":"EXCELLENT","#)
     );

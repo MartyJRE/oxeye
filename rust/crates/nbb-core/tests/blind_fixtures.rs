@@ -12,9 +12,10 @@ fn replay_blind() {
     let ck = Checker::new("blind.json");
     let root = load("blind.json");
     let std = StandardDeviationSettings { std: 0.1, alt_std: 0.1, manual_std: 0.03, boat_std: 0.001 };
-    let calculator = Calculator::new(CalculatorSettings::new(true, McVersion::Pre119), std);
     for s in root["scenarios"].as_array().unwrap() {
         let id = s["id"].as_str().unwrap();
+        let version: McVersion = serde_json::from_value(s["mc_version"].clone()).unwrap();
+        let calculator = Calculator::new(CalculatorSettings::new(true, version), std);
         let divine = DivineContext::new(s["fossil_x"].as_i64().map(|x| Fossil::new(x as i32)));
         let b = calculator.blind(BlindPosition::new(num(&s["nether_x"]), num(&s["nether_z"])), &divine);
         let e = &s["result"];
