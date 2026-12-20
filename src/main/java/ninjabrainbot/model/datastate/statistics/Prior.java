@@ -126,7 +126,7 @@ public class Prior implements IPrior {
 					int xOffsetWeight = offsetWeights.get(k);
 					for (int l = -StrongholdConstants.snappingRadius; l <= StrongholdConstants.snappingRadius; l++) {
 						int zOffsetWeight = offsetWeights.get(l);
-						int idx2 = oldSize1d * (j + l - oldZ0) + i + k - oldX0;
+						int idx2 = oldSize1d * (i + k - oldX0) + j + l - oldZ0;
 						w += oldChunks[idx2].weight * xOffsetWeight * zOffsetWeight / offsetWeightSum;
 					}
 				}

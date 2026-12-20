@@ -54,7 +54,7 @@ public class BlindTests {
 
 	private static final String input3_1 =
 			"/execute in minecraft:the_nether run tp @s 21.65 80.00 170.19 -362.57 33.70," +
-			"6.0";
+			"5.8";
 	private static final String input3_2 =
 			"/execute in minecraft:the_nether run tp @s -40.88 80.00 -155.30 -540.73 27.98," +
 			"4.0";
