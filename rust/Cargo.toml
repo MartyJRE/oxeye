@@ -5,7 +5,8 @@ members = ["crates/*"]
 [workspace.package]
 version = "1.5.2"
 edition = "2021"
-license = "GPL-3.0"
+license = "GPL-3.0-only"
+repository = "https://github.com/MartyJRE/oxeye"
 
 [workspace.dependencies]
 nbb-core = { path = "crates/nbb-core" }
