@@ -61,7 +61,11 @@ jobs:
         run: cargo install --locked cargo-packager --version 0.11.8
 
       - name: Set package version
-        run: sed -i.bak 's/^version = "0.0.0"/version = "${{ steps.version.outputs.version }}"/' rust/crates/oxeye-app/Packager.toml
+        # Installer metadata (NSIS, CFBundleShortVersionString) only takes numeric versions, so drop any pre-release suffix.
+        run: |
+          numeric="${{ steps.version.outputs.version }}"
+          numeric="${numeric%%-*}"
+          sed -i.bak "s/^version = \"0.0.0\"/version = \"$numeric\"/" rust/crates/oxeye-app/Packager.toml
 
       - name: Build (macOS universal)
         if: matrix.name == 'macos'
