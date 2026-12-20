@@ -57,6 +57,12 @@ impl NinjabrainApp {
             UiAction::RemoveThrow(i) => {
                 lock(&self.core).on_button(|m| ButtonInputHandler::on_remove_throw_button_pressed(m, i));
             }
+            UiAction::ToggleIgnoreThrow(i) => {
+                lock(&self.core).on_button(|m| ButtonInputHandler::on_toggle_ignore_throw_button_pressed(m, i));
+            }
+            UiAction::ToggleTrustThrow(i) => {
+                lock(&self.core).on_button(|m| ButtonInputHandler::on_toggle_trust_throw_button_pressed(m, i));
+            }
             UiAction::RemoveFossil => lock(&self.core).on_button(ButtonInputHandler::on_remove_fossil_button_pressed),
             UiAction::RemoveStructure(s) => {
                 lock(&self.core)

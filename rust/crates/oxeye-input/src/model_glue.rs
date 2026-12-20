@@ -34,6 +34,7 @@ pub fn model_hotkey(action: HotkeyAction) -> Option<model::Hotkey> {
         HotkeyAction::Boat => model::Hotkey::Boat,
         HotkeyAction::Mod360 => model::Hotkey::Mod360,
         HotkeyAction::ToggleAllAdvancementsMode => model::Hotkey::ToggleAllAdvancementsMode,
+        HotkeyAction::ToggleIgnoreLastThrow => model::Hotkey::ToggleIgnoreLastThrow,
         HotkeyAction::Minimize => return None,
     })
 }

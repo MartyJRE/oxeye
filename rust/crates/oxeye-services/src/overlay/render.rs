@@ -797,5 +797,10 @@ impl Painter<'_> {
         if let Some(color) = dot {
             self.fill(2, y + 2, 3, 3, color);
         }
+        match row.status {
+            ThrowStatus::Normal | ThrowStatus::Trusted => {}
+            ThrowStatus::Suspected => self.fill(2, y + h - 6, 3, 3, SUSPECTED_COLOR),
+            ThrowStatus::Ignored => self.fill(part / 4, y + h / 2, w - part / 2, 1, t.text_neutral),
+        }
     }
 }
