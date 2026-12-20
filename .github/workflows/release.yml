@@ -144,6 +144,26 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Commits since the previous oxeye tag; the first release starts where the fork left upstream (44cc82c).
+      - name: Changelog range
+        id: range
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || echo 44cc82c)
+          echo "range=$prev..$TAG" >> "$GITHUB_OUTPUT"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+
+      - name: Generate changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: ${{ steps.range.outputs.range }}
+        env:
+          OUTPUT: CHANGES.md
 
       - uses: actions/download-artifact@v8
         with:
@@ -159,8 +179,14 @@ jobs:
           ls -l dist
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
+          {
+            cat CHANGES.md
+            echo
+            cat .github/release-notes-template.md
+            echo
+            echo "**Full changelog**: https://github.com/${{ github.repository }}/compare/${{ steps.range.outputs.prev }}...$TAG"
+          } > notes.md
           gh release create "$TAG" dist/* \
             --title "oxeye ${TAG#v}" \
-            --generate-notes \
-            --notes-file .github/release-notes-template.md \
+            --notes-file notes.md \
             "${prerelease[@]}"
