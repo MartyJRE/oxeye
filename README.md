@@ -19,7 +19,7 @@ oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain
 | Translations, themes, OBS overlay, update checker | Done |
 | Main window | Done |
 | Settings, calibration dialog, theme editor | In progress |
-| Installers for Windows, macOS and Linux | Planned |
+| Installers for Windows, macOS and Linux | Set up, first release pending |
 
 ## Building from source
 
@@ -33,6 +33,22 @@ cargo run -p nbb-app
 - **macOS:** global hotkeys need the Input Monitoring permission. When you start oxeye from a terminal, macOS uses the terminal's permission.
 - **Linux:** X11 only for now. Global hotkeys and window detection aren't available under Wayland.
 - **First start:** oxeye imports your existing Ninjabrain Bot settings once. It only reads them and never changes the Java app's settings.
+
+## Installing
+
+Once a release is out, download the file for your system from the [releases page](https://github.com/MartyJRE/oxeye/releases):
+
+| System | File |
+|---|---|
+| macOS (Apple silicon and Intel) | `oxeye-<version>-macos-universal.dmg` |
+| Windows | `oxeye-<version>-windows-x64-setup.exe` (installer) or `oxeye-<version>-windows-x64.zip` (portable) |
+| Linux | `oxeye-<version>-linux-amd64.deb` or `oxeye-<version>-linux-x86_64.AppImage` |
+
+The builds are not code signed yet, so your OS warns you once on first start:
+
+- **macOS:** open oxeye, then allow it under System Settings > Privacy & Security > **Open Anyway**. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/oxeye.app`. For global hotkeys, grant Input Monitoring in the same place; you may need to grant it again after an update.
+- **Windows:** when SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
+- **Linux:** install the `.deb` with `sudo apt install ./oxeye-*.deb`, or make the AppImage executable (`chmod +x`) and run it.
 
 ## Fixes made during the port
 
