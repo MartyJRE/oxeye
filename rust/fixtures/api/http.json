@@ -1,0 +1,30 @@
+{
+"version":"1.5.2",
+"requests":[
+{"method":"GET","path":"/api/v1/ping","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"Ninjabrain Bot HTTP server is active!"},
+{"method":"GET","path":"/api/v1/ping/","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"Ninjabrain Bot HTTP server is active!"},
+{"method":"GET","path":"/api/v1//ping","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"Ninjabrain Bot HTTP server is active!"},
+{"method":"GET","path":"/api/v1/version","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"{\"version\":\"1.5.2\"}"},
+{"method":"GET","path":"/api/v1/boat","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"{\"boatState\":\"NONE\"}"},
+{"method":"GET","path":"/api/v1/boat?x=1&y=2","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"{\"boatState\":\"NONE\"}"},
+{"method":"GET","path":"/api/v1/stronghold","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"{\"eyeThrows\":[],\"resultType\":\"NONE\",\"playerPosition\":{},\"predictions\":[]}"},
+{"method":"GET","path":"/api/v1/information-messages","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"{\"informationMessages\":[]}"},
+{"method":"POST","path":"/api/v1/ping","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"Ninjabrain Bot HTTP server is active!"},
+{"method":"HEAD","path":"/api/v1/ping","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":null,"Content-Length":null,"Connection":null},"body":""},
+{"method":"OPTIONS","path":"/api/v1/boat","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"{\"boatState\":\"NONE\"}"},
+{"method":"GET","path":"/api/v1","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1/","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1/nothing","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1/ping/events","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1/version/events","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1/boat/other","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1/boat/events/more","status":400,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":""},
+{"method":"GET","path":"/api/v1xyz","status":404,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":"text/html","Transfer-Encoding":null,"Content-Length":"50","Connection":"close"},"body":"<h1>404 Not Found</h1>No context found for request"},
+{"method":"GET","path":"/api/v1xyz/ping","status":404,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":"text/html","Transfer-Encoding":null,"Content-Length":"50","Connection":"close"},"body":"<h1>404 Not Found</h1>No context found for request"},
+{"method":"GET","path":"/api/v1/%70ing","status":200,"headers":{"Access-Control-Allow-Origin":"*","Content-Type":null,"Transfer-Encoding":"chunked","Content-Length":null,"Connection":null},"body":"Ninjabrain Bot HTTP server is active!"},
+{"method":"GET","path":"/","status":404,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":"text/html","Transfer-Encoding":null,"Content-Length":"50","Connection":"close"},"body":"<h1>404 Not Found</h1>No context found for request"},
+{"method":"GET","path":"/api","status":404,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":"text/html","Transfer-Encoding":null,"Content-Length":"50","Connection":"close"},"body":"<h1>404 Not Found</h1>No context found for request"},
+{"method":"GET","path":"/api/v2/ping","status":404,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":"text/html","Transfer-Encoding":null,"Content-Length":"50","Connection":"close"},"body":"<h1>404 Not Found</h1>No context found for request"},
+{"method":"GET","path":"/other","status":404,"headers":{"Access-Control-Allow-Origin":null,"Content-Type":"text/html","Transfer-Encoding":null,"Content-Length":"50","Connection":"close"},"body":"<h1>404 Not Found</h1>No context found for request"}
+]
+}
