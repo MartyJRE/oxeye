@@ -7,6 +7,6 @@ mod prior;
 mod ray_approximated_prior;
 
 pub use discretized_density::DiscretizedDensity;
-pub use posterior::Posterior;
+pub use posterior::{Posterior, ThrowOutlier};
 pub use prior::Prior;
 pub use ray_approximated_prior::RayApproximatedPrior;
