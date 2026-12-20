@@ -123,6 +123,10 @@ public class Posterior {
 		for (Chunk chunk : chunks) {
 			weightSum += chunk.weight;
 		}
+		if (!Double.isFinite(weightSum)) {
+			chunks.forEach((chunk) -> chunk.weight = 0);
+			return;
+		}
 		// All weights are zero when the throws contradict every chunk, keep them so the result is a failure instead of NaN
 		if (!(weightSum > 0))
 			return;
@@ -212,11 +216,10 @@ public class Posterior {
 			double gamma = phi_p - phi_prime_l;
 			double sin_beta = r_p / d_i * Math.sin(gamma);
 			if (sin_beta < 1.0 && sin_beta > -1.0) {
-				double beta = Math.asin(sin_beta);
-				double alpha0 = beta - gamma;
-				double alpha1 = Math.PI - gamma - beta;
-				double R0 = d_i * Math.sin(alpha0) / Math.sin(gamma);
-				double R1 = d_i * Math.sin(alpha1) / Math.sin(gamma);
+				// Intersections of the ray at angle phi_prime_l with the circle of radius d_i around the player, without dividing by sin(gamma) (0/0 when gamma = 0)
+				double halfChord = d_i * Math.sqrt(1.0 - sin_beta * sin_beta);
+				double R0 = r_p * Math.cos(gamma) - halfChord;
+				double R1 = r_p * Math.cos(gamma) + halfChord;
 				if (R1 > ring.outerRadiusPostSnapping)
 					R1 = ring.outerRadiusPostSnapping;
 				if (R0 < ring.innerRadiusPostSnapping)

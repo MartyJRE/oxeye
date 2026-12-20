@@ -15,8 +15,10 @@ import ninjabrainbot.model.environmentstate.CalculatorSettings;
 import ninjabrainbot.model.environmentstate.StandardDeviationSettings;
 import ninjabrainbot.util.TestEnderEyeThrow;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,6 +41,24 @@ class PosteriorTests {
 
 		ICalculatorResult result = calculator.triangulate(eyeThrows, new ObservableField<>(eyeThrows.get(1).getPlayerPosition()), divineContext);
 		assertFalse(result.success());
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "7000.5, 7000.5, 0.1", "12000.5, -12000.5, 0.01", "100000, 100000, 0.001" })
+	void throwFromDiagonalTowardsOrigin_givesFiniteNormalizedWeights(double x, double z, double std) {
+		Calculator calculator = new Calculator(new CalculatorSettings(true, McVersion.PRE_119), new StandardDeviationSettings(std, std, std, std));
+		DivineContext divineContext = new DivineContext(new DetachedDomainModel());
+		IListComponent<IEnderEyeThrow> eyeThrows = new ListComponent<>("throw_list", new DetachedDomainModel(), 10);
+		eyeThrows.add(new TestEnderEyeThrow(x, z, -180.0 / Math.PI * Math.atan2(-x, -z), std));
+
+		Posterior posterior = calculator.getPosterior(eyeThrows, divineContext);
+		assertFalse(posterior.getChunks().isEmpty());
+		double weightSum = 0;
+		for (Chunk chunk : posterior.getChunks()) {
+			assertTrue(Double.isFinite(chunk.weight), "Weight of " + chunk + " is not finite");
+			weightSum += chunk.weight;
+		}
+		assertEquals(1.0, weightSum, 1e-9);
 	}
 
 }
