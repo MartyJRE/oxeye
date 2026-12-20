@@ -2,8 +2,9 @@
 //! here the calibrator returns the keystrokes as [`CalibratorStep`]s for the caller to perform.
 
 use crate::calculator::Calculator;
+use crate::calibration::{classify_game_height, ViewClass};
 use crate::divine::DivineContext;
-use crate::endereye::EnderEyeThrow;
+use crate::endereye::{DetectedGameView, EnderEyeThrow};
 use crate::math;
 use crate::model::actions::endereye::change_last_angle;
 use crate::model::domainmodel::ListComponent;
@@ -30,6 +31,48 @@ pub enum CalibratorStep {
     },
 }
 
+/// Why a measurement was not added. Java only rejects [`Moved`](Self::Moved); the rest need [`ThrowValidation`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ThrowRejection {
+    Moved {
+        distance: f64,
+    },
+    /// Looking at or below the horizon, where a thrown eye never is.
+    BelowHorizon {
+        pitch: f64,
+    },
+    /// Too far off the determined stronghold to be an honest measurement.
+    ImplausibleAngle {
+        error: f64,
+    },
+    /// Measured in a different game view than the session's method.
+    WrongView {
+        height: f64,
+        expected: ViewClass,
+    },
+}
+
+impl ThrowRejection {
+    fn chat_message(&self) -> &'static str {
+        match self {
+            Self::Moved { .. } => "Ignoring last throw because you moved.",
+            Self::BelowHorizon { .. } => "Ignoring last throw because you looked below the horizon.",
+            Self::ImplausibleAngle { .. } => "Ignoring last throw because the angle is far off.",
+            Self::WrongView { .. } => "Ignoring last throw because it was measured with another method.",
+        }
+    }
+}
+
+/// Checks beyond Java's movement check, for the guided calibration.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ThrowValidation {
+    /// Largest |angle error| accepted once the stronghold is determined.
+    pub max_abs_error: f64,
+    pub expected_view: Option<ViewClass>,
+    pub display_height: Option<f64>,
+    pub configured_tall_height: f64,
+}
+
 pub struct Calibrator {
     calculator: Calculator,
     throw_list: ListComponent<EnderEyeThrow>,
@@ -42,6 +85,9 @@ pub struct Calibrator {
     is_boat_throw_calibrator: bool,
     is_manual_calibrator: bool,
     random: Box<dyn FnMut() -> f64>,
+    validation: Option<ThrowValidation>,
+    detected_view: DetectedGameView,
+    last_rejection: Option<ThrowRejection>,
 }
 
 impl Calibrator {
@@ -67,6 +113,9 @@ impl Calibrator {
             is_boat_throw_calibrator,
             is_manual_calibrator,
             random: Box::new(random),
+            validation: None,
+            detected_view: DetectedGameView::default(),
+            last_rejection: None,
         }
     }
 
@@ -110,6 +159,20 @@ impl Calibrator {
         self.add(throw, None, preferences)
     }
 
+    pub fn set_validation(&mut self, validation: Option<ThrowValidation>) {
+        self.validation = validation;
+    }
+
+    /// Recorded on the next throws, so the tall resolution adjustment uses the height of measuring time.
+    pub fn set_detected_game_view(&mut self, view: DetectedGameView) {
+        self.detected_view = view;
+    }
+
+    /// Why the last measurement was not added, if it was not.
+    pub fn last_rejection(&self) -> Option<ThrowRejection> {
+        self.last_rejection
+    }
+
     pub fn on_increment_hotkey(&mut self, preferences: &Preferences) {
         change_last_angle(&mut self.throw_list, preferences, 1);
     }
@@ -128,6 +191,8 @@ impl Calibrator {
         if !self.ready_to_read_clipboard {
             return steps;
         }
+        self.last_rejection = None;
+        let t = t.with_detected_view(self.detected_view);
         if self.is_manual_calibrator {
             steps.push(CalibratorStep::PressEnter);
             steps.push(CalibratorStep::Sleep { millis: 60 });
@@ -142,9 +207,12 @@ impl Calibrator {
             self.ready_to_calibrate = true;
             return steps;
         }
-        if self.distance_from_intended_position(&t) > 0.05 {
-            // truncation error makes the distance non-zero
-            self.do_command(&mut steps, "say Ignoring last throw because you moved.");
+        let distance = self.distance_from_intended_position(&t);
+        // truncation error makes the distance non-zero
+        let rejection = if distance > 0.05 { Some(ThrowRejection::Moved { distance }) } else { self.validate(&t) };
+        if let Some(rejection) = rejection {
+            self.last_rejection = Some(rejection);
+            self.do_command(&mut steps, &format!("say {}", rejection.chat_message()));
             let (last_x, last_z) = (self.last_x, self.last_z);
             self.tp(&mut steps, last_x, last_z, t.horizontal_angle(), -31.2);
             return steps;
@@ -177,10 +245,23 @@ impl Calibrator {
         let delta_z = f64::from(closest.z * 16 + 8) - t.z_in_overworld();
         let phi = t.horizontal_angle() * std::f64::consts::PI / 180.0;
         let perpendicular_distance = 100.0;
-        let mut next_x = t.x_in_overworld() + delta_x * 0.8 - math::cos(phi) * perpendicular_distance;
-        let mut next_z = t.z_in_overworld() + delta_z * 0.8 - math::sin(phi) * perpendicular_distance;
+        let next_x = t.x_in_overworld() + delta_x * 0.8 - math::cos(phi) * perpendicular_distance;
+        let next_z = t.z_in_overworld() + delta_z * 0.8 - math::sin(phi) * perpendicular_distance;
+        self.teleport_facing(&mut steps, &prediction, next_x, next_z, preferences);
+        steps
+    }
+
+    /// Teleports to (x, z) facing roughly towards `prediction`, as after a measurement.
+    fn teleport_facing(
+        &mut self,
+        steps: &mut Vec<CalibratorStep>,
+        prediction: &Chunk,
+        mut next_x: f64,
+        mut next_z: f64,
+        preferences: &Preferences,
+    ) {
         // Face in the general direction of the stronghold
-        let mut next_alpha = alpha_towards(&prediction, next_x, next_z) + ((self.random)() - 0.5) * 10.0;
+        let mut next_alpha = alpha_towards(prediction, next_x, next_z) + ((self.random)() - 0.5) * 10.0;
         if self.is_boat_throw_calibrator {
             let sensitivity = if self.is_manual_calibrator {
                 f64::from(preferences.sensitivity_manual)
@@ -196,7 +277,50 @@ impl Calibrator {
             next_x = next_x.floor() + 0.5;
             next_z = next_z.floor() + 0.5;
         }
-        self.tp(&mut steps, next_x, next_z, next_alpha, -31.2);
+        self.tp(steps, next_x, next_z, next_alpha, -31.2);
+    }
+
+    fn validate(&self, t: &EnderEyeThrow) -> Option<ThrowRejection> {
+        let validation = self.validation?;
+        if !self.is_manual_calibrator && t.vertical_angle >= 0.0 {
+            return Some(ThrowRejection::BelowHorizon { pitch: t.vertical_angle });
+        }
+        if let Some(expected) = validation.expected_view {
+            let class =
+                classify_game_height(t.detected_height, validation.display_height, validation.configured_tall_height);
+            if class != ViewClass::Unknown && class != expected {
+                return Some(ThrowRejection::WrongView { height: t.detected_height.unwrap_or(0.0), expected });
+            }
+        }
+        if let Some(stronghold) = self.stronghold {
+            let error = stronghold.angle_error(self.calculator_version(), t);
+            if error.abs() > validation.max_abs_error {
+                return Some(ThrowRejection::ImplausibleAngle { error });
+            }
+        }
+        None
+    }
+
+    fn calculator_version(&self) -> McVersion {
+        self.calculator.calculator_settings.mc_version
+    }
+
+    /// Removes a measured throw and teleports the player back to where it was measured, to measure it again.
+    pub fn remove_throw(&mut self, index: usize, preferences: &Preferences) -> Vec<CalibratorStep> {
+        let mut steps = Vec::new();
+        if index >= self.throw_list.len() || !self.ready_to_read_clipboard {
+            return steps;
+        }
+        let removed = self.throw_list.remove_at(index);
+        self.last_rejection = None;
+        let target = self.stronghold.unwrap_or_else(|| {
+            let toward = removed.horizontal_angle().to_radians();
+            // A point 1000 blocks along the old measurement stands in for an undetermined stronghold.
+            let x = removed.x_in_overworld() - 1000.0 * math::sin(toward);
+            let z = removed.z_in_overworld() + 1000.0 * math::cos(toward);
+            Chunk::new((x / 16.0).floor() as i32, (z / 16.0).floor() as i32)
+        });
+        self.teleport_facing(&mut steps, &target, removed.x_in_overworld(), removed.z_in_overworld(), preferences);
         steps
     }
 
