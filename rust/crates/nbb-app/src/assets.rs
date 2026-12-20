@@ -12,7 +12,7 @@ macro_rules! resource {
 }
 
 const OPEN_SANS: &[u8] = resource!("OpenSans-Regular.ttf");
-pub const APP_ICON: &[u8] = resource!("icon.png");
+pub const APP_ICON: &[u8] = include_bytes!("../assets/icon/png/oxeye-256.png");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Icon {

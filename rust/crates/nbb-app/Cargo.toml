@@ -3,6 +3,7 @@ name = "nbb-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Rust port of Ninjabrain Bot by Ninjabrain1"
 
 [[bin]]
