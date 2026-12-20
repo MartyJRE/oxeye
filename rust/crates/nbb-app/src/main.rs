@@ -1,23 +1,16 @@
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Vec2, ViewportBuilder};
+use nbb_app::api::ApiPublisher;
 use nbb_app::app::NinjabrainApp;
 use nbb_app::assets::{self, Icons};
 use nbb_app::core::Core;
 use nbb_app::input::{self, lock, WindowRequests};
-use nbb_core::preferences::Preferences;
+use nbb_app::prefs_load;
 use nbb_platform::prefs::PrefsStore;
 use nbb_platform::savestate::SaveStateFile;
 use nbb_services::overlay::Renderer;
 use nbb_services::update_checker::GithubUpdateChecker;
-
-fn load_preferences(store: Option<&PrefsStore>) -> Preferences {
-    let Some(store) = store else { return Preferences::default() };
-    store.load_or_import_java::<Preferences>().unwrap_or_else(|e| {
-        eprintln!("Could not load preferences, using defaults: {e}");
-        Preferences::default()
-    })
-}
 
 fn window_icon() -> Option<egui::IconData> {
     let image = image::load_from_memory(assets::APP_ICON).ok()?.to_rgba8();
@@ -26,7 +19,7 @@ fn window_icon() -> Option<egui::IconData> {
 
 fn main() -> eframe::Result {
     let store = PrefsStore::in_config_dir();
-    let preferences = load_preferences(store.as_ref());
+    let preferences = prefs_load::load_preferences(store.as_ref());
     let ctx = egui::Context::default();
     let wake = {
         let ctx = ctx.clone();
@@ -72,7 +65,7 @@ fn main() -> eframe::Result {
                 let checker = GithubUpdateChecker::new(nbb_app::view::VERSION);
                 checker.check(move |update| lock(&target).set_update_available(update));
             }
-            // The HTTP API publisher is registered here: `lock(&core).add_publisher(Box::new(...))`.
+            lock(&core).add_publisher(Box::new(ApiPublisher::new(nbb_app::view::VERSION)));
             Ok(Box::new(NinjabrainApp::new(core, icons, requests, initial_size)))
         }),
     )
