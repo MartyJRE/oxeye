@@ -1,0 +1,30 @@
+[package]
+name = "oxeye-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Rust port of Ninjabrain Bot by Ninjabrain1"
+
+[[bin]]
+name = "oxeye"
+path = "src/main.rs"
+
+[dependencies]
+oxeye-core.workspace = true
+oxeye-input = { path = "../oxeye-input" }
+oxeye-platform = { path = "../oxeye-platform" }
+oxeye-services = { path = "../oxeye-services" }
+eframe = "0.38"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde.workspace = true
+arboard.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+egui_kittest = "0.38"
+egui = { package = "egui", version = "0.38" }
+
+[build-dependencies]
+winresource = "0.1"
