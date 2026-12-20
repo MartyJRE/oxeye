@@ -55,6 +55,7 @@ The builds are not code signed yet, so your OS warns you once on first start:
 Porting meant checking every calculation against the original, which turned up a few bugs. They're fixed in both the Rust port and the Java code in this fork:
 
 - **Blind mode:** the biome-snapping step read its probability grid mirrored across the diagonal, so blind highroll probabilities came from the wrong chunks. The fixed values match a 20-million-world simulation of Minecraft's stronghold generation.
+- **Blind highroll distance:** the chance of a stronghold within 400 blocks was measured from a point 16 blocks off per axis (8 from 1.19), and ignored the game version. It was off by up to 40%, and the corrected values match a 50-million-world simulation.
 - **Advanced statistics:** chunks just outside a stronghold ring could keep probability, and in rare cases a chunk where no stronghold can generate was shown at up to 99.99% certainty.
 - **NaN results:** a player standing exactly on a diagonal (x = ±z), or throws that contradict every chunk, could make the certainty NaN.
 - Smaller fixes: rounding that produced tiny negative probabilities, a missing bounds check that could exhaust memory for throws far outside the rings, a crash in the fossil-divine angle lookup, and clipboard input with NaN or Infinity coordinates being accepted.
