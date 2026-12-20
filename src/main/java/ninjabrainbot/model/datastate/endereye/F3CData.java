@@ -30,6 +30,8 @@ public class F3CData {
 			double z = Double.parseDouble(substrings[8]);
 			double horizontalAngle = Double.parseDouble(substrings[9]);
 			double verticalAngle = Double.parseDouble(substrings[10]);
+			if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Double.isFinite(horizontalAngle) || !Double.isFinite(verticalAngle))
+				return null;
 			return new F3CData(x, y, z, horizontalAngle, verticalAngle, dimension);
 		} catch (NullPointerException | NumberFormatException e) {
 			return null;
