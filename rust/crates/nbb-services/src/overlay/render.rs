@@ -239,7 +239,7 @@ impl Painter<'_> {
     fn icon(&mut self, which: fn(&Icons) -> &Pixmap, tint: Rgba, rect: (i32, i32, i32, i32)) {
         let source = which(&self.r.icons);
         let mut tinted = Pixmap::new(source.width(), source.height()).expect("icon size");
-        for (dst, src) in tinted.data_mut().chunks_exact_mut(4).zip(source.data().chunks_exact(4)) {
+        for (dst, src) in tinted.data_mut().as_chunks_mut::<4>().0.iter_mut().zip(source.data().as_chunks::<4>().0) {
             let a = src[3] as u32 * tint.a as u32 / 255;
             dst[0] = (tint.r as u32 * a / 255) as u8;
             dst[1] = (tint.g as u32 * a / 255) as u8;
