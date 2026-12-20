@@ -17,6 +17,7 @@
   - Learning σ online from the player's own throw history (hierarchical/Bayesian), instead of a fixed setting.
   - Removing approximations: the K=7 closest-stronghold integral, the low-weight average, and the radial-only snapping.
   - Log-space weights.
+  - A σ per throw, chosen automatically from the detected measuring method (boat state, a tall window at F3+C time meaning zoomed, FOV from options.txt), so quick unzoomed throws and careful zoomed throws are weighted correctly in the same session.
 
 ## Later ideas (not planned)
 
