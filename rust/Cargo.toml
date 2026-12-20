@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.5.2"
+edition = "2021"
+license = "GPL-3.0"
+
+[workspace.dependencies]
+nbb-core = { path = "crates/nbb-core" }
+nbb-input = { path = "crates/nbb-input" }
+nbb-platform = { path = "crates/nbb-platform" }
+nbb-services = { path = "crates/nbb-services" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+proptest = "1"
