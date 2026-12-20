@@ -50,7 +50,8 @@ public class DiscretizedDensity {
 		for (int i = index0; i < index1; i++) {
 			double min = Math.max(minX, getXFromIndex(i));
 			double max = Math.min(maxX, getXFromIndex(i + 1));
-			discretizedDensity[i] += density * (max - min);
+			if (max > min)
+				discretizedDensity[i] += density * (max - min);
 		}
 	}
 
