@@ -1,0 +1,5 @@
+# TODO
+
+- [ ] **CI builds for Linux/macOS/Windows**: GitHub Actions matrix that runs `cargo clippy` and `cargo test` on every push, and on tags builds release binaries (macOS universal, Windows .exe, Linux x86_64) and attaches them to a GitHub release.
+- [ ] **Drop the Java code from the fork**, once the Rust port reaches parity. Delete `src/`, `pom.xml` and the Maven bits, and move `rust/` to the repo root. Keep the committed golden fixtures, since they no longer need Java to run. Keep `triangulation.pdf` and `docs/` if they still apply.
+- [ ] **Attribution to Ninjabrain1**: README states that this is a Rust port and fork of [Ninjabrain1/Ninjabrain-Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot), credits the original author and contributors for the design, math and the triangulation write-up, and links upstream. Keep `LICENSE` (GPL-3.0). The license requires the port to stay GPL-3.0 and to carry a prominent notice that it was modified, with a date. Set `license = "GPL-3.0-only"` and `repository` in the workspace `Cargo.toml`, and add the same credit to the app's About/splash.
