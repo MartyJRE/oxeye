@@ -1,4 +1,5 @@
 use crate::endereye::EnderEyeThrow;
+use crate::math;
 use crate::position::{OverworldPosition, OverworldRay, PlayerPosition, Position};
 use crate::structure_information::StructureInformation;
 use crate::version::McVersion;
@@ -67,7 +68,7 @@ impl Chunk {
         let offset = version.stronghold_chunk_coord() as f64;
         let dx = self.x as f64 * 16.0 + offset - t.x_in_overworld();
         let dz = self.z as f64 * 16.0 + offset - t.z_in_overworld();
-        let gamma = -180.0 / std::f64::consts::PI * dx.atan2(dz);
+        let gamma = -180.0 / std::f64::consts::PI * math::atan2(dx, dz);
         let mut delta = (t.horizontal_angle() - gamma) % 360.0;
         if delta < -180.0 {
             delta += 360.0;

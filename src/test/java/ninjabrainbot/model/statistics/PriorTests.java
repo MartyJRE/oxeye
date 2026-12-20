@@ -104,4 +104,21 @@ class PriorTests {
 		assertEquals(prior0.getChunks().iterator().next().weight, chunk.weight);
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "128, 0, 10, 0", "100, -100, 0, 7", "-50, 111, 5, -12", "-150, -10, -20, 20" })
+	void probabilityAtGivenCoordsIsIndependentOfCenterOfPrior(int x, int z, int dx, int dz) {
+		IPrior prior0 = new Prior(x, z, 0, divineContext);
+		IPrior prior = new Prior(x + dx, z + dz, Math.max(Math.abs(dx), Math.abs(dz)), divineContext);
+
+		Chunk chunk = null;
+		for (Chunk c : prior.getChunks()) {
+			if (c.x == x && c.z == z) {
+				chunk = c;
+				break;
+			}
+		}
+
+		assertEquals(prior0.getChunks().iterator().next().weight, chunk.weight, 1e-12 * chunk.weight);
+	}
+
 }

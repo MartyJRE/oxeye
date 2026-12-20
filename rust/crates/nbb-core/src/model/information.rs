@@ -1,6 +1,7 @@
 //! Port of `model.information`: warnings and hints derived from the calculator result. Message order matters
 //! (Java removes and re-adds a provider's message when it changes), so [`InformationMessageList`] mimics that.
 
+use crate::math;
 use serde::{Deserialize, Serialize};
 
 use crate::calculator::CalculatorResult;
@@ -299,7 +300,7 @@ fn mismeasure_warning(ctx: &InformationContext) -> Option<InformationMessage> {
     for t in ctx.throws {
         let error = best_prediction.angle_error(t);
         let sigma = t.standard_deviation(ctx.standard_deviation_settings);
-        likelihood *= (-0.5 * (error / sigma) * (error / sigma)).exp();
+        likelihood *= math::exp(-0.5 * (error / sigma) * (error / sigma));
         expected_likelihood *= 1.0 / 2f64.sqrt();
     }
     ((likelihood / expected_likelihood) < 0.01).then_some(InformationMessage {
@@ -458,7 +459,7 @@ fn expected_top_certainty_after_throw(predictions: &[Chunk], last_throw: Positio
 
 fn measurement_error_pdf(error_in_radians: f64, sigma: f64) -> f64 {
     let error = error_in_radians * 180.0 / std::f64::consts::PI;
-    (-error * error / (2.0 * sigma * sigma)).exp()
+    math::exp(-error * error / (2.0 * sigma * sigma))
 }
 
 #[cfg(test)]

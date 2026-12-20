@@ -45,8 +45,6 @@ proptest! {
     #![proptest_config(ProptestConfig { cases: 48, failure_persistence: None, ..ProptestConfig::default() })]
 
     /// Weights are finite, non-negative and sum to 1, or are all zero when every chunk is contradicted.
-    /// Java's `DiscretizedDensity.addDensity` leaves divine angular densities of about -1e-15 in a few bins
-    /// (an interval ending a rounding error before a bin boundary), so weights may be negative by ~1e-30.
     #[test]
     fn posterior_is_a_distribution(
         throws in proptest::collection::vec(eye_throw(), 1..4),
@@ -60,7 +58,7 @@ proptest! {
         let posterior = calculator.posterior(&throws, &divine).unwrap();
         let mut sum = 0.0;
         for c in posterior.chunks() {
-            prop_assert!(c.weight.is_finite() && c.weight >= -1e-20, "bad weight {:?}", c);
+            prop_assert!(c.weight.is_finite() && c.weight >= 0.0, "bad weight {:?}", c);
             sum += c.weight;
         }
         prop_assert!(sum == 0.0 || (sum - 1.0).abs() < 1e-9, "weights sum to {}", sum);

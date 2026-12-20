@@ -1,3 +1,4 @@
+use crate::math;
 use serde::{Deserialize, Serialize};
 
 use crate::position::{OverworldPosition, OverworldRay, PlayerPosition};
@@ -154,7 +155,7 @@ fn clamp_to_plus_minus_180_degrees(angle: f64) -> f64 {
 pub fn corrected_horizontal_angle(alpha: f64, crosshair_correction: f64) -> f64 {
     let alpha = alpha + crosshair_correction;
     // Caused by rounding in client-bound move entity packets
-    alpha - 0.000824 * ((alpha + 45.0) * std::f64::consts::PI / 180.0).sin()
+    alpha - 0.000824 * math::sin((alpha + 45.0) * std::f64::consts::PI / 180.0)
 }
 
 fn precise_boat_horizontal_angle(alpha: f64, sensitivity: f64, crosshair_correction: f64, boat_angle: f32) -> f64 {
