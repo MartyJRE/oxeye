@@ -45,8 +45,12 @@ public class DivineContext implements IDivineContext, IDisposable {
 	}
 
 	public double getDensityAtAngleBeforeSnapping(double phi) {
-		while (phi < 0)
+		phi %= 2.0 * Math.PI;
+		if (phi < 0)
 			phi += 2.0 * Math.PI;
+		// A tiny negative phi rounds up to exactly 2pi above
+		if (phi >= 2.0 * Math.PI)
+			phi = 0;
 		return discretizedAngularDensity.getDensity(phi);
 	}
 
