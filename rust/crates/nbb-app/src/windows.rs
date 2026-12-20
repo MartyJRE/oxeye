@@ -7,7 +7,7 @@ use nbb_services::update_checker::VersionUrl;
 use crate::view::VERSION;
 
 pub const UPSTREAM_URL: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot";
-pub const ATTRIBUTION: &str = "Rust port of Ninjabrain Bot by Ninjabrain1";
+pub const ATTRIBUTION: &str = "oxeye: a Rust port of Ninjabrain Bot by Ninjabrain1";
 pub const LICENSE_NOTICE: &str =
     "This program is free software: you can redistribute it and/or modify it under the terms of \
 the GNU General Public License version 3 as published by the Free Software Foundation. It is distributed without any \
@@ -38,7 +38,7 @@ impl ChildWindows {
     pub fn show(&mut self, ctx: &Context, update: Option<&VersionUrl>) {
         if self.about {
             show_window(ctx, "about", "About", [380.0, 230.0], &mut self.about, |ui| {
-                ui.heading(format!("Ninjabrain Bot v{VERSION}"));
+                ui.heading(format!("oxeye v{VERSION}"));
                 ui.hyperlink_to(ATTRIBUTION, UPSTREAM_URL);
                 ui.add_space(8.0);
                 ui.label(LICENSE_NOTICE);

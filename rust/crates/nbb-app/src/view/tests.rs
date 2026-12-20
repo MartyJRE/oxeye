@@ -29,7 +29,7 @@ fn an_empty_model_is_idle() {
     let view = view_of(&model_with(Preferences::default(), &[]));
     assert_eq!(view.overlay.main, MainContent::Idle);
     assert!(view.overlay.throws.is_empty());
-    assert_eq!(view.overlay.title, "Ninjabrain Bot ");
+    assert_eq!(view.overlay.title, APP_NAME);
     assert_eq!(view.overlay.version_text, format!("v{VERSION}"));
 }
 
