@@ -303,11 +303,11 @@ public class SessionFixtures {
 			}
 			Integer fossil = r.nextDouble() < 0.3 ? r.nextInt(16) : null;
 			boolean adv = true;
-			McVersion v = McVersion.PRE_119;
+			McVersion v = i % 2 == 0 ? McVersion.PRE_119 : McVersion.POST_119;
 			DivineContext div = divine(fossil);
 			Calculator calc = new Calculator(new CalculatorSettings(adv, v), new ninjabrainbot.model.environmentstate.StandardDeviationSettings(0.1, 0.1, 0.03, 0.001));
 			BlindResult br = calc.blind(new BlindPosition(x, z), div);
-			out.add(GoldenJson.obj().put("id", "blind_" + i).put("nether_x", x).put("nether_z", z).put("fossil_x", fossil).put("result", blindJson(br)));
+			out.add(GoldenJson.obj().put("id", "blind_" + i).put("nether_x", x).put("nether_z", z).put("fossil_x", fossil).put("mc_version", v.name()).put("result", blindJson(br)));
 		}
 		GoldenJson.write(dir.resolve("blind.json"), GoldenJson.obj().put("seed", 3003).put("scenarios", out));
 	}

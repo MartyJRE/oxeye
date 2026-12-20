@@ -111,7 +111,7 @@ impl Calculator {
         let distance_threshold = 400;
         let h = 2;
         let phi_p = get_phi(b.x, b.z);
-        let probability = highroll_probability(b.x, b.z, distance_threshold, divine_context);
+        let probability = highroll_probability(b.x, b.z, distance_threshold, divine_context, self.mc_version());
         // difference in x direction
         let (delta_x1, delta_z1) = (h, 0);
         let step = f64::from(delta_x1 * delta_x1 + delta_z1 * delta_z1).sqrt();
@@ -120,6 +120,7 @@ impl Calculator {
             b.z + f64::from(delta_z1),
             distance_threshold,
             divine_context,
+            self.mc_version(),
         );
         let probability_derivative1 = (probability1 - probability) / step;
         // difference in z direction
@@ -129,6 +130,7 @@ impl Calculator {
             b.z + f64::from(delta_z2),
             distance_threshold,
             divine_context,
+            self.mc_version(),
         );
         let probability_derivative2 = (probability2 - probability) / step;
         let probability_derivative = (probability_derivative1 * probability_derivative1
@@ -172,7 +174,13 @@ impl Calculator {
 }
 
 /// Probability that a stronghold is within `distance_threshold` overworld blocks of the nether position.
-fn highroll_probability(x: f64, z: f64, distance_threshold: i32, divine_context: &DivineContext) -> f64 {
+fn highroll_probability(
+    x: f64,
+    z: f64,
+    distance_threshold: i32,
+    divine_context: &DivineContext,
+    version: McVersion,
+) -> f64 {
     let mut probability = 0.0;
     let prior = Prior::new(
         (x as i32).wrapping_mul(8) / 16,
@@ -182,8 +190,8 @@ fn highroll_probability(x: f64, z: f64, distance_threshold: i32, divine_context:
     );
     let threshold2 = f64::from(distance_threshold * distance_threshold);
     for c in prior.chunks() {
-        let dx = x * 8.0 - f64::from(c.x.wrapping_mul(16)) + 8.0;
-        let dz = z * 8.0 - f64::from(c.z.wrapping_mul(16)) + 8.0;
+        let dx = f64::from(c.x.wrapping_mul(16).wrapping_add(version.stronghold_chunk_coord())) - x * 8.0;
+        let dz = f64::from(c.z.wrapping_mul(16).wrapping_add(version.stronghold_chunk_coord())) - z * 8.0;
         if dx * dx + dz * dz < threshold2 {
             probability += c.weight;
         }

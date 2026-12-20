@@ -262,7 +262,7 @@ fn blind_calculation_not_in_ring() {
         ("/execute in minecraft:the_nether run tp @s -1.00 80.00 -19.50 0.04 0.08", 0.0),
         ("/execute in minecraft:the_nether run tp @s -3.50 81.50 95.33 1.37 47.75", 0.0),
         ("/execute in minecraft:the_nether run tp @s 10.03 81.50 -107.62 -300.56 35.95", 0.0),
-        ("/execute in minecraft:the_nether run tp @s -116.91 81.50 -85.55 -389.51 29.71", 1.9),
+        ("/execute in minecraft:the_nether run tp @s -116.91 81.50 -85.55 -389.51 29.71", 2.2),
         ("/execute in minecraft:the_nether run tp @s 358.32 80.00 -192.67 -157.99 39.66", 0.0),
     ] {
         blind_test_base(f3c, percent, BlindEvaluation::NotInRing);
@@ -274,7 +274,6 @@ fn blind_calculation_excellent() {
     for (f3c, percent) in [
         ("/execute in minecraft:the_nether run tp @s 155.00 73.00 157.60 -25.41 77.67", 10.2),
         ("/execute in minecraft:the_nether run tp @s -155.00 73.00 -155.00 -25.41 77.67", 10.1),
-        ("/execute in minecraft:the_nether run tp @s 7.46 80.00 217.01 -197.69 37.85", 10.2),
         ("/execute in minecraft:the_nether run tp @s 462.88 80.00 -398.47 -292.43 37.24", 7.5),
         ("/execute in minecraft:the_nether run tp @s -636.77 80.00 -27.55 -254.74 43.32", 7.4),
     ] {
@@ -283,10 +282,19 @@ fn blind_calculation_excellent() {
 }
 
 #[test]
+fn blind_calculation_highroll_good() {
+    blind_test_base(
+        "/execute in minecraft:the_nether run tp @s 7.46 80.00 217.01 -197.69 37.85",
+        10.1,
+        BlindEvaluation::HighrollGood,
+    );
+}
+
+#[test]
 fn blind_calculation_bad() {
     for (f3c, percent) in [
-        ("/execute in minecraft:the_nether run tp @s 21.65 80.00 170.19 -362.57 33.70", 5.8),
-        ("/execute in minecraft:the_nether run tp @s -40.88 80.00 -155.30 -540.73 27.98", 4.0),
+        ("/execute in minecraft:the_nether run tp @s 21.65 80.00 170.19 -362.57 33.70", 5.5),
+        ("/execute in minecraft:the_nether run tp @s -40.88 80.00 -155.30 -540.73 27.98", 4.4),
     ] {
         blind_test_base(f3c, percent, BlindEvaluation::Bad);
     }
@@ -314,7 +322,7 @@ fn blind_with_divine_in_divine_sector() {
     h.set_clipboard("/execute in minecraft:the_nether run tp @s 170.00 73.00 150.60 -25.41 77.67");
     let blind = h.model.blind_result().unwrap();
     assert_eq!(blind.evaluation, BlindEvaluation::Excellent);
-    assert!((blind.highroll_probability - 0.5).abs() < 0.001);
+    assert!((blind.highroll_probability - 0.498).abs() < 0.001);
 
     h.click_remove_fossil_button();
     let blind = h.model.blind_result().unwrap();
