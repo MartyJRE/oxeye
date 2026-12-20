@@ -18,3 +18,7 @@ proptest = "1"
 arboard = "3"
 global-hotkey = "0.7"
 rdev = "0.5"
+
+# The prior and posterior loops are too slow unoptimized for interactive use and the fixture tests.
+[profile.dev.package.nbb-core]
+opt-level = 2
