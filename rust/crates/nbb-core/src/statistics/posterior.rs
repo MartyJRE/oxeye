@@ -161,6 +161,11 @@ impl Posterior {
         let mut total_closest_stronghold_probability = 0.0;
         let mut samples = 0;
         for (i, c) in self.chunks.iter_mut().enumerate() {
+            if ring_of(c).is_none() {
+                // No stronghold can be outside every ring, and these chunks say nothing about the average for the others
+                c.weight = 0.0;
+                continue;
+            }
             if i < 100 || c.weight > probability_threshold {
                 let a = ctx.condition(c);
                 total_closest_stronghold_probability += a;
@@ -172,6 +177,12 @@ impl Posterior {
         }
         self.normalize();
     }
+}
+
+/// The ring containing the chunk after snapping. Squares in i32 like Java, which wraps for far-away chunks.
+fn ring_of(chunk: &Chunk) -> Option<&'static Ring> {
+    let r2 = chunk.x.wrapping_mul(chunk.x).wrapping_add(chunk.z.wrapping_mul(chunk.z));
+    Ring::containing(f64::from(r2).sqrt())
 }
 
 fn throw_against_block_corner(throw_x: f64, throw_z: f64) -> bool {
@@ -219,8 +230,8 @@ impl ClosestStrongholdContext {
         let deltaz = f64::from(chunk.z) + (self.coord - self.tz) / 16.0;
         let d_i = (deltax * deltax + deltaz * deltaz).sqrt();
         let phi_prime = get_phi(f64::from(chunk.x), f64::from(chunk.z));
-        let r2 = chunk.x.wrapping_mul(chunk.x).wrapping_add(chunk.z.wrapping_mul(chunk.z));
-        let Some(ring_chunk) = Ring::containing(f64::from(r2).sqrt()) else {
+        let Some(ring_chunk) = ring_of(chunk) else {
+            chunk.weight = 0.0;
             return 0.0;
         };
         for i in 0..NUM_RINGS {

@@ -314,6 +314,28 @@ fn throw_from_diagonal_towards_origin_gives_finite_normalized_weights() {
     }
 }
 
+#[test]
+fn closest_stronghold_condition_gives_zero_weight_outside_every_ring() {
+    for (x, z, angle, std) in
+        [(0.0, 0.0, -90.0, 0.1), (2000.0, 0.0, -90.0, 0.03), (-2000.0, 2000.0, 135.0, 0.1), (3000.0, 0.0, 90.0, 0.03)]
+    {
+        let calculator = Calculator::new(
+            CalculatorSettings::new(true, McVersion::Pre119),
+            StandardDeviationSettings { std, alt_std: std, manual_std: std, boat_std: std },
+        );
+        let throws = [EnderEyeThrow::new(x, z, angle, -31.0, 0.0, 0, EnderEyeThrowType::Normal)];
+        let posterior = calculator.posterior(&throws, &no_divine()).unwrap();
+        let mut chunks_outside_rings = 0;
+        for c in posterior.chunks() {
+            if Ring::containing(f64::from(c.x * c.x + c.z * c.z).sqrt()).is_none() {
+                assert_eq!(c.weight, 0.0, "Weight of {c:?} should be 0");
+                chunks_outside_rings += 1;
+            }
+        }
+        assert!(chunks_outside_rings > 0);
+    }
+}
+
 // ---- DivineContextTests ------------------------------------------------------------------
 
 #[test]
