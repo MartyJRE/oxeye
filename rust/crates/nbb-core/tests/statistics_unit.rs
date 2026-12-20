@@ -154,6 +154,17 @@ fn prior_probability_at_given_coords_is_independent_of_radius() {
     }
 }
 
+#[test]
+fn prior_probability_at_given_coords_is_independent_of_center() {
+    for (x, z, dx, dz) in [(128, 0, 10, 0), (100, -100, 0, 7), (-50, 111, 5, -12), (-150, -10, -20, 20)] {
+        let prior0 = Prior::new(x, z, 0, &no_divine());
+        let prior = Prior::new(x + dx, z + dz, dx.abs().max(dz.abs()), &no_divine());
+        let expected = prior0.chunks()[0].weight;
+        let actual = weight_at(prior.chunks(), x, z);
+        assert!((expected - actual).abs() <= 1e-12 * expected, "({x}, {z}): {expected} != {actual}");
+    }
+}
+
 // ---- ApproximatedPriorTests --------------------------------------------------------------
 
 #[test]
