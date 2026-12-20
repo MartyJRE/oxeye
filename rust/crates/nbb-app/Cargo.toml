@@ -6,7 +6,7 @@ license.workspace = true
 description = "Rust port of Ninjabrain Bot by Ninjabrain1"
 
 [[bin]]
-name = "nbb-app"
+name = "oxeye"
 path = "src/main.rs"
 
 [dependencies]
@@ -23,3 +23,6 @@ serde_json.workspace = true
 tempfile.workspace = true
 egui_kittest = "0.38"
 egui = { package = "egui", version = "0.38" }
+
+[build-dependencies]
+winresource = "0.1"

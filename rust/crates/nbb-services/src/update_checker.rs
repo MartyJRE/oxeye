@@ -23,9 +23,19 @@ pub struct UpdateCheckerConfig {
     pub owner: String,
     pub repo: String,
     pub api_base: String,
-    /// The release asset to link to. Java looks for the `.jar`; set this to the executable's suffix once the
-    /// Rust build is what gets released.
+    /// The release asset to link to: the file name suffix of this OS's installer (see `release.yml`).
     pub asset_suffix: String,
+}
+
+/// Suffix of the release asset users download on this OS.
+pub const fn default_asset_suffix() -> &'static str {
+    if cfg!(target_os = "macos") {
+        ".dmg"
+    } else if cfg!(target_os = "windows") {
+        "-setup.exe"
+    } else {
+        ".AppImage"
+    }
 }
 
 impl Default for UpdateCheckerConfig {
@@ -34,7 +44,7 @@ impl Default for UpdateCheckerConfig {
             owner: DEFAULT_OWNER.to_owned(),
             repo: DEFAULT_REPO.to_owned(),
             api_base: "https://api.github.com".to_owned(),
-            asset_suffix: ".jar".to_owned(),
+            asset_suffix: default_asset_suffix().to_owned(),
         }
     }
 }
@@ -348,8 +358,12 @@ mod tests {
         Canned::new(&format!("[{}]", items.join(",")))
     }
 
+    fn jar_config() -> UpdateCheckerConfig {
+        UpdateCheckerConfig { asset_suffix: ".jar".into(), ..Default::default() }
+    }
+
     fn check(source: &Canned, current: &str) -> Result<Option<VersionUrl>, UpdateError> {
-        check_for_updates(source, &UpdateCheckerConfig::default(), current)
+        check_for_updates(source, &jar_config(), current)
     }
 
     fn java_data() -> Value {
@@ -395,7 +409,7 @@ mod tests {
             "https://api.github.com/repos/MartyJRE/oxeye/releases"
         );
         let source = releases(&[release("v1.0.0", false, "2024-01-01T00:00:00Z", &["a.jar"])]);
-        let config = UpdateCheckerConfig { owner: "me".into(), repo: "fork".into(), ..Default::default() };
+        let config = UpdateCheckerConfig { owner: "me".into(), repo: "fork".into(), ..jar_config() };
         check_for_updates(&source, &config, "1.0.0").unwrap();
         assert_eq!(source.1.lock().unwrap()[0], "https://api.github.com/repos/me/fork/releases");
     }
@@ -466,6 +480,27 @@ mod tests {
     }
 
     #[test]
+    fn default_suffix_picks_this_os_installer() {
+        let names = [
+            "oxeye-2.0.0-macos-universal.dmg",
+            "oxeye-2.0.0-windows-x64-setup.exe",
+            "oxeye-2.0.0-windows-x64.zip",
+            "oxeye-2.0.0-linux-x86_64.AppImage",
+            "oxeye-2.0.0-linux-amd64.deb",
+        ];
+        let source = releases(&[release("2.0.0", false, "2024-01-01T00:00:00Z", &names)]);
+        let found = check_for_updates(&source, &UpdateCheckerConfig::default(), "1.0.0").unwrap().unwrap();
+        let expected = if cfg!(target_os = "macos") {
+            "macos-universal.dmg"
+        } else if cfg!(target_os = "windows") {
+            "windows-x64-setup.exe"
+        } else {
+            "linux-x86_64.AppImage"
+        };
+        assert!(found.url.ends_with(expected), "{}", found.url);
+    }
+
+    #[test]
     fn checker_runs_once_and_calls_back() {
         let source = Arc::new(releases(&[release("9.0.0", false, "2024-01-01T00:00:00Z", &["a.jar"])]));
         struct Shared(Arc<Canned>);
@@ -474,8 +509,7 @@ mod tests {
                 self.0.fetch(url)
             }
         }
-        let checker =
-            GithubUpdateChecker::with(UpdateCheckerConfig::default(), "1.0.0", Arc::new(Shared(source.clone())));
+        let checker = GithubUpdateChecker::with(jar_config(), "1.0.0", Arc::new(Shared(source.clone())));
         let (tx, rx) = std::sync::mpsc::channel();
         let handle = checker.check(move |v| tx.send(v).unwrap()).expect("first call checks");
         handle.join().unwrap();

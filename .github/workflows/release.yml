@@ -1,0 +1,151 @@
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: package (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos
+            os: macos-latest
+          - name: windows
+            os: windows-latest
+          - name: linux
+            os: ubuntu-22.04 # oldest supported runner, so the AppImage runs on more distros
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p;}' rust/Cargo.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match workspace version $version" >&2
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Install Linux system libraries
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxtst-dev libxi-dev libxdo-dev libxkbcommon-dev \
+            libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgtk-3-dev \
+            libwayland-dev libgl1-mesa-dev libfuse2 file
+
+      - name: Install cargo-packager
+        run: cargo install --locked cargo-packager --version 0.11.8
+
+      - name: Set package version
+        run: sed -i.bak 's/^version = "0.0.0"/version = "${{ steps.version.outputs.version }}"/' rust/crates/nbb-app/Packager.toml
+
+      - name: Build (macOS universal)
+        if: matrix.name == 'macos'
+        working-directory: rust
+        run: |
+          cargo build --release -p nbb-app --target aarch64-apple-darwin
+          cargo build --release -p nbb-app --target x86_64-apple-darwin
+          mkdir -p target/release
+          lipo -create -output target/release/oxeye \
+            target/aarch64-apple-darwin/release/oxeye target/x86_64-apple-darwin/release/oxeye
+          lipo -info target/release/oxeye
+
+      - name: Build
+        if: matrix.name != 'macos'
+        working-directory: rust
+        run: cargo build --release -p nbb-app
+
+      # To sign for real later, set signing-identity in Packager.toml's [macos] section and import the
+      # certificate here (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, plus APPLE_ID, APPLE_PASSWORD and
+      # APPLE_TEAM_ID for notarization). For Windows, sign the NSIS installer and oxeye.exe with
+      # signtool or Azure Trusted Signing before the "Collect" step.
+      - name: Package
+        working-directory: rust/crates/nbb-app
+        run: |
+          case "${{ matrix.name }}" in
+            macos) formats=app,dmg ;;
+            windows) formats=nsis ;;
+            linux) formats=deb,appimage ;;
+          esac
+          cargo packager --release --formats "$formats" -c Packager.toml
+
+      - name: Collect
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          out="dist"
+          mkdir -p "$out"
+          pkg="rust/target/packager"
+          ls -R "$pkg" | head -50
+          case "${{ matrix.name }}" in
+            macos)
+              cp "$pkg"/*.dmg "$out/oxeye-$VERSION-macos-universal.dmg"
+              ;;
+            windows)
+              cp "$pkg"/*-setup.exe "$out/oxeye-$VERSION-windows-x64-setup.exe"
+              mkdir zip && cp rust/target/release/oxeye.exe LICENSE zip/
+              (cd zip && 7z a -tzip "../$out/oxeye-$VERSION-windows-x64.zip" oxeye.exe LICENSE)
+              ;;
+            linux)
+              cp "$pkg"/*.deb "$out/oxeye-$VERSION-linux-amd64.deb"
+              cp "$pkg"/*.AppImage "$out/oxeye-$VERSION-linux-x86_64.AppImage"
+              ;;
+          esac
+          ls -l "$out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxeye-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: oxeye-*
+          merge-multiple: true
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          prerelease=()
+          [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
+          gh release create "$TAG" dist/* \
+            --title "oxeye ${TAG#v}" \
+            --generate-notes \
+            --notes-file .github/release-notes-template.md \
+            "${prerelease[@]}"
