@@ -11,6 +11,13 @@
 
 - [ ] **Final README pass at parity**: once the remaining items land, update the Status table to done, swap "Building from source" for the release download as the primary path, refresh paths after the crate rename and the move of `rust/` to the repo root, drop the mentions of the Java reference once Java is removed, replace the demo GIF with an oxeye recording, and re-check every link.
 
+- [ ] **Deep audit with a Fable agent (after everything else is done)**: requested by Martin. Run one Fable-model agent on a thorough sweep of the whole codebase for bugs, robustness issues and improvements, each finding verified with a test or a reproduction, not just a report. Include a research track for a more accurate model, implemented as an opt-in "v2" model beside the Java-faithful one, so golden parity stays intact. Each candidate must prove it is better on the calibration simulation (Brier/ECE, hit rate) across σ settings, 1 to 3 eyes, boat and divine. Ideas to evaluate:
+  - A heavy-tailed or mixture error model (Gaussian plus an outlier component) that tolerates one mismeasured eye.
+  - Modelling pixel quantization exactly (uniform convolved with Gaussian) instead of as extra variance.
+  - Learning σ online from the player's own throw history (hierarchical/Bayesian), instead of a fixed setting.
+  - Removing approximations: the K=7 closest-stronghold integral, the low-weight average, and the radial-only snapping.
+  - Log-space weights.
+
 ## Later ideas (not planned)
 
 - **Practice-only Fabric mod**: draw the prediction into the real F3 screen/HUD, with a live distance and a compass arrow from the player's actual position and facing, no F3+C needed. Not legal for verified runs, so it's practice/casual only and a separate project. Revisit after the overlay ships.
