@@ -5,7 +5,7 @@ on:
     tags: [ "v*" ]
     # Test builds without publishing; workflow_dispatch only works once this file is on the default branch.
     branches: [ "rust-port" ]
-    paths: [ ".github/workflows/release.yml", "rust/crates/nbb-app/Packager.toml", "rust/crates/nbb-app/packaging/**", "rust/crates/nbb-app/build.rs" ]
+    paths: [ ".github/workflows/release.yml", "rust/crates/oxeye-app/Packager.toml", "rust/crates/oxeye-app/packaging/**", "rust/crates/oxeye-app/build.rs" ]
   workflow_dispatch:
 
 env:
@@ -61,14 +61,14 @@ jobs:
         run: cargo install --locked cargo-packager --version 0.11.8
 
       - name: Set package version
-        run: sed -i.bak 's/^version = "0.0.0"/version = "${{ steps.version.outputs.version }}"/' rust/crates/nbb-app/Packager.toml
+        run: sed -i.bak 's/^version = "0.0.0"/version = "${{ steps.version.outputs.version }}"/' rust/crates/oxeye-app/Packager.toml
 
       - name: Build (macOS universal)
         if: matrix.name == 'macos'
         working-directory: rust
         run: |
-          cargo build --release -p nbb-app --target aarch64-apple-darwin
-          cargo build --release -p nbb-app --target x86_64-apple-darwin
+          cargo build --release -p oxeye-app --target aarch64-apple-darwin
+          cargo build --release -p oxeye-app --target x86_64-apple-darwin
           mkdir -p target/release
           lipo -create -output target/release/oxeye \
             target/aarch64-apple-darwin/release/oxeye target/x86_64-apple-darwin/release/oxeye
@@ -77,14 +77,14 @@ jobs:
       - name: Build
         if: matrix.name != 'macos'
         working-directory: rust
-        run: cargo build --release -p nbb-app
+        run: cargo build --release -p oxeye-app
 
       # To sign for real later, set signing-identity in Packager.toml's [macos] section and import the
       # certificate here (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, plus APPLE_ID, APPLE_PASSWORD and
       # APPLE_TEAM_ID for notarization). For Windows, sign the NSIS installer and oxeye.exe with
       # signtool or Azure Trusted Signing before the "Collect" step.
       - name: Package
-        working-directory: rust/crates/nbb-app
+        working-directory: rust/crates/oxeye-app
         run: |
           case "${{ matrix.name }}" in
             macos) cargo packager --release --formats app,dmg -c Packager.toml ;;
