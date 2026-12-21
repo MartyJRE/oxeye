@@ -35,6 +35,28 @@ fn imported_from_java(platform: Platform) -> Option<Preferences> {
     Some(preferences)
 }
 
+/// Reads a file that does not parse as a whole key by key, so one bad value (a hand edit, a choice written by a
+/// newer version) costs only itself. A file that is not a JSON object is set aside before defaults replace it.
+fn salvage(store: &PrefsStore) -> Preferences {
+    use serde_json::Value;
+    let text = std::fs::read_to_string(store.path()).unwrap_or_default();
+    let (Ok(Value::Object(file)), Ok(Value::Object(defaults))) =
+        (serde_json::from_str::<Value>(&text), serde_json::to_value(Preferences::default()))
+    else {
+        let _ = std::fs::copy(store.path(), store.path().with_extension("json.invalid"));
+        return Preferences::default();
+    };
+    let mut merged = defaults.clone();
+    for (key, value) in file {
+        let mut trial = defaults.clone();
+        trial.insert(key.clone(), value.clone());
+        if serde_json::from_value::<Preferences>(Value::Object(trial)).is_ok() {
+            merged.insert(key, value);
+        }
+    }
+    serde_json::from_value(Value::Object(merged)).unwrap_or_default()
+}
+
 pub fn load_preferences(store: Option<&PrefsStore>) -> Preferences {
     load_preferences_for(store, Platform::current(), imported_from_java)
 }
@@ -52,8 +74,10 @@ fn load_preferences_for(
                 (preferences, changed)
             }
             Err(e) => {
-                eprintln!("Could not load preferences, using defaults: {e}");
-                return Preferences::default();
+                eprintln!("Could not load preferences, keeping the values that are valid: {e}");
+                let mut preferences = salvage(store);
+                upgrade_preferences(&mut preferences, platform);
+                return preferences.clamped();
             }
         }
     } else {
@@ -109,6 +133,29 @@ mod tests {
         assert_eq!(loaded.settings_version, 3);
         assert_eq!(loaded.hotkey_reset_code, 59 | (1 << 16));
         assert_eq!(store.load::<Preferences>().unwrap(), loaded);
+    }
+
+    #[test]
+    fn one_invalid_value_does_not_discard_the_other_preferences() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("preferences.json");
+        std::fs::write(&path, r#"{"settings_version":3,"sigma":0.5,"hotkey_reset_code":70,"size":7,"sigma_alt":"x"}"#)
+            .unwrap();
+        let store = PrefsStore::at(path);
+        let loaded = load_preferences_for(Some(&store), Platform::Linux, |_| panic!("must not import"));
+        assert_eq!((loaded.sigma, loaded.hotkey_reset_code), (0.5, 70));
+        assert_eq!((loaded.size, loaded.sigma_alt), (Preferences::default().size, 0.1));
+    }
+
+    #[test]
+    fn an_unreadable_file_is_kept_as_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("preferences.json");
+        std::fs::write(&path, "{ not json").unwrap();
+        let store = PrefsStore::at(path.clone());
+        let loaded = load_preferences_for(Some(&store), Platform::Linux, |_| panic!("must not import"));
+        assert_eq!(loaded, Preferences::default());
+        assert_eq!(std::fs::read_to_string(path.with_extension("json.invalid")).unwrap(), "{ not json");
     }
 
     #[test]
