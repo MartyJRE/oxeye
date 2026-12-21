@@ -24,6 +24,7 @@
 - [ ] **Upstream pickups** (from a scan of Ninjabrain1/Ninjabrain-Bot on 2026-12-21). Run as one batch after the calibration and robust-model work lands.
   - Bugs: #213, a configurable API port with a clear error when the bind fails (52533 can be in a Windows Hyper-V excluded range). #71 and #194, all-advancements end detection with pre-generated worlds (MCSR Ranked) and Prism on Windows. #62 and #70, say "too far from the stronghold" instead of "you probably misread". #195 and #115, a restored save state must not leave the boat icon stuck. #198, add the `10000000 10000000 10000000 10000000` repro as a test.
   - Features: #207, a "keep only the most recent eye" hotkey. #122 and #206, adjust by N pixels or half a step. #210, custom world names (`*_nether`), guarded against arbitrary text. #200, a configurable auto-reset timer.
+  - Recovery: in Settings, show calibration history per σ with "Restore" on any entry. The history must also store the previous σ and crosshair correction, so a restore reverts both. Add "Reset section to defaults" per Settings tab, and a global "Reset all settings" with confirmation, keeping hotkeys unless the user opts in.
   - Later: the Input API (#179, #209, `POST /api/v1/send-command`), once upstream stabilises it. Mouse buttons and chord hotkeys (#189, #173). A uniform 1.9–1.12 angle error model (#130), on the robust-model track. Calibration typing on Wayland: copy the command instead of typing it (#180, #113).
 
 ## Later ideas (not planned)
