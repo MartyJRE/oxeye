@@ -297,7 +297,7 @@ pub fn analyze(errors: &[f64], overrides: &[Option<bool>], bias_corrected: bool)
     };
     let estimators_disagree = match (estimate, robust) {
         (Some(e), Some(r)) if n >= MIN_THROWS_FOR_OUTLIERS && e.sigma > 0.0 && r > 0.0 => {
-            (r / e.sigma).ln().abs() > DISAGREEMENT_Z / (n as f64).sqrt()
+            math::ln(r / e.sigma).abs() > DISAGREEMENT_Z / (n as f64).sqrt()
         }
         _ => false,
     };
