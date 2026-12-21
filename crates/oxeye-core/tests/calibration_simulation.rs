@@ -147,11 +147,11 @@ fn validated(seed: u64) -> Calibrator {
     });
     calibrator.set_validation(Some(ThrowValidation {
         max_abs_error: 1.0,
-        expected_view: Some(ViewClass::Tall),
+        expected_view: Some(ViewClass::Normal),
         display_height: Some(1080.0),
         configured_tall_height: 16384.0,
     }));
-    calibrator.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: Some(30.0) });
+    calibrator.set_detected_game_view(DetectedGameView { height: Some(1080.0), fov: Some(70.0) });
     calibrator
 }
 
@@ -179,14 +179,14 @@ fn simulated_players_are_measured_and_their_mistakes_rejected() {
                 1 => (f3c(x, z, honest, 12.0), Some(1)),
                 2 if determined => (f3c(x, z, honest + 4.0, -31.2), Some(2)),
                 3 => {
-                    calibrator.set_detected_game_view(DetectedGameView { height: Some(1080.0), fov: Some(70.0) });
+                    calibrator.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: Some(30.0) });
                     (f3c(x, z, honest, -31.2), Some(3))
                 }
                 _ => (f3c(x, z, honest, -31.2), None),
             };
             let before = calibrator.num_throws();
             let steps = calibrator.on_new_detailed_player_position_inputted(&position, &preferences);
-            calibrator.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: Some(30.0) });
+            calibrator.set_detected_game_view(DetectedGameView { height: Some(1080.0), fov: Some(70.0) });
             let rejection = calibrator.last_rejection();
             match expected {
                 Some(kind) => {

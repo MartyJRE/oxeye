@@ -8,7 +8,7 @@ use crate::model::actions::util::JointAction;
 use crate::model::actions::Action;
 use crate::model::ModelState;
 use crate::position::{OverworldPosition, PlayerPosition};
-use crate::preferences::Preferences;
+use crate::preferences::{AngleAdjustmentType, Preferences};
 
 /// Port of `EnderEyeThrowFactory`.
 pub struct EnderEyeThrowFactory;
@@ -33,20 +33,26 @@ impl EnderEyeThrowFactory {
             ),
             None => EnderEyeThrow::normal(position, preferences.crosshair_correction),
         };
-        if !preferences.auto_detect_game_view {
-            return throw;
-        }
-        let throw = throw.with_detected_view(model.detected_game_view());
+        let throw = if preferences.auto_detect_game_view {
+            throw.with_detected_view(model.detected_game_view())
+        } else {
+            throw
+        };
         throw.with_zoomed(Self::uses_zoomed_sigma(preferences, &throw, model.display_height()))
     }
 
-    /// Whether a new F3+C throw gets the zoomed σ: `sigma_by_view` is on, it is a normal (not boat) throw and its
-    /// game window was a tall resolution when it was measured.
+    /// Whether a new F3+C throw gets the zoomed σ: `sigma_by_view` is on, it is a normal (not boat) throw and the
+    /// player measures zoomed. A tall window shows that, but tools like Toolscreen's EyeZoom leave the window as it is, so
+    /// having chosen the tall resolution adjustment, which only makes sense for zoomed measuring, counts as well.
     pub fn uses_zoomed_sigma(preferences: &Preferences, throw: &EnderEyeThrow, display_height: Option<f64>) -> bool {
         preferences.sigma_by_view
             && throw.throw_type == EnderEyeThrowType::Normal
-            && classify_game_height(throw.detected_height, display_height, f64::from(preferences.resolution_height))
-                == ViewClass::Tall
+            && (preferences.angle_adjustment_type == AngleAdjustmentType::Tall
+                || classify_game_height(
+                    throw.detected_height,
+                    display_height,
+                    f64::from(preferences.resolution_height),
+                ) == ViewClass::Tall)
     }
 
     pub fn create_from_limited_player_position(model: &ModelState, position: &PlayerPosition) -> EnderEyeThrow {

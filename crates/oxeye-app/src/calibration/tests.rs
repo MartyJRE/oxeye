@@ -152,25 +152,39 @@ fn measuring_until_the_stronghold_is_found_lists_an_error_per_throw() {
 }
 
 #[test]
-fn rejected_throws_are_explained_and_not_counted() {
+fn zoomed_throws_in_a_window_that_keeps_its_size_are_accepted() {
     let preferences = Preferences::default();
     let (session, sender, recorder) = started(validated(CalibrationMethod::Zoomed));
-    sender.send(input(0.0, 0.0, 0.0, &preferences, TALL)).unwrap();
+    sender.send(input(0.0, 0.0, 0.0, &preferences, NORMAL)).unwrap();
+    let (x, z, _) = last_teleport(&recorder.wait_for_commands(5));
+    sender.send(input(x, z, toward_stronghold(x, z), &preferences, NORMAL)).unwrap();
+    let snapshot = wait_until(&session, |s| s.throws.len() == 1);
+    assert_eq!(snapshot.last_rejection, None);
+}
+
+#[test]
+fn rejected_throws_are_explained_and_not_counted() {
+    let preferences = Preferences::default();
+    let (session, sender, recorder) = started(validated(CalibrationMethod::Normal));
+    sender.send(input(0.0, 0.0, 0.0, &preferences, NORMAL)).unwrap();
     recorder.wait_for_commands(5);
-    sender.send(input(30.0, 30.0, 5.0, &preferences, TALL)).unwrap();
+    sender.send(input(30.0, 30.0, 5.0, &preferences, NORMAL)).unwrap();
     let commands = recorder.wait_for_commands(9);
     assert!(commands[5].starts_with("say Ignoring last throw because you moved"), "{commands:?}");
     let snapshot = wait_until(&session, |s| s.last_rejection.is_some());
     assert!(matches!(snapshot.last_rejection, Some(ThrowRejection::Moved { .. })));
 
     let (x, z, _) = last_teleport(&commands);
-    sender.send(input(x, z, toward_stronghold(x, z), &preferences, NORMAL)).unwrap();
+    sender.send(input(x, z, toward_stronghold(x, z), &preferences, TALL)).unwrap();
     recorder.wait_for_commands(13);
     let snapshot = wait_until(&session, |s| s.rejections.len() == 2);
-    assert_eq!(snapshot.last_rejection, Some(ThrowRejection::WrongView { height: 1080.0, expected: ViewClass::Tall }));
+    assert_eq!(
+        snapshot.last_rejection,
+        Some(ThrowRejection::WrongView { height: 16384.0, expected: ViewClass::Normal })
+    );
     assert!(snapshot.throws.is_empty());
 
-    sender.send(input(x, z, toward_stronghold(x, z), &preferences, TALL)).unwrap();
+    sender.send(input(x, z, toward_stronghold(x, z), &preferences, NORMAL)).unwrap();
     let snapshot = wait_until(&session, |s| s.throws.len() == 1);
     assert_eq!(snapshot.last_rejection, None);
 }
@@ -259,7 +273,7 @@ fn the_wizard_walks_from_detection_to_a_saved_sigma() {
     sender.send(input(0.0, 0.0, 0.0, &preferences, TALL)).unwrap();
     recorder.wait_for_commands(5);
     let (x, z, _) = last_teleport(&recorder.commands());
-    sender.send(input(x, z, toward_stronghold(x, z), &preferences, NORMAL)).unwrap();
+    sender.send(input(x + 5.0, z, toward_stronghold(x, z), &preferences, TALL)).unwrap();
     recorder.wait_for_commands(9);
     let session = |h: &Harness<WizardState>| h.state().wizard.session().unwrap().snapshot();
     let start = Instant::now();
@@ -268,9 +282,7 @@ fn the_wizard_walks_from_detection_to_a_saved_sigma() {
         std::thread::sleep(Duration::from_millis(2));
     }
     harness.run();
-    harness.get_by_label(
-        "Last throw rejected: the game window was 1080 px tall, not your zoom. Mixing methods corrupts the result.",
-    );
+    harness.get_by_label_contains("Last throw rejected: ");
 
     measure(&sender, &recorder, harness.state().wizard.session().unwrap(), 10);
     harness.run();

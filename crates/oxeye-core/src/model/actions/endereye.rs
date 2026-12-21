@@ -1,4 +1,5 @@
 use super::{Action, ActionContext};
+use crate::calibration::FALLBACK_TALL_HEIGHT;
 use crate::endereye::{EnderEyeThrow, ThrowTrust};
 use crate::math;
 use crate::model::domainmodel::ListComponent;
@@ -113,7 +114,8 @@ pub fn change_last_angle_by(
 
 /// The vertical FOV in degrees and the client height in pixels that the tall resolution step is based on: the
 /// manual preferences when auto-detection is off, otherwise the values detected when the throw was measured,
-/// each falling back to its manual preference.
+/// each falling back to its manual preference. Only a tall window height counts: Toolscreen's EyeZoom renders the game
+/// in a tall resolution inside a window that keeps its size, so a normal height says nothing about the measurement.
 pub fn effective_game_view(preferences: &Preferences, throw: &EnderEyeThrow) -> (f64, f64) {
     let manual = (f64::from(preferences.game_fov), f64::from(preferences.resolution_height));
     if !preferences.auto_detect_game_view {
@@ -121,7 +123,7 @@ pub fn effective_game_view(preferences: &Preferences, throw: &EnderEyeThrow) -> 
     }
     (
         throw.detected_fov.filter(|fov| *fov > 0.0 && *fov < 180.0).unwrap_or(manual.0),
-        throw.detected_height.filter(|height| *height >= 1.0).unwrap_or(manual.1),
+        throw.detected_height.filter(|height| *height >= FALLBACK_TALL_HEIGHT).unwrap_or(manual.1),
     )
 }
 
@@ -227,7 +229,7 @@ mod tests {
         let none = throw(-30.0, DetectedGameView::default());
         assert_eq!(effective_game_view(&prefs, &none), (30.0, 4000.0));
         let height_only = throw(-30.0, DetectedGameView { height: Some(500.0), fov: None });
-        assert_eq!(effective_game_view(&prefs, &height_only), (30.0, 500.0));
+        assert_eq!(effective_game_view(&prefs, &height_only), (30.0, 4000.0), "EyeZoom leaves the window at 500 px");
         let nonsense = throw(-30.0, DetectedGameView { height: Some(0.0), fov: Some(f64::NAN) });
         assert_eq!(effective_game_view(&prefs, &nonsense), (30.0, 4000.0));
     }

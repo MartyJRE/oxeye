@@ -28,8 +28,12 @@ impl Default for Harness {
 
 impl Harness {
     pub fn new() -> Self {
-        // These tests mirror Java behaviour, so pin the Java-faithful model rather than the app default.
-        let preferences = Preferences { stronghold_model: StrongholdModelType::Classic, ..Preferences::default() };
+        // These tests mirror Java behaviour, so pin the Java-faithful model and σ rather than the app defaults.
+        let preferences = Preferences {
+            stronghold_model: StrongholdModelType::Classic,
+            sigma_by_view: false,
+            ..Preferences::default()
+        };
         Self {
             model: ModelState::new(preferences.clone()),
             preferences,

@@ -60,7 +60,12 @@ pub fn suggest_method(preferences: &Preferences, detection: &Detection) -> (Cali
         return (CalibrationMethod::Boat, check(CheckLevel::Ok, key, &[]));
     }
     let height = detection.reading.view.height.unwrap_or(0.0);
+    let tall_adjustment = preferences.angle_adjustment_type == AngleAdjustmentType::Tall;
     match detection.view_class(preferences) {
+        // The window can't tell with tools that keep its size, such as Toolscreen's EyeZoom, but the settings can.
+        ViewClass::Normal | ViewClass::Unknown if tall_adjustment => {
+            (CalibrationMethod::Zoomed, check(CheckLevel::Ok, "calibrator.detected.tall_adjustment", &[]))
+        }
         ViewClass::Tall => {
             (CalibrationMethod::Zoomed, check(CheckLevel::Ok, "calibrator.detected.tall", &[px(height)]))
         }
@@ -111,7 +116,8 @@ pub fn preflight(
     let height = reading.view.height.unwrap_or(0.0);
     match (method, class) {
         (CalibrationMethod::Zoomed, ViewClass::Normal) => {
-            checks.push(check(Fail, "calibrator.check.window_not_tall", &[px(height)]));
+            let setting = f64::from(p.resolution_height);
+            checks.push(check(Warn, "calibrator.check.window_not_tall", &[px(height), px(setting)]));
         }
         (CalibrationMethod::Zoomed, ViewClass::Unknown) => {
             checks.push(check(Warn, "calibrator.check.height_unknown", &[]))
@@ -211,6 +217,13 @@ mod tests {
     }
 
     #[test]
+    fn toolscreen_eyezoom_can_be_calibrated_in_a_window_that_stays_normal() {
+        let detection = detection(Some(1440.0), Some(30.0), None);
+        assert_eq!(suggest_method(&eyezoom(), &detection).0, CalibrationMethod::Zoomed);
+        assert!(!blocking(&preflight(CalibrationMethod::Zoomed, false, &eyezoom(), &detection)));
+    }
+
+    #[test]
     fn a_correct_eyezoom_setup_passes() {
         let checks =
             preflight(CalibrationMethod::Zoomed, false, &eyezoom(), &detection(Some(16384.0), Some(30.0), None));
@@ -228,7 +241,7 @@ mod tests {
         );
         let fails = keys(&checks, CheckLevel::Fail);
         assert!(fails.contains(&"calibrator.check.adjustment_not_tall"));
-        assert!(fails.contains(&"calibrator.check.window_not_tall"));
+        assert!(keys(&checks, CheckLevel::Warn).contains(&"calibrator.check.window_not_tall"));
         assert!(keys(&checks, CheckLevel::Warn).contains(&"calibrator.check.fov_not_30"));
 
         let matching_fov = Preferences { game_fov: 70.0, ..eyezoom() };

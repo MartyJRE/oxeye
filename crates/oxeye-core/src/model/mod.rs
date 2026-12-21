@@ -842,6 +842,31 @@ mod tests {
         assert_eq!(model.throws()[1].standard_deviation(&std), f64::from(0.1f32));
     }
 
+    /// Toolscreen's EyeZoom renders 384x16384 while the window keeps the size of the display.
+    #[test]
+    fn eyezoom_in_a_window_of_normal_size_steps_by_one_zoomed_pixel() {
+        use crate::model::actions::endereye::tall_step_degrees;
+        use crate::preferences::AngleAdjustmentType;
+        for auto_detect_game_view in [true, false] {
+            let mut model = ModelState::new(Preferences {
+                angle_adjustment_type: AngleAdjustmentType::Tall,
+                auto_detect_game_view,
+                ..Preferences::default()
+            });
+            model.set_display_height(Some(1440.0));
+            model.set_detected_game_view(DetectedGameView { height: Some(1440.0), fov: Some(30.0) });
+            PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(300.0, 200.0, 0.0));
+            assert!(model.throws()[0].zoomed);
+            for _ in 0..3 {
+                HotkeyInputHandler::on_hotkey(&mut model, Hotkey::Increment);
+            }
+            let throw = &model.throws()[0];
+            let pixels = 3.0 * tall_step_degrees(30.0, 16384.0, throw.vertical_angle);
+            assert!((throw.correction - pixels).abs() < 1e-12, "{} instead of {pixels}", throw.correction);
+            assert!(pixels < 0.01);
+        }
+    }
+
     #[test]
     fn the_configured_tall_height_counts_as_zoomed_and_boat_throws_never_do() {
         let mut model = zoomed_model();

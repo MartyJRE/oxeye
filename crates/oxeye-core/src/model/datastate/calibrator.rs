@@ -285,10 +285,11 @@ impl Calibrator {
         if !self.is_manual_calibrator && t.vertical_angle >= 0.0 {
             return Some(ThrowRejection::BelowHorizon { pitch: t.vertical_angle });
         }
-        if let Some(expected) = validation.expected_view {
+        // The other way round proves nothing: EyeZoom keeps the window's size.
+        if let Some(expected @ ViewClass::Normal) = validation.expected_view {
             let class =
                 classify_game_height(t.detected_height, validation.display_height, validation.configured_tall_height);
-            if class != ViewClass::Unknown && class != expected {
+            if class == ViewClass::Tall {
                 return Some(ThrowRejection::WrongView { height: t.detected_height.unwrap_or(0.0), expected });
             }
         }
