@@ -104,7 +104,22 @@ impl SavesReader {
         events
     }
 
+    /// A fresh instance has no saves folder until the game creates it, which is after its window got focus.
+    fn watch_once_the_saves_folder_exists(&mut self) {
+        let Some(instance) = self.active_world.as_ref().map(|world| &world.instance) else { return };
+        if !instance.saves_dir.is_dir() {
+            return;
+        }
+        let (instance_dir, saves_dir) = (instance.minecraft_dir.clone(), instance.saves_dir.clone());
+        if let Ok(watcher) = (self.factory)(&saves_dir) {
+            self.watched = Some(Watched { instance_dir, watcher });
+        }
+    }
+
     pub fn poll(&mut self) -> Vec<InstanceEvent> {
+        if self.watched.is_none() {
+            self.watch_once_the_saves_folder_exists();
+        }
         let Some(watched) = &mut self.watched else { return Vec::new() };
         // Like the Java code, at most one modification is handled per poll.
         match watched.watcher.drain().into_iter().next() {
@@ -231,6 +246,28 @@ mod tests {
         let mut reader = SavesReader::new(Box::new(|_| Err(io::Error::other("no"))));
         assert_eq!(kinds(&reader.on_active_instance_changed(&instance)), ["world", "modified"]);
         assert!(reader.poll().is_empty());
+    }
+
+    #[test]
+    fn a_saves_folder_created_after_the_instance_was_found_is_still_watched() {
+        let dir = tempfile::tempdir().unwrap();
+        let instance = MinecraftInstance::new(dir.path().to_owned());
+        let queue = Arc::new(Mutex::new(Vec::new()));
+        let q = queue.clone();
+        let mut reader = SavesReader::new(Box::new(move |saves: &Path| {
+            if saves.is_dir() {
+                Ok(Box::new(Scripted(q.clone())) as Box<dyn SavesWatcher>)
+            } else {
+                Err(io::Error::other("no saves folder"))
+            }
+        }));
+        reader.on_active_instance_changed(&instance);
+        assert!(reader.poll().is_empty());
+
+        fs::create_dir(dir.path().join("saves")).unwrap();
+        queue.lock().unwrap().push("New World".into());
+        assert_eq!(kinds(&reader.poll()), ["modified"]);
+        assert_eq!(reader.active_world().unwrap().name.as_deref(), Some("New World"));
     }
 
     #[test]
