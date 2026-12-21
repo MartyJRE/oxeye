@@ -6,36 +6,9 @@
 
 oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain1. The calculator's design, the Bayesian stronghold model ([Predicting stronghold locations with Bayesian statistics](triangulation.pdf)) and the features all come from the original project and its contributors. Please send support questions about Ninjabrain Bot itself upstream.
 
-## Status
-
-**Work in progress, no release yet.** The Rust code was verified against thousands of scenarios recorded from the original Java implementation (kept on the [`java-reference`](https://github.com/MartyJRE/oxeye/tree/java-reference) branch), and matches them to within 1e-9.
-
-| Part | State |
-|---|---|
-| Stronghold math (priors, posterior, divine, blind) | Done, matches Java on every recorded scenario |
-| Throws, undo/redo, hotkeys, boat, all advancements, calibrator | Done, matches recorded Java sessions |
-| Clipboard input, passive global hotkeys, Minecraft instance detection | Done |
-| HTTP API v1 | Done, byte-compatible with Java, so tools that read it keep working |
-| Translations, themes, OBS overlay, update checker | Done |
-| Main window | Done |
-| Settings, guided calibration, theme editor | Done |
-| Installers for Windows, macOS and Linux | Set up, first release pending |
-
-## Building from source
-
-oxeye needs a current stable Rust (1.95 or newer).
-
-```sh
-cargo run -p oxeye-app
-```
-
-- **macOS:** global hotkeys need the Input Monitoring permission. When you start oxeye from a terminal, macOS uses the terminal's permission.
-- **Linux:** X11 only for now. Global hotkeys and window detection aren't available under Wayland, but the clipboard works there with `wl-clipboard` installed and the API actions can stand in for hotkeys (see below).
-- **First start:** oxeye imports your existing Ninjabrain Bot settings once. It only reads them and never changes the Java app's settings.
-
 ## Installing
 
-Once a release is out, download the file for your system from the [releases page](https://github.com/MartyJRE/oxeye/releases):
+Download the file for your system from the [releases page](https://github.com/MartyJRE/oxeye/releases):
 
 | System | File |
 |---|---|
@@ -47,11 +20,48 @@ The builds are not code signed yet, so your OS warns you once on first start:
 
 - **macOS:** open oxeye, then allow it under System Settings > Privacy & Security > **Open Anyway**. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/oxeye.app`. For global hotkeys, grant Input Monitoring in the same place; you may need to grant it again after an update.
 - **Windows:** when SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
-- **Linux:** install the `.deb` with `sudo apt install ./oxeye-*.deb`, or make the AppImage executable (`chmod +x`) and run it.
+- **Linux:** install the `.deb` with `sudo apt install ./oxeye-*.deb`, or make the AppImage executable (`chmod +x`) and run it. X11 only for now: global hotkeys and window detection aren't available under Wayland, but the clipboard works there with `wl-clipboard` installed and the API actions can stand in for hotkeys (see below).
 
-## Fixes made during the port
+On first start, oxeye imports your existing Ninjabrain Bot settings once. It only reads them and never changes the original app's settings.
 
-Porting meant checking every calculation against the original, which turned up a few bugs. They're fixed in the Rust port (and in the Java code on the `java-reference` branch):
+## Status
+
+**Alpha.** The first release is [v0.1.0-alpha.1](https://github.com/MartyJRE/oxeye/releases); expect rough edges. The Rust code was checked against thousands of scenarios recorded from the original Java implementation (kept on the [`java-reference`](https://github.com/MartyJRE/oxeye/tree/java-reference) branch) and matches them to within 1e-9.
+
+| Part | State |
+|---|---|
+| Stronghold math and models (classic and robust, robust is the default) | Done |
+| Throws, undo/redo, hotkeys, boat, all advancements, calibrator | Done |
+| Clipboard input, global hotkeys, Minecraft instance detection | Done |
+| HTTP API v1 (byte-compatible with upstream) and the local-only action API | Done |
+| Translations, themes, OBS overlay, update checker | Done |
+| Main window, settings, guided calibration, theme editor | Done |
+| Installers for Windows, macOS and Linux | Done |
+| In-game overlay | Planned |
+| Smaller build | Planned |
+
+## What's different from Ninjabrain Bot
+
+- **Robust model (default):** the classic model, which matches Ninjabrain Bot, is still available in the settings. The robust model also allows for a mismeasured eye, so one bad throw doesn't sink the result. In simulations with one bad eye at a standard deviation of 0.005, the right stronghold was hit 97% of the time instead of 13%; with an eye thrown at a different stronghold, 99% instead of 3%.
+- **Guided calibration:** the standard deviation calibration checks your settings against the game, rejects bad throws with the reason, flags outliers, offers to fix a crosshair offset and shows how the certainty changes before saving (see the FAQ).
+- **Game height and FOV detection:** the window height (Windows, macOS, X11) and the FOV from `options.txt` are read when F3+C comes in and used for the tall-resolution pixel steps, so they no longer need to be typed in. The manual values remain as an override.
+- **More hotkeys:** keep only the most recent throw, ignore the last throw, `+N` and `-N` steps to the last angle (N is configurable) and half steps. The auto reset time is configurable too.
+- **Configurable API port:** the HTTP API listens on 52533 by default. If that port is taken, or reserved by Windows (Hyper-V can reserve it), the advanced settings show an error and you can pick another (1024 to 65535). Changing it restarts the server.
+- **Action API:** with "Allow control through the API" switched on (off by default), these endpoints run the same actions as the hotkeys, with `GET` or `POST`:
+
+  ```
+  /api/v1/action/reset | undo | redo | increment | decrement | toggle-alt-std
+                       | toggle-boat | toggle-mod360 | toggle-lock | ignore-last | keep-last
+  ```
+
+  They answer `success`. Upstream's Input API draft (PR #179) is supported as well: `POST /api/v1/input-keys` with a JSON list such as `[["hotkey_increment", 3], "hotkey_reset"]` (at most 50 repeats each, the names are the hotkey preference names), and `POST /api/v1/input-clipboard` with the text of an F3+C as the body, which is useful on Wayland or for tools that type it. Control requests are only served to programs on the same computer, never to the network, and they are refused when they carry an `Origin` or cross-site `Sec-Fetch-Site` header or a `Host` that is not `localhost`, so a web page can't press your hotkeys. Reading the state works as before and doesn't need the setting.
+- **Wayland clipboard:** on a Wayland session with `wl-paste` installed (package `wl-clipboard`), oxeye follows the clipboard through `wl-paste --watch`, so F3+C is picked up without oxeye being focused. Without it, oxeye polls the clipboard.
+- **Smaller extras:** custom world names in F3+C (`<name>_nether`, `<name>_the_end`, and any `minecraft:` world as the Overworld), a clearer message when the first eye was thrown too far from any stronghold, a calibration history with a Restore button, per-tab and full settings resets (the full reset keeps hotkeys, language, themes and window position unless you tick the box), and an option to draw the overlay while idle.
+- **Native size:** currently a 21.7 MB binary using about 105 MB of memory (peak RSS, measured on macOS), against 273 MB for the Java version. A slimming pass is in progress.
+
+### Fixes
+
+Porting meant checking every calculation against the original, which turned up a few bugs. They're fixed in oxeye:
 
 - **Blind mode:** the biome-snapping step read its probability grid mirrored across the diagonal, so blind highroll probabilities came from the wrong chunks. The fixed values match a 20-million-world simulation of Minecraft's stronghold generation.
 - **Blind highroll distance:** the chance of a stronghold within 400 blocks was measured from a point 16 blocks off per axis (8 from 1.19), and ignored the game version. It was off by up to 40%, and the corrected values match a 50-million-world simulation.
@@ -61,31 +71,24 @@ Porting meant checking every calculation against the original, which turned up a
 
 The certainty the calculator shows was also checked against a simulation of Minecraft's real stronghold generation, and it is **calibrated**: a 70% prediction is right about 70% of the time, as long as your standard deviation setting matches how precisely you actually measure. If your certainty seems low, run the standard deviation calibration (see the FAQ below).
 
-## Additions in oxeye
+A full audit report will be published in `docs/audit-2026-12.md`.
 
-- **API port:** the HTTP API listens on port 52533 by default. If that port is taken, or reserved by Windows (Hyper-V can reserve it), the advanced settings show an error and you can pick another port (1024 to 65535). Changing it restarts the server.
-- **Controlling oxeye through the API:** with "Allow control through the API" switched on (off by default), these endpoints run the same actions as the hotkeys, with `GET` or `POST`:
+## Building from source
 
-  ```
-  /api/v1/action/reset | undo | redo | increment | decrement | toggle-alt-std
-                       | toggle-boat | toggle-mod360 | toggle-lock | ignore-last | keep-last
-  ```
+oxeye needs a current stable Rust (1.95 or newer). From the repository root:
 
-  They answer `success`. Upstream's Input API draft (PR #179) is supported as well: `POST /api/v1/input-keys` with a JSON list such as `[["hotkey_increment", 3], "hotkey_reset"]` (at most 50 repeats each, the names are the hotkey preference names), and `POST /api/v1/input-clipboard` with the text of an F3+C as the body, which is useful on Wayland or for tools that type it. Control requests are only served to programs on the same computer, never to the network, and they are refused when they carry an `Origin` or cross-site `Sec-Fetch-Site` header or a `Host` that is not `localhost`, so a web page can't press your hotkeys. Reading the state works as before and doesn't need the setting.
-- **More adjustment hotkeys:** `Keep only the most recent throw`, `+N` and `-N` steps to the last angle (N is set next to them, 4 by default) and, once "Enable half-step hotkeys" is on, `+0.5` and `-0.5`. They use the step of your adjustment type, including the tall resolution step detected from the game window. Half steps show as `+2.5` when the correction is shown in steps.
-- **Auto reset time:** the auto reset after inactivity is configurable (1 to 120 minutes, 15 by default).
-- **Custom world names:** F3+C from a world named `<name>_nether` or `<name>_the_end` is read as the Nether or the End, and a world with any other name in the `minecraft:` namespace as the Overworld. Other namespaces (mod dimensions) are still not treated as the Overworld.
-- **Clearer failures:** when the first eye was thrown too far from any stronghold, the main window says so instead of "You probably misread one of the eyes".
-- **Settings recovery:** each calibration is kept in the calibration history under the advanced settings, with a Restore button that goes back to the standard deviation (and crosshair correction) from before it. Each tab has "Reset this section to defaults", and "Reset all settings" asks first and keeps your hotkeys, language, custom themes and window position unless you tick the box.
-- **Overlay:** "Hide overlay when nothing is being shown" can be switched off to draw the idle window.
-- **Wayland:** on a Wayland session with `wl-paste` installed (package `wl-clipboard`), oxeye follows the clipboard through `wl-paste --watch`, so F3+C is picked up without oxeye being focused. Without it, oxeye polls the clipboard as before.
+```sh
+cargo run -p oxeye-app
+```
+
+On macOS, global hotkeys need the Input Monitoring permission; when you start oxeye from a terminal, macOS uses the terminal's permission.
 
 ## Credits and license
 
 - **Original project:** [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot) by Ninjabrain1 and contributors.
 - **Font:** Open Sans (Apache License 2.0).
 - **License:** oxeye is licensed under the [GNU General Public License v3.0](LICENSE), like the original.
-- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied to the Java code, which is kept on the `java-reference` branch.
+- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied. The original code, with those fixes, is kept on the branch linked under Status.
 
 ---
 
@@ -93,7 +96,9 @@ The certainty the calculator shows was also checked against a simulation of Mine
 
 The rest of this README is adapted from the original Ninjabrain Bot README. Everything in it applies to oxeye too: oxeye has the same features, settings and behaviour.
 
-![Ninjabrain Bot calculating a stronghold from two eye throws](docs/assets/demo.gif)
+![The original Ninjabrain Bot calculating a stronghold from two eye throws](docs/assets/demo.gif)
+
+*The original Ninjabrain Bot window. oxeye's window looks different, but the workflow is the same.*
 
 ## Video guides
 
