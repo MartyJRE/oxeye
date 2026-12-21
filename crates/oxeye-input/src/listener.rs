@@ -276,11 +276,27 @@ impl RdevTranslator {
         } else {
             self.held &= !modifier_bit;
         }
-        let key = generic.or_else(|| Key::from_rdev(rdev_key)).unwrap_or(match rdev_key {
-            rdev::Key::Unknown(code) => Key::Raw(code as i32),
-            _ => Key::Raw(-2),
-        });
+        let key = generic
+            .or_else(|| Key::from_rdev(rdev_key))
+            .unwrap_or_else(|| Key::Raw(untabled_rdev_code(rdev_key, Platform::current())));
         Some(KeyEvent { pressed, key, modifiers: self.held })
+    }
+}
+
+/// The platform's raw code of an `rdev` key the key table has no row for: the virtual-key code on Windows (what
+/// Java stored there) and the X11 keycode on Linux, the same numbers `rdev` reports inside `Key::Unknown`.
+pub fn untabled_rdev_code(key: rdev::Key, platform: Platform) -> i32 {
+    let (windows, x11) = match key {
+        rdev::Key::Unknown(code) => return code as i32,
+        rdev::Key::KpPlus => (107, 86),
+        rdev::Key::KpMultiply => (106, 63),
+        rdev::Key::IntlBackslash => (226, 94),
+        _ => return -2,
+    };
+    if platform == Platform::Windows {
+        windows
+    } else {
+        x11
     }
 }
 
@@ -391,6 +407,27 @@ mod tests {
         let e = t.translate(&rdev::EventType::KeyPress(rdev::Key::Num1)).unwrap();
         assert_eq!((e.key, e.modifiers), (Key::Digit1, mask::SHIFT_R));
         assert!(t.translate(&rdev::EventType::MouseMove { x: 0.0, y: 0.0 }).is_none());
+    }
+
+    #[test]
+    fn keys_without_a_table_row_stay_distinct() {
+        let mut t = RdevTranslator::default();
+        let mut key = |k| t.translate(&rdev::EventType::KeyPress(k)).unwrap().key;
+        let (plus, times, intl) = (key(rdev::Key::KpPlus), key(rdev::Key::KpMultiply), key(rdev::Key::IntlBackslash));
+        assert!(plus != times && plus != intl && times != intl);
+        let (mut l, _) = listener(false);
+        let binding = HotkeyBinding::from_press(KeyPress { key: plus, modifiers: 0 }, Platform::Linux);
+        l.set_passive_hotkeys(vec![(HotkeyAction::Reset, binding)]);
+        assert!(l.on_key_event(press(times, 0)).is_empty());
+        assert_eq!(l.on_key_event(press(plus, 0)), vec![HotkeyAction::Reset]);
+    }
+
+    #[test]
+    fn numpad_plus_and_multiply_keep_the_codes_java_stored_on_windows() {
+        assert_eq!(untabled_rdev_code(rdev::Key::KpPlus, Platform::Windows), 0x6B);
+        assert_eq!(untabled_rdev_code(rdev::Key::KpMultiply, Platform::Windows), 0x6A);
+        assert_eq!(untabled_rdev_code(rdev::Key::IntlBackslash, Platform::Windows), 0xE2);
+        assert_eq!(untabled_rdev_code(rdev::Key::Unknown(124), Platform::Windows), 124);
     }
 
     #[test]
