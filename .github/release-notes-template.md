@@ -24,4 +24,6 @@ SmartScreen shows "Windows protected your PC". Click **More info**, then **Run a
 
 X11 only for now; global hotkeys and window detection don't work under Wayland.
 
+See the [code signing policy and privacy statement](https://github.com/MartyJRE/oxeye#code-signing-policy).
+
 ---

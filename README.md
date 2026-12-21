@@ -77,6 +77,20 @@ The certainty the calculator shows was also checked against a simulation of Mine
 
 The full audit report is in [`docs/audit-2026-12.md`](docs/audit-2026-12.md).
 
+## Code signing policy
+
+Builds are not signed yet. Once oxeye has a stable release, the plan is to apply for free signing of the Windows builds through [SignPath Foundation](https://signpath.org).
+
+- Committer, reviewer and approver: [MartyJRE](https://github.com/MartyJRE)
+- Release files are built from this repository by [GitHub Actions](.github/workflows/release.yml), never on a personal machine.
+
+### Privacy
+
+oxeye has no telemetry, accounts or ads. Your throws, coordinates and settings stay on your computer, apart from these two features:
+
+- **Update check** (on by default): on startup, oxeye asks GitHub's API for the list of releases. GitHub sees your IP address, as with any web request ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). You can turn it off in the settings.
+- **HTTP API** (off by default): when you turn it on, programs that can reach your computer over the network can read the calculator's data. A setting limits it to your own computer.
+
 ## Building from source
 
 oxeye needs a current stable Rust (1.95 or newer). From the repository root:
