@@ -46,13 +46,18 @@ fn home_dir() -> Option<PathBuf> {
     directories::BaseDirs::new().map(|d| d.home_dir().to_path_buf())
 }
 
-/// The macOS store is one plist for all Java apps; each node is a dictionary under the key `/<node>/`.
+/// The macOS store is one plist for all Java apps: the root node is the dictionary under `/`, and each child node
+/// is a dictionary under `<name>/` inside its parent.
 pub fn parse_macos_plist(bytes: &[u8]) -> Option<BTreeMap<String, String>> {
     let root = plist::Value::from_reader(std::io::Cursor::new(bytes)).ok()?;
     let root = root.as_dictionary()?;
-    let node = [format!("/{JAVA_NODE}/"), format!("/{JAVA_NODE}"), JAVA_NODE.to_owned()]
-        .iter()
-        .find_map(|key| root.get(key))?
+    let nested = root.get("/").and_then(|v| v.as_dictionary()).and_then(|d| d.get(&format!("{JAVA_NODE}/")));
+    let node = nested
+        .or_else(|| {
+            [format!("/{JAVA_NODE}/"), format!("/{JAVA_NODE}"), JAVA_NODE.to_owned()]
+                .iter()
+                .find_map(|key| root.get(key))
+        })?
         .as_dictionary()?;
     Some(
         node.iter()
@@ -198,6 +203,24 @@ mod tests {
         assert_eq!(map.len(), 3);
         assert_eq!(map["autoReset"], "true");
         assert_eq!(map["hotkey"], "29,56");
+    }
+
+    #[test]
+    fn plist_as_java_writes_it_nests_nodes_under_the_root_node() {
+        let plist = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>/</key><dict>
+<key>com/</key><dict><key>apple/</key><dict><key>autoReset</key><string>no</string></dict></dict>
+<key>ninjabrainbot/</key><dict>
+<key>settings_version</key><string>3</string>
+<key>window_x</key><string>100</string>
+<key>child/</key><dict><key>window_x</key><string>7</string></dict>
+</dict>
+</dict></dict></plist>"#;
+        let map = parse_macos_plist(plist.as_bytes()).unwrap();
+        assert_eq!(map.len(), 2);
+        assert_eq!(map["settings_version"], "3");
+        assert_eq!(map["window_x"], "100");
     }
 
     #[test]
