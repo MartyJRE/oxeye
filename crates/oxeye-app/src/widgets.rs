@@ -3,7 +3,8 @@
 
 use eframe::egui::{self, Align, Align2, Id, Key, Label, Layout, RichText, TextEdit, Ui};
 
-/// Min, max and the way a number is shown. The arrow keys step by `step`, which Java's spinner sets to the minimum.
+/// Min, max and the way a number is shown. The arrow keys step by `step`: the minimum like Java's spinner, or the
+/// last shown digit when the minimum is not a usable step.
 #[derive(Debug, Clone, Copy)]
 pub struct NumberSpec {
     pub min: f64,
@@ -15,7 +16,13 @@ pub struct NumberSpec {
 
 impl NumberSpec {
     pub fn new(min: f64, max: f64, decimals: usize) -> Self {
-        Self { min, max, decimals, step: min, width: 80.0 }
+        let step = if min > 0.0 { min } else { 10f64.powi(-(decimals as i32)) };
+        Self { min, max, decimals, step, width: 80.0 }
+    }
+
+    /// A whole number, stepped by one.
+    pub fn whole(min: i32, max: i32) -> Self {
+        Self { step: 1.0, ..Self::new(f64::from(min), f64::from(max), 0) }
     }
 
     pub fn wide(mut self) -> Self {
@@ -133,7 +140,7 @@ pub fn double_row(ui: &mut Ui, text: &str, value: &mut f64, spec: NumberSpec, en
 /// A whole-number preference between `min` and `max`.
 pub fn int_row(ui: &mut Ui, text: &str, value: &mut i32, min: i32, max: i32, enabled: bool) -> bool {
     let id = ui.make_persistent_id(text);
-    let spec = NumberSpec::new(f64::from(min), f64::from(max), 0);
+    let spec = NumberSpec::whole(min, max);
     let mut changed = false;
     labeled(ui, text, enabled, spec.width + 12.0, |ui, label| {
         let mut wide = f64::from(*value);
@@ -206,6 +213,15 @@ mod tests {
         assert_eq!(format_number(0.012727597, 10), "0.012727597");
         assert_eq!(format_number(-0.00001, 4), "0");
         assert_eq!(format_number(30.0, 4), "30");
+    }
+
+    #[test]
+    fn the_arrow_keys_step_by_a_positive_amount() {
+        assert_eq!(NumberSpec::whole(1024, 65535).step, 1.0);
+        assert_eq!(NumberSpec::whole(2, 100).step, 1.0);
+        assert_eq!(NumberSpec::new(0.001, 1.0, 4).step, 0.001);
+        assert_eq!(NumberSpec::new(-1.0, 1.0, 4).step, 0.0001);
+        assert_eq!(NumberSpec::new(0.0, 0.7, 2).step, 0.01);
     }
 
     #[test]
