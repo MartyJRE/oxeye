@@ -1,0 +1,17 @@
+[package]
+name = "oxeye-seedtest"
+description = "A/B harness: oxeye and Ninjabrain Bot on real Minecraft seeds, with cubiomes as ground truth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+oxeye-core.workspace = true
+oxeye-input = { path = "../oxeye-input" }
+serde.workspace = true
+serde_json.workspace = true
+
+[build-dependencies]
+cc = "1"

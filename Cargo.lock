@@ -2814,6 +2814,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxeye-seedtest"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "cc",
+ "oxeye-core",
+ "oxeye-input",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "oxeye-services"
 version = "0.1.0-alpha.1"
 dependencies = [
