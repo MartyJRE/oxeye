@@ -334,11 +334,13 @@ fn show_window(
     }
     let mut closed = false;
     ctx.show_viewport_immediate(viewport_id(id), builder, |ui, class| {
-        if class == ViewportClass::EmbeddedWindow {
-            return;
-        }
         apply_theme(ui.style_mut(), style.theme);
-        egui::Frame::central_panel(ui.style()).show(ui, |ui| content(ui));
+        // Without multi-viewport support egui embeds the window and has already wrapped us in an egui::Window.
+        if class == ViewportClass::EmbeddedWindow {
+            content(ui);
+        } else {
+            egui::Frame::central_panel(ui.style()).show(ui, |ui| content(ui));
+        }
         closed = ui.ctx().input(|i| i.viewport().close_requested());
     });
     closed
