@@ -12,6 +12,7 @@ pub mod mac_hook;
 pub mod model_glue;
 pub mod presser;
 pub mod watcher;
+pub mod wayland;
 
 pub use clipboard::{
     parse_clipboard, parse_f3c, parse_f3i, parse_input_1_12, ClipboardInput, F3CData, F3IData, InputData1_12,
