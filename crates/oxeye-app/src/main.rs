@@ -14,16 +14,11 @@ use oxeye_platform::prefs::PrefsStore;
 use oxeye_platform::savestate::SaveStateFile;
 use oxeye_services::overlay::Renderer;
 
-fn window_icon() -> Option<egui::IconData> {
-    let image = image::load_from_memory(assets::APP_ICON).ok()?.to_rgba8();
-    Some(egui::IconData { width: image.width(), height: image.height(), rgba: image.into_raw() })
-}
-
 fn main() -> eframe::Result {
     oxeye_platform::logfile::init(oxeye_app::view::VERSION);
     let store = PrefsStore::in_config_dir();
     let preferences = prefs_load::load_preferences(store.as_ref());
-    let ctx = egui::Context::default();
+    let ctx = oxeye_app::windows::egui_context();
     let wake = {
         let ctx = ctx.clone();
         move || ctx.request_repaint()
@@ -48,7 +43,7 @@ fn main() -> eframe::Result {
     if preferences.always_on_top {
         viewport = viewport.with_always_on_top();
     }
-    if let Some(icon) = window_icon() {
+    if let Some(icon) = assets::window_icon() {
         viewport = viewport.with_icon(icon);
     }
     let options = eframe::NativeOptions {

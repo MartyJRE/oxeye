@@ -103,22 +103,31 @@ pub fn number_field_f32(ui: &mut Ui, id: Id, label: Id, value: &mut f32, spec: N
     false
 }
 
+const ROW_HEIGHT: f32 = 26.0;
+/// Rows stop growing here, so a control stays near its description in a wide window.
+const MAX_ROW_WIDTH: f32 = 470.0;
+
 /// A wrapping description on the left and a control of known width on the right.
 pub fn labeled(ui: &mut Ui, text: &str, enabled: bool, control_width: f32, control: impl FnOnce(&mut Ui, Id)) {
     ui.add_enabled_ui(enabled, |ui| {
         ui.horizontal(|ui| {
-            let label_width = (ui.available_width() - control_width - ui.spacing().item_spacing.x).max(60.0);
+            let row_width = ui.available_width().min(MAX_ROW_WIDTH);
+            let label_width = (row_width - control_width - ui.spacing().item_spacing.x).max(60.0);
             let label = ui
                 .allocate_ui_with_layout(
-                    egui::vec2(label_width, 0.0),
+                    egui::vec2(label_width, ROW_HEIGHT),
                     Layout::left_to_right(Align::Center).with_main_wrap(true),
                     |ui| {
                         ui.set_width(label_width);
-                        ui.add(Label::new(RichText::new(text).size(12.5)).wrap()).id
+                        ui.add(Label::new(text).wrap()).id
                     },
                 )
                 .inner;
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| control(ui, label));
+            ui.allocate_ui_with_layout(
+                egui::vec2(control_width, ROW_HEIGHT),
+                Layout::right_to_left(Align::Center),
+                |ui| control(ui, label),
+            );
         });
     });
 }
@@ -163,6 +172,24 @@ pub fn checkbox_row(ui: &mut Ui, text: &str, value: &mut bool, enabled: bool, wi
     });
 }
 
+/// A "?" that explains the control before it while the mouse is over it.
+pub fn hint(ui: &mut Ui, text: &str) {
+    let mark = RichText::new("?").color(ui.visuals().hyperlink_color).strong();
+    ui.add(Label::new(mark).selectable(false).sense(egui::Sense::hover()))
+        .on_hover_ui(|ui| {
+            ui.set_max_width(360.0);
+            ui.label(text);
+        })
+        .on_hover_cursor(egui::CursorIcon::Help);
+}
+
+pub fn checkbox_with_hint(ui: &mut Ui, text: &str, value: &mut bool, enabled: bool, explanation: &str) {
+    ui.horizontal_wrapped(|ui| {
+        ui.add_enabled_ui(enabled, |ui| ui.checkbox(value, text));
+        hint(ui, explanation);
+    });
+}
+
 /// `RadioButtonPanel`: a description over a group of choices, side by side unless `vertical`.
 pub fn radio_row<T: PartialEq + Copy>(
     ui: &mut Ui,
@@ -174,7 +201,7 @@ pub fn radio_row<T: PartialEq + Copy>(
 ) {
     ui.add_enabled_ui(enabled, |ui| {
         ui.vertical(|ui| {
-            ui.add(Label::new(RichText::new(title).size(12.5)).wrap());
+            ui.add(Label::new(title).wrap());
             let mut show = |ui: &mut Ui| {
                 for (choice, label) in choices {
                     ui.radio_value(value, *choice, label);
@@ -189,17 +216,19 @@ pub fn radio_row<T: PartialEq + Copy>(
     });
 }
 
-/// `TitledDivider`.
+/// A heading with a line running to the right edge, over a group of settings.
 pub fn titled_divider(ui: &mut Ui, title: &str) {
+    ui.add_space(8.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(title).strong());
-        ui.separator();
+        ui.label(RichText::new(title).strong().size(14.0));
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+        ui.painter().hline(rect.x_range(), rect.center().y, ui.visuals().widgets.noninteractive.bg_stroke);
     });
 }
 
 /// An explanation in the small text of the Swing panels.
 pub fn explanation(ui: &mut Ui, text: &str) -> egui::Response {
-    ui.add(Label::new(RichText::new(text).size(11.5)).wrap())
+    ui.add(Label::new(RichText::new(text).size(12.0).weak()).wrap())
 }
 
 #[cfg(test)]

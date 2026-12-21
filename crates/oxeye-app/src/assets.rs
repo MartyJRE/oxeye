@@ -13,6 +13,11 @@ macro_rules! icon {
 use oxeye_services::assets::{EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, OPEN_SANS, SETTINGS_ICON, WARNING_ICON};
 pub const APP_ICON: &[u8] = include_bytes!("../assets/icon/png/oxeye-256.png");
 
+pub fn window_icon() -> Option<egui::IconData> {
+    let image = image::load_from_memory(APP_ICON).ok()?.to_rgba8();
+    Some(egui::IconData { width: image.width(), height: image.height(), rgba: image.into_raw() })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Icon {
     Exit,

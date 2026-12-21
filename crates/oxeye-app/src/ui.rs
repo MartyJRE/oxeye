@@ -406,13 +406,16 @@ fn paint_title_bar(c: &mut Canvas, layout: &Layout, origin: Pos2, params: &Frame
         x -= tbh;
     }
     if view.boat.visible {
-        let icon = match view.boat.state {
-            BoatState::Error => Icon::BoatRed,
-            BoatState::Measuring => Icon::BoatBlue,
-            BoatState::Valid => Icon::BoatGreen,
-            BoatState::None => Icon::BoatGray,
+        let (icon, meaning) = match view.boat.state {
+            BoatState::Error => (Icon::BoatRed, "boat.error"),
+            BoatState::Measuring => (Icon::BoatBlue, "boat.measuring"),
+            BoatState::Valid => (Icon::BoatGreen, "boat.valid"),
+            BoatState::None => (Icon::BoatGray, "boat.none"),
         };
-        c.icon(icon, None, rect(origin.x + x, origin.y, tbh, tbh));
+        let area = rect(origin.x + x, origin.y, tbh, tbh);
+        c.icon(icon, None, area);
+        let id = c.ui.id().with("boat-state");
+        c.ui.interact(area, id, egui::Sense::hover()).on_hover_text(c.t(meaning, &[]));
         x -= tbh;
     }
     if view.boat.mod360_visible {

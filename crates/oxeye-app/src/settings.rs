@@ -5,7 +5,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use eframe::egui::{self, Color32, ScrollArea, Sense, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, Layout, ScrollArea, Sense, Stroke, Ui};
 use oxeye_core::calibration::{CalibrationMethod, SigmaTarget};
 use oxeye_core::preferences::{
     AllAdvancementsToggleType, AngleAdjustmentDisplayType, AngleAdjustmentType, DefaultBoatType, MainViewType,
@@ -23,14 +23,15 @@ use crate::input::GameViewReading;
 use crate::input::{hotkey_binding, hotkey_fields};
 use crate::ui::color;
 use crate::widgets::{
-    checkbox_row, double_row, explanation, float_row, format_number, int_row, labeled, radio_row, titled_divider,
-    NumberSpec,
+    checkbox_row, checkbox_with_hint, double_row, explanation, float_row, format_number, hint, int_row, labeled,
+    radio_row, titled_divider, NumberSpec,
 };
 
 const WIKI: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot/wiki";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
+    Setup,
     Basic,
     Advanced,
     Theme,
@@ -61,6 +62,7 @@ pub enum SettingsEvent {
     /// Go back to the values from before the calibration at this index of the history.
     RestoreCalibration(usize),
     OpenLogFolder,
+    Close,
 }
 
 /// A reset waiting for the user's confirmation.
@@ -141,6 +143,9 @@ impl SettingsEnv<'_> {
     }
 }
 
+const SIDEBAR_WIDTH: f32 = 150.0;
+const FOOTER_HEIGHT: f32 = 44.0;
+
 pub struct SettingsWindow {
     pub tab: Tab,
     pub optional_tab: OptionalTab,
@@ -183,36 +188,88 @@ impl SettingsWindow {
 
     pub fn show(&mut self, ui: &mut Ui, env: &SettingsEnv, prefs: &mut Preferences) -> Vec<SettingsEvent> {
         self.poll_capture(ui, prefs);
-        ui.horizontal_wrapped(|ui| {
-            let tabs = [
-                (Tab::Basic, "settings.basic"),
-                (Tab::Advanced, "settings.advanced"),
-                (Tab::Theme, "settings.theme"),
-                (Tab::Hotkeys, "settings.keyboard_shortcuts"),
-                (Tab::Overlay, "settings.overlay"),
-                (Tab::Language, "settings.language"),
-                (Tab::Optional, "settings.optional_features"),
-            ];
-            for (tab, key) in tabs {
-                ui.selectable_value(&mut self.tab, tab, env.t(key));
-            }
+        let body = ui.available_size() - egui::vec2(0.0, FOOTER_HEIGHT);
+        ui.allocate_ui_with_layout(body, Layout::left_to_right(Align::Min), |ui| {
+            ui.set_height(body.y);
+            ui.allocate_ui_with_layout(
+                egui::vec2(SIDEBAR_WIDTH, body.y),
+                Layout::top_down_justified(Align::Min),
+                |ui| {
+                    self.sidebar(ui, env);
+                },
+            );
+            ui.separator();
+            // One scroll position per page.
+            let page = ("settings-page", self.tab as u8, self.optional_tab as u8);
+            ui.vertical(|ui| {
+                ScrollArea::vertical().id_salt(page).auto_shrink([false, false]).show(ui, |ui| {
+                    match self.tab {
+                        Tab::Setup => self.setup(ui, env),
+                        Tab::Basic => self.basic(ui, env, prefs),
+                        Tab::Advanced => self.advanced(ui, env, prefs),
+                        Tab::Theme => self.theme(ui, env, prefs),
+                        Tab::Hotkeys => self.hotkeys(ui, env, prefs),
+                        Tab::Overlay => self.overlay(ui, env, prefs),
+                        Tab::Language => self.language(ui, env),
+                        Tab::Optional => self.optional(ui, env, prefs),
+                    }
+                    ui.add_space(8.0);
+                });
+            });
         });
         ui.separator();
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            match self.tab {
-                Tab::Basic => self.basic(ui, env, prefs),
-                Tab::Advanced => self.advanced(ui, env, prefs),
-                Tab::Theme => self.theme(ui, env, prefs),
-                Tab::Hotkeys => self.hotkeys(ui, env, prefs),
-                Tab::Overlay => self.overlay(ui, env, prefs),
-                Tab::Language => self.language(ui, env),
-                Tab::Optional => self.optional(ui, env, prefs),
-            }
-            self.reset_buttons(ui, env);
-        });
+        self.footer(ui, env);
         self.delete_confirmation(ui, env);
         self.reset_confirmation(ui, env, prefs);
         std::mem::take(&mut self.events)
+    }
+
+    fn sidebar(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        let general = OptionalTab::General;
+        let pages = [
+            (Tab::Setup, general, "settings.setup"),
+            (Tab::Basic, general, "settings.basic"),
+            (Tab::Advanced, general, "settings.advanced"),
+            (Tab::Hotkeys, general, "settings.keyboard_shortcuts"),
+            (Tab::Optional, OptionalTab::General, "settings.information_page"),
+            (Tab::Optional, OptionalTab::AngleAdjustment, "settings.angle_adjustment"),
+            (Tab::Optional, OptionalTab::Boat, "settings.boat_eye"),
+            (Tab::Optional, OptionalTab::AllAdvancements, "settings.all_advancements"),
+            (Tab::Overlay, general, "settings.overlay"),
+            (Tab::Theme, general, "settings.theme"),
+            (Tab::Language, general, "settings.language"),
+        ];
+        for (tab, optional_tab, key) in pages {
+            let open = self.tab == tab && (tab != Tab::Optional || self.optional_tab == optional_tab);
+            let button = egui::Button::selectable(open, env.t(key)).min_size(egui::vec2(0.0, 28.0)).wrap();
+            if ui.add(button).clicked() {
+                self.tab = tab;
+                self.optional_tab = optional_tab;
+            }
+        }
+    }
+
+    fn footer(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        ui.horizontal(|ui| {
+            if let Some(section) = self.section() {
+                if ui.button(env.t("settings.reset_section")).clicked() {
+                    self.pending_reset = Some(PendingReset::Section(section));
+                }
+            }
+            if ui.button(env.t("settings.reset_all")).clicked() {
+                self.pending_reset = Some(PendingReset::All { include_hotkeys: false });
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui.button(env.t("settings.close")).clicked() {
+                    self.events.push(SettingsEvent::Close);
+                }
+            });
+        });
+    }
+
+    /// Whether a dialog or key capture is open, which Escape belongs to before it closes the window.
+    pub fn uses_escape(&self) -> bool {
+        self.capture.is_some() || self.pending_delete.is_some() || self.pending_reset.is_some()
     }
 
     fn poll_capture(&mut self, ui: &Ui, prefs: &mut Preferences) {
@@ -266,193 +323,225 @@ impl SettingsWindow {
         env.keyboard.is_some()
     }
 
+    // ---- setup ----
+
+    /// What a new user needs in order: does F3+C arrive, how to measure, and the calibration.
+    fn setup(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        titled_divider(ui, &env.t("settings.setup.step_input"));
+        ui.label(env.t("settings.setup.input"));
+        self.input_status(ui, env);
+
+        titled_divider(ui, &env.t("settings.setup.step_adjustment"));
+        ui.label(env.t("settings.setup.adjustment"));
+        if ui.button(env.t("settings.setup.open_angle_adjustment")).clicked() {
+            (self.tab, self.optional_tab) = (Tab::Optional, OptionalTab::AngleAdjustment);
+        }
+
+        titled_divider(ui, &env.t("settings.setup.step_calibration"));
+        ui.label(env.t("settings.setup.calibration"));
+        for target in [SigmaTarget::Sigma, SigmaTarget::SigmaZoomed, SigmaTarget::SigmaBoat, SigmaTarget::SigmaManual] {
+            env.show_last_calibration(ui, target);
+        }
+        self.calibrate_buttons(ui, env);
+    }
+
+    fn calibrate_buttons(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        ui.horizontal_wrapped(|ui| {
+            for (key, manual) in [
+                ("settings.calibrate_standard_deviation", false),
+                ("settings.calibrate_standard_deviation_manual", true),
+            ] {
+                if ui.button(env.t(key)).clicked() {
+                    self.events.push(SettingsEvent::Calibrate { manual });
+                }
+            }
+        });
+    }
+
     // ---- basic ----
 
     fn basic(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
-        verified_run_mode_row(ui, env, p);
-        ui.separator();
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
-            checkbox_row(ui, &env.t("settings.show_nether_coordinates"), &mut p.show_nether_coords, true, None);
-            checkbox_row(ui, &env.t("settings.auto_reset"), &mut p.auto_reset, true, None);
-            let auto_reset = p.auto_reset;
-            int_row(ui, &env.t("settings.auto_reset_minutes"), &mut p.auto_reset_minutes, 1, 120, auto_reset);
-            if env.supports_world_reading {
-                checkbox_row(
-                    ui,
-                    &env.t("settings.auto_reset_when_world_is_reset"),
-                    &mut p.auto_reset_when_changing_instance,
-                    true,
-                    None,
-                );
-            }
-            checkbox_row(ui, &env.t("settings.always_on_top"), &mut p.always_on_top, true, None);
-            checkbox_row(ui, &env.t("settings.translucent_window"), &mut p.translucent, true, None);
+        titled_divider(ui, &env.t("settings.group.display"));
+        radio_row(
+            ui,
+            &env.t("settings.view_type"),
+            &mut p.view,
+            &[(MainViewType::Basic, env.t("basic")), (MainViewType::Detailed, env.t("detailed"))],
+            false,
+            true,
+        );
+        radio_row(
+            ui,
+            &env.t("settings.display_stronghold_location_using"),
+            &mut p.stronghold_display_type,
+            &[
+                (StrongholdDisplayType::FourFour, "(4, 4)".to_owned()),
+                (StrongholdDisplayType::EightEight, "(8, 8)".to_owned()),
+                (StrongholdDisplayType::Chunk, env.t("chunk")),
+            ],
+            false,
+            true,
+        );
+        checkbox_row(ui, &env.t("settings.show_nether_coordinates"), &mut p.show_nether_coords, true, None);
+
+        titled_divider(ui, &env.t("settings.group.window"));
+        radio_row(
+            ui,
+            &env.t("settings.window_size"),
+            &mut p.size,
+            &[
+                (SizeSetting::Small, env.t("small")),
+                (SizeSetting::Medium, env.t("medium")),
+                (SizeSetting::Large, env.t("large")),
+            ],
+            false,
+            true,
+        );
+        checkbox_row(ui, &env.t("settings.always_on_top"), &mut p.always_on_top, true, None);
+        checkbox_row(ui, &env.t("settings.translucent_window"), &mut p.translucent, true, None);
+        checkbox_row(
+            ui,
+            &env.t("settings.notify_when_a_new_version_is_available"),
+            &mut p.check_for_updates,
+            true,
+            None,
+        );
+
+        titled_divider(ui, &env.t("settings.group.game"));
+        radio_row(
+            ui,
+            &env.t("settings.mc_version"),
+            &mut p.mc_version,
+            &[
+                (McVersion::Pre119, env.t("settings.mc_version.1")),
+                (McVersion::Post119, env.t("settings.mc_version.2")),
+            ],
+            false,
+            true,
+        );
+        checkbox_row(ui, &env.t("settings.auto_reset"), &mut p.auto_reset, true, None);
+        if p.auto_reset {
+            int_row(ui, &env.t("settings.auto_reset_minutes"), &mut p.auto_reset_minutes, 1, 120, true);
+        }
+        if env.supports_world_reading {
             checkbox_row(
                 ui,
-                &env.t("settings.notify_when_a_new_version_is_available"),
-                &mut p.check_for_updates,
+                &env.t("settings.auto_reset_when_world_is_reset"),
+                &mut p.auto_reset_when_changing_instance,
                 true,
                 None,
             );
+        }
 
-            let ui = &mut cols[1];
-            radio_row(
-                ui,
-                &env.t("settings.display_stronghold_location_using"),
-                &mut p.stronghold_display_type,
-                &[
-                    (StrongholdDisplayType::FourFour, "(4, 4)".to_owned()),
-                    (StrongholdDisplayType::EightEight, "(8, 8)".to_owned()),
-                    (StrongholdDisplayType::Chunk, env.t("chunk")),
-                ],
-                false,
-                true,
-            );
-            radio_row(
-                ui,
-                &env.t("settings.view_type"),
-                &mut p.view,
-                &[(MainViewType::Basic, env.t("basic")), (MainViewType::Detailed, env.t("detailed"))],
-                false,
-                true,
-            );
-            radio_row(
-                ui,
-                &env.t("settings.window_size"),
-                &mut p.size,
-                &[
-                    (SizeSetting::Small, env.t("small")),
-                    (SizeSetting::Medium, env.t("medium")),
-                    (SizeSetting::Large, env.t("large")),
-                ],
-                false,
-                true,
-            );
-            radio_row(
-                ui,
-                &env.t("settings.mc_version"),
-                &mut p.mc_version,
-                &[
-                    (McVersion::Pre119, env.t("settings.mc_version.1")),
-                    (McVersion::Post119, env.t("settings.mc_version.2")),
-                ],
-                false,
-                true,
-            );
-        });
+        titled_divider(ui, &env.t("settings.group.runs"));
+        verified_run_mode_row(ui, env, p);
     }
 
     // ---- advanced ----
 
     fn advanced(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
-        let mut calibrate = None;
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
-            float_row(ui, &env.t("settings.standard_deviation"), &mut p.sigma, spec_sigma(), true);
-            env.show_last_calibration(ui, SigmaTarget::Sigma);
-            if ui.button(env.t("settings.calibrate_standard_deviation")).clicked() {
-                calibrate = Some(false);
-            }
-            float_row(ui, &env.t("settings.standard_deviation_manual"), &mut p.sigma_manual, spec_sigma(), true);
-            env.show_last_calibration(ui, SigmaTarget::SigmaManual);
-            if ui.button(env.t("settings.calibrate_standard_deviation_manual")).clicked() {
-                calibrate = Some(true);
-            }
-            checkbox_row(ui, &env.t("settings.enable_standard_deviation_toggle"), &mut p.use_alt_std, true, None);
-            float_row(ui, &env.t("settings.alt_standard_deviation"), &mut p.sigma_alt, spec_sigma(), p.use_alt_std);
-            env.show_last_calibration(ui, SigmaTarget::SigmaAlt);
-            if Self::hotkeys_visible(env) {
-                let enabled = p.use_alt_std;
-                self.hotkey_row(ui, env, &env.t("settings.alt_std_on_last_angle"), HotkeyAction::AltStd, p, enabled);
-            }
-            let models = [
-                (StrongholdModelType::Classic, env.t("settings.stronghold_model.classic")),
-                (StrongholdModelType::Robust, env.t("settings.stronghold_model.robust")),
-            ];
-            let free = !p.verified_run_mode;
-            radio_row(ui, &env.t("settings.stronghold_model"), &mut p.stronghold_model, &models, false, free);
-            explanation(ui, &env.t("settings.stronghold_model_explanation"));
-            forced_note(ui, env, free);
-            checkbox_row(ui, &env.t("settings.sigma_by_view"), &mut p.sigma_by_view, free, None);
-            explanation(ui, &env.t("settings.sigma_by_view_explanation"));
-            forced_note(ui, env, free);
-            let zoomed = free && p.sigma_by_view;
-            float_row(ui, &env.t("settings.standard_deviation_zoomed"), &mut p.sigma_zoomed, spec_sigma(), zoomed);
-            env.show_last_calibration(ui, SigmaTarget::SigmaZoomed);
-
-            let ui = &mut cols[1];
-            double_row(
-                ui,
-                &env.t("settings.crosshair_correction"),
-                &mut p.crosshair_correction,
-                NumberSpec::new(-1.0, 1.0, 4),
-                true,
-            );
-            checkbox_row(ui, &env.t("settings.show_angle_errors"), &mut p.show_angle_errors, true, None);
-            checkbox_row(ui, &env.t("settings.color_negative_coords"), &mut p.color_code_negative_coords, true, None);
-            checkbox_row(
-                ui,
-                &env.t("settings.use_advanced_stronghold_statistics"),
-                &mut p.use_adv_statistics,
-                true,
-                None,
-            );
-            checkbox_row(
-                ui,
-                &env.t("settings.use_alternative_clipboard_reader"),
-                &mut p.alt_clipboard_reader,
-                true,
-                None,
-            );
-            checkbox_row(
-                ui,
-                &env.t("settings.enable_api"),
-                &mut p.enable_http_server,
-                true,
-                Some(&format!("{WIKI}/API")),
-            );
-            let api_enabled = p.enable_http_server;
-            int_row(ui, &env.t("settings.api_port"), &mut p.http_port, MIN_HTTP_PORT, MAX_HTTP_PORT, api_enabled);
-            if let Some(error) = &env.api_error {
-                ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), error);
-            }
-            checkbox_row(ui, &env.t("settings.api_local_only"), &mut p.api_local_only, api_enabled, None);
-            explanation(ui, &env.t("settings.api_local_only_explanation"));
-            let control = api_enabled && !p.verified_run_mode;
-            checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, control, None);
-            forced_note(ui, env, !p.verified_run_mode);
-            checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
-        });
-        self.calibration_history(ui, env);
-        self.input_status(ui, env);
-        if let Some(manual) = calibrate {
-            self.events.push(SettingsEvent::Calibrate { manual });
+        let free = !p.verified_run_mode;
+        titled_divider(ui, &env.t("settings.group.accuracy"));
+        float_row(ui, &env.t("settings.standard_deviation"), &mut p.sigma, spec_sigma(), true);
+        env.show_last_calibration(ui, SigmaTarget::Sigma);
+        checkbox_with_hint(
+            ui,
+            &env.t("settings.sigma_by_view"),
+            &mut p.sigma_by_view,
+            free,
+            &env.t("settings.sigma_by_view_explanation"),
+        );
+        forced_note(ui, env, free);
+        let zoomed = free && p.sigma_by_view;
+        float_row(ui, &env.t("settings.standard_deviation_zoomed"), &mut p.sigma_zoomed, spec_sigma(), zoomed);
+        env.show_last_calibration(ui, SigmaTarget::SigmaZoomed);
+        float_row(ui, &env.t("settings.standard_deviation_manual"), &mut p.sigma_manual, spec_sigma(), true);
+        env.show_last_calibration(ui, SigmaTarget::SigmaManual);
+        checkbox_row(ui, &env.t("settings.enable_standard_deviation_toggle"), &mut p.use_alt_std, true, None);
+        float_row(ui, &env.t("settings.alt_standard_deviation"), &mut p.sigma_alt, spec_sigma(), p.use_alt_std);
+        env.show_last_calibration(ui, SigmaTarget::SigmaAlt);
+        if Self::hotkeys_visible(env) {
+            let enabled = p.use_alt_std;
+            self.hotkey_row(ui, env, &env.t("settings.alt_std_on_last_angle"), HotkeyAction::AltStd, p, enabled);
         }
+        double_row(
+            ui,
+            &env.t("settings.crosshair_correction"),
+            &mut p.crosshair_correction,
+            NumberSpec::new(-1.0, 1.0, 4),
+            true,
+        );
+        self.calibrate_buttons(ui, env);
+        self.calibration_history(ui, env);
+
+        titled_divider(ui, &env.t("settings.group.calculation"));
+        let models = [
+            (StrongholdModelType::Classic, env.t("settings.stronghold_model.classic")),
+            (StrongholdModelType::Robust, env.t("settings.stronghold_model.robust")),
+        ];
+        ui.horizontal(|ui| {
+            ui.label(env.t("settings.stronghold_model"));
+            hint(ui, &env.t("settings.stronghold_model_explanation"));
+        });
+        ui.add_enabled_ui(free, |ui| {
+            ui.horizontal(|ui| {
+                for (model, name) in models {
+                    ui.radio_value(&mut p.stronghold_model, model, name);
+                }
+            });
+        });
+        forced_note(ui, env, free);
+        checkbox_row(ui, &env.t("settings.use_advanced_stronghold_statistics"), &mut p.use_adv_statistics, true, None);
+
+        titled_divider(ui, &env.t("settings.group.display"));
+        checkbox_row(ui, &env.t("settings.show_angle_errors"), &mut p.show_angle_errors, true, None);
+        checkbox_row(ui, &env.t("settings.color_negative_coords"), &mut p.color_code_negative_coords, true, None);
+
+        titled_divider(ui, &env.t("settings.group.app"));
+        checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
+        checkbox_row(ui, &env.t("settings.use_alternative_clipboard_reader"), &mut p.alt_clipboard_reader, true, None);
+
+        titled_divider(ui, &env.t("settings.group.api"));
+        checkbox_row(ui, &env.t("settings.enable_api"), &mut p.enable_http_server, true, Some(&format!("{WIKI}/API")));
+        let api_enabled = p.enable_http_server;
+        int_row(ui, &env.t("settings.api_port"), &mut p.http_port, MIN_HTTP_PORT, MAX_HTTP_PORT, api_enabled);
+        if let Some(error) = &env.api_error {
+            ui.colored_label(ui.visuals().error_fg_color, error);
+        }
+        checkbox_with_hint(
+            ui,
+            &env.t("settings.api_local_only"),
+            &mut p.api_local_only,
+            api_enabled,
+            &env.t("settings.api_local_only_explanation"),
+        );
+        checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, api_enabled && free, None);
+        forced_note(ui, env, free);
     }
 
     fn input_status(&mut self, ui: &mut Ui, env: &SettingsEnv) {
-        ui.add_space(6.0);
-        titled_divider(ui, &env.t("settings.input_status"));
-        let clipboard = match &env.input_status.last_clipboard {
-            None => env.t("settings.input_status.no_f3c"),
+        let good = ui.visuals().hyperlink_color;
+        let (clipboard, received) = match &env.input_status.last_clipboard {
+            None => (env.t("settings.input_status.no_f3c"), false),
             Some((when, outcome)) => {
                 let key = match outcome {
                     ClipboardOutcome::ThrowAdded => "settings.input_status.throw_added",
                     ClipboardOutcome::NoThrow => "settings.input_status.no_throw",
                     ClipboardOutcome::Locked => "settings.input_status.locked",
                 };
-                env.t_with(key, &[Arg::Int(when.elapsed().as_secs() as i64)])
+                let text = env.t_with(key, &[Arg::Int(when.elapsed().as_secs() as i64)]);
+                (text, *outcome == ClipboardOutcome::ThrowAdded)
             }
         };
-        explanation(ui, &clipboard);
         let instance = match &env.input_status.instance {
             Some(dir) => env.t_with("settings.input_status.instance", &[Arg::from(dir.display().to_string())]),
             None => env.t("settings.input_status.no_instance"),
         };
-        explanation(ui, &instance);
+        for (text, ok) in [(clipboard, received), (instance, env.input_status.instance.is_some())] {
+            status_line(ui, &text, ok.then_some(good));
+        }
         if env.keyboard.is_none() {
-            explanation(ui, &env.t("settings.input_status.no_hook"));
+            ui.colored_label(ui.visuals().error_fg_color, env.t("settings.input_status.no_hook"));
         }
         if ui.button(env.t("settings.open_log_folder")).clicked() {
             self.events.push(SettingsEvent::OpenLogFolder);
@@ -476,7 +565,13 @@ impl SettingsWindow {
         }
         ui.add_space(6.0);
         titled_divider(ui, &env.t("settings.theme.customThemes"));
-        let custom = env.themes.custom_themes();
+        // Empty stored themes load as one nameless theme, as in Java; it only matters while it is in use.
+        let custom: Vec<_> = env
+            .themes
+            .custom_themes()
+            .iter()
+            .filter(|custom| !custom.name().is_empty() || custom.theme().uid == p.theme)
+            .collect();
         for row in custom.chunks(3) {
             ui.columns(3, |cols| {
                 for (col, custom) in cols.iter_mut().zip(row) {
@@ -509,7 +604,7 @@ impl SettingsWindow {
             Tab::Theme => PreferenceSection::Theme,
             Tab::Hotkeys => PreferenceSection::Hotkeys,
             Tab::Overlay => PreferenceSection::Overlay,
-            Tab::Language => return None,
+            Tab::Setup | Tab::Language => return None,
             Tab::Optional => match self.optional_tab {
                 OptionalTab::General => PreferenceSection::Information,
                 OptionalTab::AllAdvancements => PreferenceSection::AllAdvancements,
@@ -517,21 +612,6 @@ impl SettingsWindow {
                 OptionalTab::Boat => PreferenceSection::Boat,
             },
         })
-    }
-
-    fn reset_buttons(&mut self, ui: &mut Ui, env: &SettingsEnv) {
-        ui.add_space(10.0);
-        ui.separator();
-        ui.horizontal_wrapped(|ui| {
-            if let Some(section) = self.section() {
-                if ui.button(env.t("settings.reset_section")).clicked() {
-                    self.pending_reset = Some(PendingReset::Section(section));
-                }
-            }
-            if ui.button(env.t("settings.reset_all")).clicked() {
-                self.pending_reset = Some(PendingReset::All { include_hotkeys: false });
-            }
-        });
     }
 
     fn reset_confirmation(&mut self, ui: &mut Ui, env: &SettingsEnv, prefs: &mut Preferences) {
@@ -722,21 +802,10 @@ impl SettingsWindow {
     // ---- optional features ----
 
     fn optional(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
-        ui.horizontal(|ui| {
-            for (tab, key) in [
-                (OptionalTab::General, "settings.general"),
-                (OptionalTab::AllAdvancements, "settings.all_advancements"),
-                (OptionalTab::AngleAdjustment, "settings.angle_adjustment"),
-                (OptionalTab::Boat, "settings.boat_eye"),
-            ] {
-                ui.selectable_value(&mut self.optional_tab, tab, env.t(key));
-            }
-        });
-        ui.add_space(4.0);
         match self.optional_tab {
             OptionalTab::General => {
                 checkbox_row(ui, &env.t("settings.show_angle_updates"), &mut p.show_angle_updates, true, None);
-                titled_divider(ui, "Information messages");
+                titled_divider(ui, &env.t("settings.information_messages"));
                 checkbox_row(
                     ui,
                     &env.t("settings.information.enable_mismeasure_warning"),
@@ -929,11 +998,26 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
 /// The switch for verified-run mode, which only works with no throws recorded.
 fn verified_run_mode_row(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
     let switchable = !env.throws_recorded;
-    checkbox_row(ui, &env.t("settings.verified_run_mode"), &mut p.verified_run_mode, switchable, None);
-    explanation(ui, &env.t("settings.verified_run_mode_explanation"));
+    checkbox_with_hint(
+        ui,
+        &env.t("settings.verified_run_mode"),
+        &mut p.verified_run_mode,
+        switchable,
+        &env.t("settings.verified_run_mode_explanation"),
+    );
     if !switchable {
-        ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), env.t("settings.verified_run_mode_reset_first"));
+        explanation(ui, &env.t("settings.verified_run_mode_reset_first"));
     }
+}
+
+/// A dot, filled with `ok` once the thing it stands for works, and what is known about it.
+fn status_line(ui: &mut Ui, text: &str, ok: Option<Color32>) {
+    ui.horizontal_wrapped(|ui| {
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(12.0, 16.0), Sense::hover());
+        let stroke = Stroke::new(1.5, ok.unwrap_or(ui.visuals().weak_text_color()));
+        ui.painter().circle(rect.center(), 4.0, ok.unwrap_or(Color32::TRANSPARENT), stroke);
+        ui.label(text);
+    });
 }
 
 /// Under a control that verified-run mode switched off.

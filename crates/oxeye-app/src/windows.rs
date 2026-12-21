@@ -1,6 +1,7 @@
 //! Secondary windows: settings, calibration, theme editor, notifications and about. Each is its own OS window.
 
 use std::path::Path;
+use std::sync::{Arc, OnceLock};
 
 use eframe::egui::{self, Context, Ui, ViewportBuilder, ViewportClass, ViewportCommand, ViewportId};
 use oxeye_input::Platform;
@@ -8,7 +9,7 @@ use oxeye_services::overlay::PngFileWriter;
 use oxeye_services::theme::Theme;
 use oxeye_services::update_checker::VersionUrl;
 
-use crate::assets::Icons;
+use crate::assets::{self, Icons};
 use crate::calibration::preflight::Detection;
 use crate::calibration::{CalibrationWizard, KeyTyper, SystemTyper, WizardEnv, WizardOutcome};
 use crate::input::{lock, SharedCore};
@@ -25,6 +26,14 @@ the GNU General Public License version 3 as published by the Free Software Found
 warranty, see the LICENSE file for details.";
 
 pub type TyperFactory = Box<dyn Fn() -> Result<Box<dyn KeyTyper>, String>>;
+
+/// The context for eframe. eframe only allows separate windows on a context it creates itself; on any other, egui draws
+/// every window inside the main one.
+pub fn egui_context() -> Context {
+    let ctx = Context::default();
+    ctx.set_embed_viewports(false);
+    ctx
+}
 
 pub struct ChildWindows {
     core: SharedCore,
@@ -87,7 +96,11 @@ impl ChildWindows {
         if self.settings.is_some() {
             self.close_settings();
         } else {
-            self.settings = Some(SettingsWindow::default());
+            let calibrated = !lock(&self.core).calibration_history().records().is_empty();
+            let tab = if calibrated { settings::Tab::Basic } else { settings::Tab::Setup };
+            let mut window = SettingsWindow::default();
+            window.tab = tab;
+            self.settings = Some(window);
         }
     }
 
@@ -155,6 +168,7 @@ impl ChildWindows {
             }
             SettingsEvent::SetLanguage(tag) => lock(&self.core).set_language(&tag),
             SettingsEvent::OpenLogFolder => open_log_folder(),
+            SettingsEvent::Close => {}
             SettingsEvent::RestoreCalibration(index) => {
                 lock(&self.core).restore_calibration(index);
             }
@@ -192,10 +206,13 @@ impl ChildWindows {
         };
         let core = self.core.clone();
         let mut events = Vec::new();
-        let closed = show_window(ctx, "settings", &title, [if wide { 760.0 } else { 600.0 }, 540.0], style, |ui| {
+        let mut escape = false;
+        let closed = show_window(ctx, "settings", &title, [if wide { 880.0 } else { 720.0 }, 600.0], style, |ui| {
+            let typing = ui.ctx().memory(|m| m.focused().is_some());
+            escape = !typing && !window.uses_escape() && ui.input(|i| i.key_pressed(egui::Key::Escape));
             events = run_settings(ui, window, &core);
         });
-        if closed {
+        if closed || escape || events.contains(&SettingsEvent::Close) {
             self.close_settings();
         }
         for event in events {
@@ -348,7 +365,12 @@ fn show_window(
     style: &WindowStyle,
     mut content: impl FnMut(&mut Ui),
 ) -> bool {
-    let mut builder = ViewportBuilder::default().with_title(title).with_inner_size(size);
+    let min_size = [size[0].min(560.0), size[1].min(360.0)];
+    let mut builder = ViewportBuilder::default().with_title(title).with_inner_size(size).with_min_inner_size(min_size);
+    static ICON: OnceLock<Option<Arc<egui::IconData>>> = OnceLock::new();
+    if let Some(icon) = ICON.get_or_init(|| assets::window_icon().map(Arc::new)) {
+        builder = builder.with_icon(icon.clone());
+    }
     if style.always_on_top {
         builder = builder.with_always_on_top();
     }
