@@ -12417,6 +12417,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -12722,6 +12724,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -13026,6 +13030,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -13330,6 +13336,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -13634,6 +13642,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -13938,6 +13948,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -14245,6 +14257,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -14549,6 +14563,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -14853,6 +14869,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -15157,6 +15175,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -15461,6 +15481,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -15765,6 +15787,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -16069,6 +16093,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -16373,6 +16399,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -16677,6 +16705,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
@@ -16981,6 +17011,8 @@
       "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
       "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
       "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
       "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     }

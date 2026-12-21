@@ -178,6 +178,8 @@ pub struct Preferences {
     pub enable_http_server: bool,
     /// Lets HTTP clients run the action endpoints (reset, undo, ...), not only read the state.
     pub api_allow_control: bool,
+    /// Binds the HTTP API to 127.0.0.1 instead of every interface.
+    pub api_local_only: bool,
     /// Gives each F3+C throw measured in a tall game view `sigma_zoomed` instead of `sigma`.
     pub sigma_by_view: bool,
     /// Limits oxeye to what Ninjabrain Bot 1.5.2 does, for verified speedruns; see [`Preferences::effective`].
@@ -296,6 +298,7 @@ impl Default for Preferences {
             save_state: true,
             enable_http_server: false,
             api_allow_control: false,
+            api_local_only: false,
             sigma_by_view: true,
             verified_run_mode: false,
             half_step_hotkeys: false,
@@ -473,6 +476,7 @@ impl PreferenceSection {
                 "enable_http_server",
                 "http_port",
                 "api_allow_control",
+                "api_local_only",
                 "save_state",
             ],
             PreferenceSection::Theme => &["theme"],
@@ -646,9 +650,10 @@ mod tests {
     }
 
     /// Preferences that Java does not have.
-    const OXEYE_ONLY_KEYS: [&str; 24] = [
+    const OXEYE_ONLY_KEYS: [&str; 25] = [
         "sigma_zoomed",
         "sigma_by_view",
+        "api_local_only",
         "verified_run_mode",
         "auto_detect_game_view",
         "game_fov",

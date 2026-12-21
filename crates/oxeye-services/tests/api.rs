@@ -799,7 +799,7 @@ mod control {
     fn control_is_off_by_default_and_changes_nothing() {
         let (_h, _api, addr, received) = controlled(false);
         for (method, path, body) in [
-            ("GET", "/api/v1/action/reset", ""),
+            ("POST", "/api/v1/action/reset", ""),
             ("POST", "/api/v1/action/undo", ""),
             ("POST", "/api/v1/input-keys", r#"["hotkey_reset"]"#),
             ("POST", "/api/v1/input-clipboard", "1 2 3"),
@@ -812,7 +812,7 @@ mod control {
     }
 
     #[test]
-    fn actions_run_on_get_and_post_when_allowed() {
+    fn actions_run_on_post_when_allowed() {
         use oxeye_core::model::input_data::Hotkey::*;
         let (_h, _api, addr, received) = controlled(true);
         let names = [
@@ -828,16 +828,68 @@ mod control {
             ("ignore-last", ToggleIgnoreLastThrow),
             ("keep-last", KeepOnlyMostRecentThrow),
         ];
-        for (i, (name, _)) in names.iter().enumerate() {
-            let method = if i % 2 == 0 { "GET" } else { "POST" };
-            let response = send(addr, method, &format!("/api/v1/action/{name}"), &[], "");
+        for (name, _) in names {
+            let response = send(addr, "POST", &format!("/api/v1/action/{name}"), &[], "");
             assert_eq!((response.status, response.text().as_str()), (200, "success"), "{name}");
         }
         let expected: Vec<_> = names.iter().map(|(_, hotkey)| ApiCommand::Hotkey(*hotkey)).collect();
         assert_eq!(*received.lock().unwrap(), expected);
-        assert_eq!(send(addr, "GET", "/api/v1/action/explode", &[], "").status, 400);
-        assert_eq!(send(addr, "DELETE", "/api/v1/action/reset", &[], "").status, 400);
+        assert_eq!(send(addr, "POST", "/api/v1/action/explode", &[], "").status, 400);
         assert_eq!(received.lock().unwrap().len(), names.len());
+    }
+
+    #[test]
+    fn control_endpoints_refuse_other_methods_than_post() {
+        for allow in [true, false] {
+            let (_h, _api, addr, received) = controlled(allow);
+            for (method, path) in [
+                ("GET", "/api/v1/action/reset"),
+                ("GET", "/api/v1/action/keep-last"),
+                ("DELETE", "/api/v1/action/reset"),
+                ("PUT", "/api/v1/action/undo"),
+                ("GET", "/api/v1/input-keys"),
+                ("GET", "/api/v1/input-clipboard"),
+            ] {
+                let response = send(addr, method, path, &[], "");
+                assert_eq!(response.status, 405, "{method} {path}");
+                assert_eq!(response.header("Allow"), Some("POST"), "{method} {path}");
+            }
+            assert!(received.lock().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn verified_run_mode_switches_control_off_but_keeps_the_queries() {
+        let (mut h, mut api, addr, received) = controlled(true);
+        h.update_preferences(|p| p.verified_run_mode = true);
+        api.sync(&h.model);
+        for (path, body) in [
+            ("/api/v1/action/reset", ""),
+            ("/api/v1/input-keys", r#"["hotkey_reset"]"#),
+            ("/api/v1/input-clipboard", "1 2 3"),
+        ] {
+            assert_eq!(send(addr, "POST", path, &[], body).status, 403, "{path}");
+        }
+        assert!(received.lock().unwrap().is_empty());
+        assert_eq!(get(addr, "/api/v1/ping").status, 200);
+        assert!(h.model.preferences().api_allow_control, "the stored preference is kept");
+        h.update_preferences(|p| p.verified_run_mode = false);
+        api.sync(&h.model);
+        assert_eq!(send(addr, "POST", "/api/v1/action/reset", &[], "").status, 200);
+    }
+
+    #[test]
+    fn listening_on_this_computer_only_binds_loopback_and_restarts_the_server() {
+        let mut h = Harness::new();
+        h.update_preferences(|p| p.enable_http_server = true);
+        let mut api = ApiService::with_port(VERSION, 0);
+        api.sync(&h.model);
+        assert!(api.server().unwrap().local_addr().ip().is_unspecified(), "all interfaces by default, like Java");
+        h.update_preferences(|p| p.api_local_only = true);
+        api.sync(&h.model);
+        let addr = api.server().expect("restarted").local_addr();
+        assert!(addr.ip().is_loopback());
+        assert_eq!(get(addr, "/api/v1/ping").status, 200);
     }
 
     #[test]
@@ -848,10 +900,10 @@ mod control {
             vec![("Sec-Fetch-Site", "cross-site")],
             vec![("Host", "evil.example:52533")],
         ] {
-            let response = send(addr, "GET", "/api/v1/action/reset", &headers, "");
+            let response = send(addr, "POST", "/api/v1/action/reset", &headers, "");
             assert_eq!(response.status, 403, "{headers:?}");
         }
-        let response = send(addr, "GET", "/api/v1/action/reset", &[("Host", "127.0.0.1:52533")], "");
+        let response = send(addr, "POST", "/api/v1/action/reset", &[("Host", "127.0.0.1:52533")], "");
         assert_eq!(response.status, 200);
         assert_eq!(received.lock().unwrap().len(), 1);
     }
@@ -863,7 +915,7 @@ mod control {
         let keys = r#"[["hotkey_increment", 3], "hotkey_reset"]"#;
         assert_eq!(send(addr, "POST", "/api/v1/input-keys", &[], keys).text(), "success");
         assert_eq!(send(addr, "POST", "/api/v1/input-keys", &[], r#"["hotkey_nope"]"#).status, 400);
-        assert_eq!(send(addr, "GET", "/api/v1/input-keys", &[], "").status, 400);
+        assert_eq!(send(addr, "GET", "/api/v1/input-keys", &[], "").status, 405);
         let clipboard = "/execute in minecraft:overworld run tp @s 1 2 3 4 5";
         assert_eq!(send(addr, "POST", "/api/v1/input-clipboard", &[], clipboard).text(), "copied");
         let received = received.lock().unwrap();
@@ -882,10 +934,10 @@ mod control {
     #[test]
     fn switching_control_off_takes_effect_without_a_restart() {
         let (mut h, mut api, addr, received) = controlled(true);
-        assert_eq!(send(addr, "GET", "/api/v1/action/reset", &[], "").status, 200);
+        assert_eq!(send(addr, "POST", "/api/v1/action/reset", &[], "").status, 200);
         h.update_preferences(|p| p.api_allow_control = false);
         api.sync(&h.model);
-        assert_eq!(send(addr, "GET", "/api/v1/action/reset", &[], "").status, 403);
+        assert_eq!(send(addr, "POST", "/api/v1/action/reset", &[], "").status, 403);
         assert_eq!(received.lock().unwrap().len(), 1);
     }
 

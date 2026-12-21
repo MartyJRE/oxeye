@@ -414,6 +414,8 @@ impl SettingsWindow {
             if let Some(error) = &env.api_error {
                 ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), error);
             }
+            checkbox_row(ui, &env.t("settings.api_local_only"), &mut p.api_local_only, api_enabled, None);
+            explanation(ui, &env.t("settings.api_local_only_explanation"));
             let control = api_enabled && !p.verified_run_mode;
             checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, control, None);
             forced_note(ui, env, !p.verified_run_mode);
