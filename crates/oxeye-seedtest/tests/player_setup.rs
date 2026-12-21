@@ -43,12 +43,27 @@ fn classic_answers_like_ninjabrain_bot() {
     }
 }
 
-/// Every run ends at the stronghold after two eyes, for Ninjabrain Bot too. One eye finds it in 93 of the 150 runs.
+/// The player's own two eyes, 1800 blocks out: one is not enough, two settle it.
+#[test]
+fn the_players_own_throws_find_the_stronghold() {
+    let run = &setup()[0];
+    let own = player::recorded();
+    assert_eq!((&run.throws, &run.corrections), (&own.throws, &own.corrections));
+    assert!(matches!(run.java[1], Some((124, -31, certainty)) if certainty > 0.999), "{:?}", run.java);
+    for model in Model::ALL {
+        let answers = player::ask_oxeye(run, model);
+        assert!(answers[0].certainty < 0.5, "{model:?}: {answers:?}");
+        assert!(answers[1].chunk == CHUNK && answers[1].certainty > 0.999, "{model:?}: {answers:?}");
+    }
+}
+
+/// Every run ends at the stronghold after two eyes, for Ninjabrain Bot too. One eye finds it in 93 of the 151 runs.
 #[test]
 fn two_eyes_always_find_the_stronghold() {
     let setup = setup();
     let robust: Vec<Vec<Answer>> = setup.iter().map(|r| player::ask_oxeye(r, Model::Robust)).collect();
-    let after = |eyes: usize| hits(robust.iter().map(|a| a[eyes - 1]));
+    // The player's own run stops at two eyes.
+    let after = |eyes: usize| hits(robust.iter().map(|a| a[eyes.min(a.len()) - 1]));
     assert!(after(1) >= 85, "{}", after(1));
     assert_eq!((after(2), after(3)), (setup.len(), setup.len()));
     let least_certain = robust.iter().map(|a| a[1].certainty).fold(1.0, f64::min);

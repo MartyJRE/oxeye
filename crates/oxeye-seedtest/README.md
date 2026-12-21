@@ -73,7 +73,8 @@ requests batched over a few JVMs. The worktree is removed afterwards unless `--k
 ## A real player's setup
 
 `tests/player_setup.rs` pins one real setup: Minecraft 1.16.1, seed −3933725785919125789, and the stronghold the player
-walked to at (1988, −492), which cubiomes reproduces exactly. The 150 runs (`src/player.rs`) are simulated: the player
+walked to at (1988, −492), which cubiomes reproduces exactly. The first run is the player's own two throws. The other
+150 (`src/player.rs`) are simulated: the player
 starts 300 to 1800 blocks away, steps 15 to 50 blocks sideways between eyes, aims within EyeZoom's 12 pixels, presses
 F3+C and corrects with the angle hotkeys, at FOV 30 and with the calibrated σ of 0.003. oxeye gets them through the
 app's own input path.

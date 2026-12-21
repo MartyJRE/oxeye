@@ -1,5 +1,6 @@
 //! One real player's setup, as a regression test: Minecraft 1.16.1, a seed where they walked to the stronghold, throws
-//! measured in Toolscreen's EyeZoom with pixel corrections, and the σ they calibrated. The throws are simulated.
+//! measured in Toolscreen's EyeZoom with pixel corrections, and the σ they calibrated. The first run is the player's
+//! own, the others are simulated.
 
 use std::f64::consts::PI;
 
@@ -49,7 +50,16 @@ pub struct Run {
 
 pub type Setup = Vec<Run>;
 
-/// Runs where the player leaves the nether 300 to 1800 blocks from the stronghold and steps 15 to 50 blocks sideways
+/// The two eyes the player really threw. The height and pitch were not noted, so they are typical values.
+pub fn recorded() -> Run {
+    Run {
+        throws: vec![f3c(1003.13, 70.0, -2007.42, -33.05, -31.6), f3c(1069.59, 70.0, -2035.33, -30.79, -31.6)],
+        corrections: vec![-1, -5],
+        java: Vec::new(),
+    }
+}
+
+/// The recorded run, then runs where the player leaves the nether 300 to 1800 blocks from the stronghold and steps 15 to 50 blocks sideways
 /// between eyes. `None` without cubiomes.
 pub fn generate() -> Option<Setup> {
     let game = version();
@@ -61,8 +71,8 @@ pub fn generate() -> Option<Setup> {
         (0..targets.len()).min_by(|&a, &b| distance(&targets[a]).total_cmp(&distance(&targets[b])))
     };
     let mut rng = Rng::keyed(&[SEED as u64, 0xE7E]);
-    let mut runs = Vec::with_capacity(RUNS);
-    while runs.len() < RUNS {
+    let mut runs = vec![recorded()];
+    while runs.len() <= RUNS {
         let (r, phi) = (rng.range(300.0, 1800.0), rng.range(0.0, 2.0 * PI));
         let (mut x, mut z) = (targets[goal].0 + r * phi.cos(), targets[goal].1 + r * phi.sin());
         let mut run = Run { throws: Vec::new(), corrections: Vec::new(), java: Vec::new() };
