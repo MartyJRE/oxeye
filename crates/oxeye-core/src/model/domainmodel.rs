@@ -35,6 +35,11 @@ impl<T: Clone + PartialEq> DataComponent<T> {
         self.value == self.default_value
     }
 
+    /// Changes what [`reset`](Self::reset) returns to; the current value is untouched.
+    pub fn set_default_value(&mut self, default_value: T) {
+        self.default_value = default_value;
+    }
+
     pub fn restore_from(&mut self, snapshot: &Self) {
         self.set(snapshot.value.clone());
     }

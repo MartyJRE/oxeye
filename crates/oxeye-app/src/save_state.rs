@@ -63,10 +63,19 @@ impl Action for RestoreAction {
         state.player_position.set(saved.player_position);
         state.fossil.set(saved.fossil);
         state.locked.set(saved.locked);
+        // A boat state that the measurement flow can't leave again (#195, #115), one saved with the boat
+        // measurement off, or one saved before anything was measured (when the default boat type may have
+        // changed since) is replaced by the default.
         state.boat.entering_boat.set(saved.entering_boat);
         state.boat.reducing_modulo_360.set(saved.reducing_modulo_360);
         state.boat.boat_angle.set(saved.boat_angle);
         state.boat.boat_state.set(saved.boat_state);
+        let untouched = saved.throws.is_empty() && saved.player_position.is_none();
+        if !ctx.preferences.use_precise_angle || untouched {
+            state.boat.reset();
+        } else {
+            state.boat.reset_if_inconsistent();
+        }
         state.all_advancements.has_entered_end.set(saved.has_entered_end);
         for (structure, position) in &saved.structures {
             if *structure != AllAdvancementsStructureType::Stronghold {
@@ -80,6 +89,82 @@ impl Action for RestoreAction {
 mod tests {
     use super::*;
     use oxeye_core::endereye::EnderEyeThrowType;
+    use oxeye_core::model::ModelState;
+    use oxeye_core::preferences::{DefaultBoatType, Preferences};
+
+    fn saved_with_boat(boat_state: BoatState, entering: bool, angle: Option<f32>) -> SavedState {
+        let state = FundamentalState::new(DefaultBoatType::Gray);
+        SavedState {
+            throws: vec![EnderEyeThrow::new(1.0, 2.0, 30.0, -31.6, 0.0, 0, EnderEyeThrowType::Normal)],
+            entering_boat: entering,
+            boat_angle: angle,
+            boat_state,
+            ..SavedState::capture(&state)
+        }
+    }
+
+    fn restored(preferences: Preferences, saved: SavedState) -> ModelState {
+        let mut model = ModelState::new(preferences);
+        model.execute_immediately(&[&RestoreAction(saved)]);
+        model
+    }
+
+    fn precise(default_boat_type: DefaultBoatType) -> Preferences {
+        Preferences { use_precise_angle: true, default_boat_type, ..Preferences::default() }
+    }
+
+    #[test]
+    fn a_valid_boat_without_an_angle_is_not_restored() {
+        let model = restored(precise(DefaultBoatType::Gray), saved_with_boat(BoatState::Valid, false, None));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+        assert!(model.boat_data_state().is_consistent());
+        assert_eq!(model.throws().len(), 1);
+    }
+
+    #[test]
+    fn measuring_without_entering_the_boat_is_not_restored() {
+        let model = restored(precise(DefaultBoatType::Gray), saved_with_boat(BoatState::Measuring, false, None));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+    }
+
+    #[test]
+    fn a_consistent_boat_state_is_kept() {
+        let model = restored(precise(DefaultBoatType::Gray), saved_with_boat(BoatState::Valid, false, Some(1.40625)));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::Valid);
+        assert_eq!(model.boat_data_state().boat_angle(), Some(1.40625));
+    }
+
+    #[test]
+    fn the_boat_is_reset_when_the_boat_measurement_is_off() {
+        let preferences = Preferences { use_precise_angle: false, ..Preferences::default() };
+        let model = restored(preferences, saved_with_boat(BoatState::Valid, false, Some(0.0)));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+        assert_eq!(model.boat_data_state().boat_angle(), None);
+    }
+
+    #[test]
+    fn an_untouched_save_follows_the_current_default_boat_type() {
+        let mut saved = saved_with_boat(BoatState::Valid, false, Some(0.0));
+        saved.throws.clear();
+        let model = restored(precise(DefaultBoatType::Gray), saved);
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+    }
+
+    #[test]
+    fn changing_the_default_boat_type_updates_an_untouched_boat_and_what_reset_returns_to() {
+        let mut model = ModelState::new(precise(DefaultBoatType::Green));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::Valid);
+        model.update_preferences(precise(DefaultBoatType::Gray));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+        model.update_preferences(precise(DefaultBoatType::Blue));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::Measuring);
+        model.reset();
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::Measuring);
+        model.update_preferences(precise(DefaultBoatType::Gray));
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+        model.reset();
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+    }
 
     #[test]
     fn detected_view_survives_a_round_trip_and_old_files_still_load() {

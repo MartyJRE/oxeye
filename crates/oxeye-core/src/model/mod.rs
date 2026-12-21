@@ -334,6 +334,18 @@ impl ModelState {
             let derived_changed = self.update_derived(Changes::default(), false, &mut events);
             self.finish_transaction(events, derived_changed);
         }
+        if old.default_boat_type != new.default_boat_type {
+            let state = self.domain_model.state_mut();
+            state.boat.set_default_type(new.default_boat_type);
+            let changes = state.take_changes();
+            if changes.any() {
+                self.domain_model.mark_modified();
+                self.domain_model.release_write_lock();
+                let mut events = ModelEvents::default();
+                self.update_derived(changes, false, &mut events);
+                self.finish_transaction(events, true);
+            }
+        }
         if old.use_precise_angle != new.use_precise_angle && !new.use_precise_angle {
             input::HotkeyInputHandler::reset_boat_state(self);
         }
