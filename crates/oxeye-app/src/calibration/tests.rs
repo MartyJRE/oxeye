@@ -296,11 +296,11 @@ fn the_wizard_walks_from_detection_to_a_saved_sigma() {
 
     measure(&sender, &recorder, harness.state().wizard.session().unwrap(), 10);
     harness.run();
-    harness.get_by_label("~14 more throws needed");
+    harness.get_by_label("About 14 more throws needed");
     harness.get_by_label("Review").click();
     harness.run();
     assert_eq!(harness.state().wizard.step(), WizardStep::Review);
-    harness.get_by_label("~14 more throws are needed before saving.");
+    harness.get_by_label("About 14 more throws are needed before saving.");
     harness.get_by_label("Back to measuring").click();
     harness.run();
 
