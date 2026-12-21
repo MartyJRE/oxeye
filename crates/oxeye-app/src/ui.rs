@@ -414,7 +414,7 @@ fn paint_title_bar(c: &mut Canvas, layout: &Layout, origin: Pos2, params: &Frame
         };
         let area = rect(origin.x + x, origin.y, tbh, tbh);
         c.icon(icon, None, area);
-        let id = c.ui.id().with("boat-state");
+        let id = c.ui.scope_id().with("boat-state");
         c.ui.interact(area, id, egui::Sense::hover()).on_hover_text(c.t(meaning, &[]));
         x -= tbh;
     }
