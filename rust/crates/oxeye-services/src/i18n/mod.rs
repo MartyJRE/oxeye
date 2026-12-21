@@ -15,7 +15,7 @@ pub use format::{format, format_with, Arg, FormatError, NumberLocale};
 
 macro_rules! lang_file {
     ($name:literal) => {
-        include_str!(concat!("../../../../../src/main/resources/lang/", $name, ".properties"))
+        include_str!(concat!("../../assets/lang/", $name, ".properties"))
     };
 }
 

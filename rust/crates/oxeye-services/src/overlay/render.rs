@@ -5,15 +5,10 @@ use tiny_skia::Pixmap;
 
 use super::text::{Align, Fonts, Span, TextStyle};
 use super::view::*;
+use crate::assets::{EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, SETTINGS_ICON, WARNING_ICON};
 use crate::i18n::{Arg, I18n};
 use crate::theme::{ColorMap, Rgba, Theme};
 
-const LOCK_ICON: &[u8] = include_bytes!("../../assets/lock_icon.png");
-const INFO_ICON: &[u8] = include_bytes!("../../assets/info_icon.png");
-const WARNING_ICON: &[u8] = include_bytes!("../../assets/warning_icon.png");
-const EXIT_ICON: &[u8] = include_bytes!("../../assets/exit_icon.png");
-const MINIMIZE_ICON: &[u8] = include_bytes!("../../assets/minimize_icon.png");
-const SETTINGS_ICON: &[u8] = include_bytes!("../../assets/settings_icon.png");
 
 const NUM_DETAILED_ROWS: usize = 5;
 const BUTTON_PANEL_HEIGHT: i32 = 24;

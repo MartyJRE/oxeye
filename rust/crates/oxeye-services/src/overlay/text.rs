@@ -5,7 +5,7 @@ use tiny_skia::Pixmap;
 
 use crate::theme::Rgba;
 
-const OPEN_SANS: &[u8] = include_bytes!("../../assets/OpenSans-Regular.ttf");
+use crate::assets::OPEN_SANS;
 
 #[derive(Clone)]
 pub struct Fonts {

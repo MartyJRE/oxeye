@@ -98,7 +98,7 @@ fn every_bundle_resolves_like_java() {
 // LanguageResourcesTest.allLanguagesAreRegistered
 #[test]
 fn all_language_files_are_registered() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../src/main/resources/lang");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/lang");
     let mut on_disk: Vec<String> = std::fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().into_string().unwrap())

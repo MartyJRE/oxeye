@@ -1,17 +1,18 @@
-//! Fonts and icons, embedded straight from the Java resources like the language files, so there is one copy
-//! while both applications ship.
+//! Fonts and icons, embedded in the binary.
 
 use std::collections::HashMap;
 
 use eframe::egui::{self, ColorImage, FontData, FontDefinitions, FontFamily, TextureHandle, TextureOptions};
 
-macro_rules! resource {
+macro_rules! icon {
     ($name:literal) => {
-        include_bytes!(concat!("../../../../src/main/resources/", $name))
+        include_bytes!(concat!("../assets/icons/", $name))
     };
 }
 
-const OPEN_SANS: &[u8] = resource!("OpenSans-Regular.ttf");
+use oxeye_services::assets::{
+    EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, OPEN_SANS, SETTINGS_ICON, WARNING_ICON,
+};
 pub const APP_ICON: &[u8] = include_bytes!("../assets/icon/png/oxeye-256.png");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -64,26 +65,26 @@ impl Icon {
 
     fn bytes(self) -> &'static [u8] {
         match self {
-            Icon::Exit => resource!("exit_icon.png"),
-            Icon::Minimize => resource!("minimize_icon.png"),
-            Icon::Settings => resource!("settings_icon.png"),
-            Icon::Notifications => resource!("notifications_icon.png"),
-            Icon::Lock => resource!("lock_icon.png"),
-            Icon::Info => resource!("info_icon.png"),
-            Icon::Warning => resource!("warning_icon.png"),
-            Icon::BoatGray => resource!("boat_gray.png"),
-            Icon::BoatBlue => resource!("boat_blue.png"),
-            Icon::BoatGreen => resource!("boat_green.png"),
-            Icon::BoatRed => resource!("boat_red.png"),
-            Icon::Mod360 => resource!("nether_portal_with_pearl.png"),
-            Icon::Stronghold => resource!("stronghold_icon.png"),
-            Icon::Spawn => resource!("spawn_icon.png"),
-            Icon::Outpost => resource!("outpost_icon.png"),
-            Icon::Monument => resource!("monument_icon.png"),
-            Icon::DeepDark => resource!("deep_dark_icon.png"),
-            Icon::ShulkerTransport => resource!("shulker_transport_icon.png"),
-            Icon::CityQuery => resource!("city_query_icon.png"),
-            Icon::GeneralLocation => resource!("general_location_icon.png"),
+            Icon::Exit => EXIT_ICON,
+            Icon::Minimize => MINIMIZE_ICON,
+            Icon::Settings => SETTINGS_ICON,
+            Icon::Notifications => icon!("notifications_icon.png"),
+            Icon::Lock => LOCK_ICON,
+            Icon::Info => INFO_ICON,
+            Icon::Warning => WARNING_ICON,
+            Icon::BoatGray => icon!("boat_gray.png"),
+            Icon::BoatBlue => icon!("boat_blue.png"),
+            Icon::BoatGreen => icon!("boat_green.png"),
+            Icon::BoatRed => icon!("boat_red.png"),
+            Icon::Mod360 => icon!("nether_portal_with_pearl.png"),
+            Icon::Stronghold => icon!("stronghold_icon.png"),
+            Icon::Spawn => icon!("spawn_icon.png"),
+            Icon::Outpost => icon!("outpost_icon.png"),
+            Icon::Monument => icon!("monument_icon.png"),
+            Icon::DeepDark => icon!("deep_dark_icon.png"),
+            Icon::ShulkerTransport => icon!("shulker_transport_icon.png"),
+            Icon::CityQuery => icon!("city_query_icon.png"),
+            Icon::GeneralLocation => icon!("general_location_icon.png"),
         }
     }
 }
