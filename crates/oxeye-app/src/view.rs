@@ -9,11 +9,14 @@ use oxeye_core::model::datastate::result_type::ResultType;
 use oxeye_core::model::information::{InformationMessageKind, InformationMessageSeverity};
 use oxeye_core::model::ModelState;
 use oxeye_core::preferences::{self as prefs, AngleAdjustmentDisplayType, MainViewType, Preferences};
+use oxeye_services::badge::RunModeBadge;
 use oxeye_services::i18n::{format, Arg, I18n};
 use oxeye_services::overlay as ov;
 use oxeye_services::theme::{Rgba, Theme};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The short commit of this build, or "dev" (see `build.rs`).
+pub const BUILD_COMMIT: &str = env!("OXEYE_BUILD_COMMIT");
 pub const APP_NAME: &str = "oxeye";
 
 /// A run of text, optionally in its own colour (the combined certainty message has one).
@@ -62,6 +65,14 @@ pub struct MainView {
     pub boat: BoatView,
     pub can_undo: bool,
     pub can_redo: bool,
+    /// The σ of throws marked as zoomed.
+    pub zoomed_sigma: f64,
+    /// False in verified-run mode, where clicking a throw's marker does nothing.
+    pub trust_overrides: bool,
+}
+
+pub fn run_mode_badge(model: &ModelState) -> RunModeBadge {
+    RunModeBadge::new(model.verified_run_mode(), VERSION, BUILD_COMMIT)
 }
 
 pub fn size_setting(size: prefs::SizeSetting) -> ov::SizeSetting {
@@ -166,7 +177,11 @@ fn throw_kind(kind: EnderEyeThrowType) -> ov::ThrowKind {
     }
 }
 
-fn throw_status(throw: &EnderEyeThrow, suspected: bool) -> ov::ThrowStatus {
+/// In verified-run mode the calculator ignores overrides, so none is shown.
+fn throw_status(throw: &EnderEyeThrow, suspected: bool, verified_run_mode: bool) -> ov::ThrowStatus {
+    if verified_run_mode {
+        return if suspected { ov::ThrowStatus::Suspected } else { ov::ThrowStatus::Normal };
+    }
     match throw.trust {
         ThrowTrust::Ignored => ov::ThrowStatus::Ignored,
         ThrowTrust::Trusted => ov::ThrowStatus::Trusted,
@@ -180,6 +195,7 @@ fn throw_rows(model: &ModelState) -> Vec<ov::ThrowRow> {
     let suspected = model.calculator_result().map(|r| r.suspected_throws()).unwrap_or_default();
     let display_increments =
         model.preferences().angle_adjustment_display_type == AngleAdjustmentDisplayType::Increments;
+    let zoomed_sigma_used = model.environment_state().standard_deviation_settings.zoomed_std.is_some();
     model
         .throws()
         .iter()
@@ -197,7 +213,8 @@ fn throw_rows(model: &ModelState) -> Vec<ov::ThrowRow> {
             },
             error: top.map(|p| p.angle_error(t)),
             kind: throw_kind(t.throw_type),
-            status: throw_status(t, suspected.contains(&i)),
+            status: throw_status(t, suspected.contains(&i), model.verified_run_mode()),
+            zoomed: zoomed_sigma_used && t.zoomed && t.throw_type == EnderEyeThrowType::Normal,
         })
         .collect()
 }
@@ -365,6 +382,7 @@ pub fn build_view(model: &ModelState, context: &ViewContext) -> MainView {
             .collect(),
         throws: throw_rows(model),
         divine_fossil: model.fossil().map(|f| f.x),
+        badge: run_mode_badge(model),
     };
     MainView {
         overlay,
@@ -373,6 +391,8 @@ pub fn build_view(model: &ModelState, context: &ViewContext) -> MainView {
         boat: boat_view(model),
         can_undo: model.can_undo(),
         can_redo: model.can_redo(),
+        zoomed_sigma: f64::from(model.effective_preferences().sigma_zoomed),
+        trust_overrides: oxeye_core::model::input::ButtonInputHandler::trust_overrides_available(model),
     }
 }
 

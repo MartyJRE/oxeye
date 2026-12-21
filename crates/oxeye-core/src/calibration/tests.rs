@@ -113,10 +113,18 @@ fn a_bias_correction_switches_to_the_spread_about_the_mean() {
 
 #[test]
 fn the_sigma_target_follows_the_method() {
-    assert_eq!(SigmaTarget::of(CalibrationMethod::Boat, true, true), SigmaTarget::SigmaBoat);
-    assert_eq!(SigmaTarget::of(CalibrationMethod::Normal, true, false), SigmaTarget::SigmaManual);
-    assert_eq!(SigmaTarget::of(CalibrationMethod::Zoomed, false, true), SigmaTarget::SigmaAlt);
-    assert_eq!(SigmaTarget::of(CalibrationMethod::Zoomed, false, false), SigmaTarget::Sigma);
+    assert_eq!(SigmaTarget::of(CalibrationMethod::Boat, true, true, true), SigmaTarget::SigmaBoat);
+    assert_eq!(SigmaTarget::of(CalibrationMethod::Normal, true, false, true), SigmaTarget::SigmaManual);
+    assert_eq!(SigmaTarget::of(CalibrationMethod::Zoomed, false, true, true), SigmaTarget::SigmaAlt);
+    assert_eq!(SigmaTarget::of(CalibrationMethod::Zoomed, false, false, true), SigmaTarget::SigmaZoomed);
+    assert_eq!(SigmaTarget::of(CalibrationMethod::Zoomed, false, false, false), SigmaTarget::Sigma);
+    assert_eq!(SigmaTarget::of(CalibrationMethod::Normal, false, false, true), SigmaTarget::Sigma);
+    for target in SigmaTarget::ALL {
+        assert_eq!(SigmaTarget::from_key(target.key()), Some(target));
+        let mut preferences = crate::preferences::Preferences::default();
+        target.set(&mut preferences, 0.0123);
+        assert_eq!(target.get(&preferences), f64::from(0.0123f32));
+    }
     let mut preferences = Preferences::default();
     for (target, value) in [
         (SigmaTarget::Sigma, 0.07),

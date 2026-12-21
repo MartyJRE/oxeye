@@ -8,6 +8,11 @@ use crate::model::ModelState;
 pub struct ButtonInputHandler;
 
 impl ButtonInputHandler {
+    /// Ninjabrain Bot 1.5.2 has no trust or ignore overrides.
+    pub fn trust_overrides_available(model: &ModelState) -> bool {
+        !model.verified_run_mode()
+    }
+
     pub fn on_reset_button_pressed(model: &mut ModelState) {
         model.execute_immediately(&[&ResetAction]);
     }
@@ -29,13 +34,19 @@ impl ButtonInputHandler {
         model.execute_immediately(&[&RemoveEnderEyeThrowAction::new(throw_index)]);
     }
 
-    /// Ignores the throw, or lets the model decide again.
+    /// Ignores the throw, or lets the model decide again. Does nothing in verified-run mode.
     pub fn on_toggle_ignore_throw_button_pressed(model: &mut ModelState, throw_index: usize) {
+        if !Self::trust_overrides_available(model) {
+            return;
+        }
         model.execute_immediately(&[&ToggleThrowTrustAction::new(throw_index, ThrowTrust::Ignored)]);
     }
 
-    /// Marks the throw as never botched, or lets the model decide again.
+    /// Marks the throw as never botched, or lets the model decide again. Does nothing in verified-run mode.
     pub fn on_toggle_trust_throw_button_pressed(model: &mut ModelState, throw_index: usize) {
+        if !Self::trust_overrides_available(model) {
+            return;
+        }
         model.execute_immediately(&[&ToggleThrowTrustAction::new(throw_index, ThrowTrust::Trusted)]);
     }
 

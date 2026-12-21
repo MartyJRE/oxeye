@@ -143,6 +143,8 @@ pub struct Preferences {
     pub sigma_alt: f32,
     pub sigma_manual: f32,
     pub sigma_boat: f32,
+    /// σ of F3+C throws measured in a tall (zoomed) game view, used while `sigma_by_view` is on.
+    pub sigma_zoomed: f32,
     pub resolution_height: f32,
     pub game_fov: f32,
     #[serde(rename = "boat_error")]
@@ -176,6 +178,12 @@ pub struct Preferences {
     pub enable_http_server: bool,
     /// Lets HTTP clients run the action endpoints (reset, undo, ...), not only read the state.
     pub api_allow_control: bool,
+    /// Binds the HTTP API to 127.0.0.1 instead of every interface.
+    pub api_local_only: bool,
+    /// Gives each F3+C throw measured in a tall game view `sigma_zoomed` instead of `sigma`.
+    pub sigma_by_view: bool,
+    /// Limits oxeye to what Ninjabrain Bot 1.5.2 does, for verified speedruns; see [`Preferences::effective`].
+    pub verified_run_mode: bool,
     /// Turns the half-step hotkeys on.
     pub half_step_hotkeys: bool,
     /// Writes a blank overlay image while there is nothing to show (no throws, no result). Off draws the idle text.
@@ -262,6 +270,9 @@ impl Default for Preferences {
             sigma_alt: 0.1,
             sigma_manual: 0.03,
             sigma_boat: 0.001,
+            // Measuring in a tall resolution with one-pixel steps is about as precise as community guides quote for
+            // EyeZoom (0.005-0.01); the audit research used 0.007.
+            sigma_zoomed: 0.007,
             resolution_height: 16384.0,
             game_fov: 30.0,
             boat_error_limit: 0.03,
@@ -287,6 +298,9 @@ impl Default for Preferences {
             save_state: true,
             enable_http_server: false,
             api_allow_control: false,
+            api_local_only: false,
+            sigma_by_view: true,
+            verified_run_mode: false,
             half_step_hotkeys: false,
             overlay_hide_when_idle: true,
             overlay_auto_hide: false,
@@ -321,6 +335,7 @@ impl Preferences {
         self.sigma_alt = clamp_f32(self.sigma_alt, 0.001, 1.0);
         self.sigma_manual = clamp_f32(self.sigma_manual, 0.001, 1.0);
         self.sigma_boat = clamp_f32(self.sigma_boat, 0.0001, 1.0);
+        self.sigma_zoomed = clamp_f32(self.sigma_zoomed, 0.001, 1.0);
         self.resolution_height = clamp_f32(self.resolution_height, 1.0, 16384.0);
         self.game_fov = clamp_f32(self.game_fov, 1.0, 170.0);
         self.boat_error_limit = clamp_f32(self.boat_error_limit, 0.0, 0.7);
@@ -332,6 +347,70 @@ impl Preferences {
         self.custom_adjustment = clamp_f64(self.custom_adjustment, 0.0, 1.0);
         self.crosshair_correction = clamp_f64(self.crosshair_correction, -1.0, 1.0);
         self
+    }
+}
+
+impl Preferences {
+    /// For settings written before `sigma_zoomed` existed, where a tall-resolution throw used `sigma`: when `sigma` is
+    /// already as small as a zoomed measurement (the zoomed calibration's plausible range), the player has evidently
+    /// calibrated it for zoomed throws, so they keep that value. Returns whether it changed anything.
+    pub fn adopt_sigma_for_zoomed_throws(&mut self) -> bool {
+        let (_, zoomed_max) = crate::calibration::CalibrationMethod::Zoomed.sane_range(false);
+        if f64::from(self.sigma) <= zoomed_max && self.sigma_zoomed != self.sigma {
+            self.sigma_zoomed = self.sigma;
+            return true;
+        }
+        false
+    }
+}
+
+/// Hotkeys that Ninjabrain Bot 1.5.2 does not have, unbound while verified-run mode is on (key prefixes).
+pub const VERIFIED_RUN_DISABLED_HOTKEYS: [&str; 6] = [
+    "hotkey_keep_last",
+    "hotkey_increment_n",
+    "hotkey_decrement_n",
+    "hotkey_half_increment",
+    "hotkey_half_decrement",
+    "hotkey_toggle_ignore",
+];
+
+/// The FOV Ninjabrain Bot 1.5.2 assumes for the tall resolution step (`tan(15°)`).
+pub const NINJABRAIN_FOV: f32 = 30.0;
+
+impl Preferences {
+    /// The preferences the calculator, the input handlers and the API act on. Outside verified-run mode these are
+    /// the stored ones. In verified-run mode everything oxeye adds to Ninjabrain Bot 1.5.2's inputs or results is
+    /// switched off, without touching the stored values: the classic model, no game view detection and the fixed
+    /// 30° FOV, one σ per throw type, no extra hotkeys and no control API.
+    pub fn effective(&self) -> Preferences {
+        if !self.verified_run_mode {
+            return self.clone();
+        }
+        let mut effective = Preferences {
+            stronghold_model: StrongholdModelType::Classic,
+            auto_detect_game_view: false,
+            game_fov: NINJABRAIN_FOV,
+            sigma_by_view: false,
+            half_step_hotkeys: false,
+            api_allow_control: false,
+            ..self.clone()
+        };
+        effective.unbind_verified_run_hotkeys();
+        effective
+    }
+
+    /// Keep in step with [`VERIFIED_RUN_DISABLED_HOTKEYS`]; a test checks both.
+    fn unbind_verified_run_hotkeys(&mut self) {
+        for (code, modifier) in [
+            (&mut self.hotkey_keep_last_code, &mut self.hotkey_keep_last_modifier),
+            (&mut self.hotkey_increment_n_code, &mut self.hotkey_increment_n_modifier),
+            (&mut self.hotkey_decrement_n_code, &mut self.hotkey_decrement_n_modifier),
+            (&mut self.hotkey_half_increment_code, &mut self.hotkey_half_increment_modifier),
+            (&mut self.hotkey_half_decrement_code, &mut self.hotkey_half_decrement_modifier),
+            (&mut self.hotkey_toggle_ignore_code, &mut self.hotkey_toggle_ignore_modifier),
+        ] {
+            (*code, *modifier) = (-1, -1);
+        }
     }
 }
 
@@ -379,12 +458,15 @@ impl PreferenceSection {
                 "view",
                 "size",
                 "mc_version",
+                "verified_run_mode",
             ],
             PreferenceSection::Advanced => &[
                 "sigma",
                 "sigma_manual",
                 "use_alt_std",
                 "sigma_alt",
+                "sigma_zoomed",
+                "sigma_by_view",
                 "stronghold_model",
                 "crosshair_correction",
                 "show_angle_errors",
@@ -394,6 +476,7 @@ impl PreferenceSection {
                 "enable_http_server",
                 "http_port",
                 "api_allow_control",
+                "api_local_only",
                 "save_state",
             ],
             PreferenceSection::Theme => &["theme"],
@@ -567,7 +650,11 @@ mod tests {
     }
 
     /// Preferences that Java does not have.
-    const OXEYE_ONLY_KEYS: [&str; 21] = [
+    const OXEYE_ONLY_KEYS: [&str; 25] = [
+        "sigma_zoomed",
+        "sigma_by_view",
+        "api_local_only",
+        "verified_run_mode",
         "auto_detect_game_view",
         "game_fov",
         "stronghold_model",
@@ -650,6 +737,70 @@ mod tests {
         assert_eq!(partial.mc_version, McVersion::Post119);
         assert!(partial.use_adv_statistics);
         assert!(serde_json::from_str::<Preferences>(r#"{"mc_version": 7}"#).is_err());
+    }
+
+    #[test]
+    fn verified_run_mode_overrides_only_the_effective_preferences() {
+        let mut stored = Preferences {
+            stronghold_model: StrongholdModelType::Robust,
+            auto_detect_game_view: true,
+            game_fov: 70.0,
+            sigma_by_view: true,
+            half_step_hotkeys: true,
+            api_allow_control: true,
+            sigma: 0.05,
+            ..Preferences::default()
+        };
+        let mut json = serde_json::to_value(&stored).unwrap();
+        for prefix in VERIFIED_RUN_DISABLED_HOTKEYS {
+            json[format!("{prefix}_code")] = 30.into();
+            json[format!("{prefix}_modifier")] = 2.into();
+        }
+        stored = serde_json::from_value(json).unwrap();
+        assert_eq!(stored.effective(), stored, "off: nothing is overridden");
+
+        stored.verified_run_mode = true;
+        let effective = stored.effective();
+        assert_eq!(effective.stronghold_model, StrongholdModelType::Classic);
+        assert!(!effective.auto_detect_game_view && !effective.sigma_by_view);
+        assert!(!effective.half_step_hotkeys && !effective.api_allow_control);
+        assert_eq!(effective.game_fov, NINJABRAIN_FOV);
+        let json = serde_json::to_value(&effective).unwrap();
+        for prefix in VERIFIED_RUN_DISABLED_HOTKEYS {
+            assert_eq!(json[format!("{prefix}_code")], -1, "{prefix}");
+            assert_eq!(json[format!("{prefix}_modifier")], -1, "{prefix}");
+        }
+        assert_eq!(effective.sigma, 0.05);
+        assert_eq!(stored.stronghold_model, StrongholdModelType::Robust, "the stored value is kept");
+        // Every other preference is passed through.
+        let untouched = Preferences {
+            stronghold_model: stored.stronghold_model,
+            auto_detect_game_view: stored.auto_detect_game_view,
+            game_fov: stored.game_fov,
+            sigma_by_view: stored.sigma_by_view,
+            half_step_hotkeys: stored.half_step_hotkeys,
+            api_allow_control: stored.api_allow_control,
+            ..effective.clone()
+        };
+        let mut untouched_json = serde_json::to_value(&untouched).unwrap();
+        let stored_json = serde_json::to_value(&stored).unwrap();
+        for prefix in VERIFIED_RUN_DISABLED_HOTKEYS {
+            for suffix in ["_code", "_modifier"] {
+                let key = format!("{prefix}{suffix}");
+                untouched_json[&key] = stored_json[&key].clone();
+            }
+        }
+        assert_eq!(untouched_json, stored_json);
+    }
+
+    #[test]
+    fn a_zoomed_precise_sigma_is_adopted_for_zoomed_throws() {
+        let mut eyezoom = Preferences { sigma: 0.005, ..Preferences::default() };
+        assert!(eyezoom.adopt_sigma_for_zoomed_throws());
+        assert_eq!(eyezoom.sigma_zoomed, 0.005);
+        let mut quick = Preferences::default();
+        assert!(!quick.adopt_sigma_for_zoomed_throws());
+        assert_eq!(quick.sigma_zoomed, 0.007);
     }
 
     #[test]

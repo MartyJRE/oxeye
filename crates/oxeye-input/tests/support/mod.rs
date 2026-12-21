@@ -10,7 +10,7 @@ use oxeye_core::model::ModelState;
 use oxeye_core::position::{Dimension, PlayerPosition};
 use oxeye_core::preferences::{AllAdvancementsToggleType, AngleAdjustmentType, Preferences, StrongholdModelType};
 use oxeye_core::version::McVersion;
-use oxeye_input::parse_clipboard;
+use oxeye_input::{parse_clipboard_with, WorldNames};
 
 pub struct Harness {
     pub model: ModelState,
@@ -103,7 +103,8 @@ impl Harness {
             return;
         }
         self.last_clipboard = Some(text.to_owned());
-        if let Some(input) = parse_clipboard(text) {
+        let names = if self.model.verified_run_mode() { WorldNames::Ninjabrain152 } else { WorldNames::Custom };
+        if let Some(input) = parse_clipboard_with(text, names) {
             on_clipboard_input(&mut self.model, input.into());
         }
     }

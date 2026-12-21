@@ -3,6 +3,7 @@
 pub mod api;
 pub mod app;
 pub mod assets;
+pub mod badge;
 pub mod calibration;
 pub mod core;
 pub mod input;

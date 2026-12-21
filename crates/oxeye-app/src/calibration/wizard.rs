@@ -135,8 +135,9 @@ impl CalibrationWizard {
         }
     }
 
-    fn target(&self) -> SigmaTarget {
-        SigmaTarget::of(self.method, self.manual, self.save_as_alternative)
+    fn target(&self, preferences: &Preferences) -> SigmaTarget {
+        let zoomed_sigma_in_use = preferences.effective().sigma_by_view;
+        SigmaTarget::of(self.method, self.manual, self.save_as_alternative, zoomed_sigma_in_use)
     }
 
     fn available_methods(&self) -> Vec<CalibrationMethod> {
@@ -240,7 +241,7 @@ impl CalibrationWizard {
         if can_be_alternative {
             ui.checkbox(&mut self.save_as_alternative, env.t("calibrator.save_as_alternative"));
         }
-        ui.label(env.t_with("calibrator.target", &[target_label(env, self.target())]));
+        ui.label(env.t_with("calibrator.target", &[target_label(env, self.target(env.preferences))]));
         ui.add_space(10.0);
         let mut outcome = WizardOutcome::Open;
         ui.horizontal(|ui| {
@@ -499,7 +500,7 @@ impl CalibrationWizard {
         }
         ui.separator();
 
-        let target = self.target();
+        let target = self.target(env.preferences);
         let old = target.get(env.preferences);
         let (old_certainty, new_certainty) = self.preview(env.preferences, old, estimate.sigma);
         ui.label(env.t_with("calibrator.before_after", &[target_label(env, target), fmt(old), fmt(estimate.sigma)]));
@@ -586,6 +587,7 @@ fn target_label(env: &WizardEnv, target: SigmaTarget) -> String {
         SigmaTarget::SigmaAlt => "settings.alt_standard_deviation",
         SigmaTarget::SigmaManual => "settings.standard_deviation_manual",
         SigmaTarget::SigmaBoat => "settings.boat_standard_deviation",
+        SigmaTarget::SigmaZoomed => "settings.standard_deviation_zoomed",
     };
     env.t(key).trim().trim_end_matches(':').to_owned()
 }

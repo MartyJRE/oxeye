@@ -223,7 +223,8 @@ struct Scenario {
 }
 
 fn calculator(sigma: f64, model: StrongholdModel) -> Calculator {
-    let std = StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma };
+    let std =
+        StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma, zoomed_std: None };
     Calculator::new(CalculatorSettings::new(true, VERSION).with_stronghold_model(model), std)
 }
 

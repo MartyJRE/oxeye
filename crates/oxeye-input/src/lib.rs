@@ -15,7 +15,8 @@ pub mod watcher;
 pub mod wayland;
 
 pub use clipboard::{
-    parse_clipboard, parse_f3c, parse_f3i, parse_input_1_12, ClipboardInput, F3CData, F3IData, InputData1_12,
+    parse_clipboard, parse_clipboard_with, parse_f3c, parse_f3c_with, parse_f3i, parse_input_1_12, ClipboardInput,
+    F3CData, F3IData, InputData1_12, WorldNames,
 };
 pub use hotkey::{HotkeyAction, HotkeyBinding, KeyPress, Platform};
 pub use keys::Key;

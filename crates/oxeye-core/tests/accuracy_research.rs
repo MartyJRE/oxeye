@@ -1,7 +1,7 @@
 //! Research experiments behind `docs/audit-2026-12.md`: each ignored test prints one table.
 //!
 //! `cargo test --release -p oxeye-core --test accuracy_research -- --ignored --nocapture <name>`; `SIM_N` sets the
-//! runs per row.
+//! runs per row and `SIM_THREADS` caps the threads.
 
 use std::f64::consts::PI;
 
@@ -185,7 +185,8 @@ fn stats(samples: &[Outcome]) -> Stats {
 }
 
 fn parallel<T: Send + Clone + Default>(iterations: usize, f: impl Fn(u64) -> T + Sync) -> Vec<T> {
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let available = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let threads = std::env::var("SIM_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(available);
     let per = iterations.div_ceil(threads).max(1);
     let mut out = vec![T::default(); iterations];
     std::thread::scope(|s| {
@@ -363,7 +364,7 @@ fn calculator(std: StandardDeviationSettings, model: StrongholdModel) -> Calcula
 }
 
 fn uniform_std(sigma: f64) -> StandardDeviationSettings {
-    StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma }
+    StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma, zoomed_std: None }
 }
 
 fn robust() -> StrongholdModel {
@@ -378,21 +379,48 @@ fn triangulate(calc: &Calculator, throws: &[EnderEyeThrow], strongholds: &[Chunk
 #[test]
 #[ignore = "research table; run with --ignored --nocapture"]
 fn per_throw_sigma_in_mixed_sessions() {
+    use oxeye_core::endereye::DetectedGameView;
+    use oxeye_core::model::input::EnderEyeThrowFactory;
+    use oxeye_core::preferences::Preferences;
+
     let n = iterations(2000);
     let (quick, careful) = (0.1, 0.007);
     println!("\n### Mixed sessions: quick throws (sigma {quick}) and zoomed throws (sigma {careful}), n={n} per row\n");
     println!("| session | sigma used | hit | mean cert | Brier | ECE |");
     println!("|---|---|---|---|---|---|");
-    let sessions: [(&str, &[bool]); 4] = [
+    let sessions: [(&str, &[bool]); 6] = [
         ("quick, zoomed", &[false, true]),
         ("zoomed, quick", &[true, false]),
         ("quick, quick, zoomed", &[false, false, true]),
         ("zoomed, quick, zoomed", &[true, false, true]),
+        ("quick, quick (clean)", &[false, false]),
+        ("zoomed, zoomed (clean)", &[true, true]),
     ];
-    let per_throw = StandardDeviationSettings { std: quick, alt_std: careful, manual_std: quick, boat_std: quick };
-    let settings = [("per throw", per_throw), ("all quick", uniform_std(quick)), ("all zoomed", uniform_std(careful))];
+    let alt = StandardDeviationSettings {
+        std: quick,
+        alt_std: careful,
+        manual_std: quick,
+        boat_std: quick,
+        zoomed_std: None,
+    };
+    let by_view = StandardDeviationSettings { zoomed_std: Some(careful), ..uniform_std(quick) };
+    // The shipped classification: a tall window (16384 px) on a 1080p display is zoomed, a 1080 px window is not.
+    let preferences = Preferences { sigma_by_view: true, ..Preferences::default() };
+    let display = Some(1080.0);
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        AltHotkey,
+        ByView,
+        Uniform,
+    }
+    let settings = [
+        ("per throw: sigma_by_view", by_view, Kind::ByView),
+        ("per throw: alt sigma", alt, Kind::AltHotkey),
+        ("all quick", uniform_std(quick), Kind::Uniform),
+        ("all zoomed", uniform_std(careful), Kind::Uniform),
+    ];
     for (name, session) in sessions {
-        for (setting, std) in settings {
+        for (setting, std, kind) in settings {
             let calc = calculator(std, robust());
             let samples = parallel(n, |i| {
                 let mut rng = Rng::new(0xB0B + 104729 * i);
@@ -402,9 +430,20 @@ fn per_throw_sigma_in_mixed_sessions() {
                     .map(|&zoomed| {
                         let (x, z, truth) = walk.next(&mut rng);
                         let sigma = if zoomed { careful } else { quick };
-                        let kind = if zoomed { EnderEyeThrowType::NormalWithAltStd } else { EnderEyeThrowType::Normal };
                         let angle = round_to(truth + rng.gaussian() * sigma, 0.01);
-                        EnderEyeThrow::new(x, z, angle, -31.6, 0.0, 0, kind)
+                        let throw_type = if kind == Kind::AltHotkey && zoomed {
+                            EnderEyeThrowType::NormalWithAltStd
+                        } else {
+                            EnderEyeThrowType::Normal
+                        };
+                        let throw = EnderEyeThrow::new(x, z, angle, -31.6, 0.0, 0, throw_type);
+                        if kind != Kind::ByView {
+                            return throw;
+                        }
+                        let height = if zoomed { 16384.0 } else { 1080.0 };
+                        let throw =
+                            throw.with_detected_view(DetectedGameView { height: Some(height), fov: Some(30.0) });
+                        throw.with_zoomed(EnderEyeThrowFactory::uses_zoomed_sigma(&preferences, &throw, display))
                     })
                     .collect();
                 triangulate(&calc, &throws, &walk.strongholds)

@@ -11,7 +11,9 @@ use oxeye_core::model::input::{on_clipboard_input, ActiveInstanceInputHandler, H
 use oxeye_core::model::input_data::MinecraftWorld;
 use oxeye_core::model::ModelState;
 use oxeye_core::preferences::Preferences;
-use oxeye_input::{hotkey_action, model_hotkey, parse_clipboard, ClipboardInput, HotkeyAction, KeyboardListener};
+use oxeye_input::{
+    hotkey_action, model_hotkey, parse_clipboard_with, ClipboardInput, HotkeyAction, KeyboardListener, WorldNames,
+};
 use oxeye_platform::mcinstance::{InstanceEvent, WorldFile};
 use oxeye_platform::prefs::PrefsStore;
 use oxeye_platform::savestate::SaveStateFile;
@@ -190,13 +192,13 @@ impl Core {
     }
 
     pub fn add_publisher(&mut self, mut publisher: Box<dyn StatePublisher>) {
-        publisher.preferences_changed(self.model.preferences());
+        publisher.preferences_changed(self.model.effective_preferences());
         publisher.publish(&self.model);
         self.publishers.push(publisher);
     }
 
     pub fn set_input(&mut self, input: InputHandles) {
-        input.apply_preferences(self.model.preferences());
+        input.apply_preferences(self.model.effective_preferences());
         self.keyboard = Some(input.listener());
         self.hotkeys_available = input.hotkeys_available();
         self.supports_world_reading = input.supports_world_reading();
@@ -307,7 +309,7 @@ impl Core {
 
     pub fn on_clipboard(&mut self, input: ClipboardInput) {
         if let Some(sink) = &self.calibration {
-            let preferences = Box::new(self.model.preferences().clone());
+            let preferences = Box::new(self.model.effective_preferences().clone());
             let _ = sink.send(CalibrationInput::Clipboard(input, preferences, self.game_view.view));
             return;
         }
@@ -315,10 +317,16 @@ impl Core {
         self.after_change();
     }
 
-    /// The latest game window reading; new detailed throws record it.
+    /// The latest game window reading; new detailed throws record it. Verified-run mode keeps none.
     pub fn set_game_view(&mut self, reading: GameViewReading) {
+        let reading = if self.model.verified_run_mode() { GameViewReading::default() } else { reading };
         self.game_view = reading;
         self.model.set_detected_game_view(reading.view);
+    }
+
+    /// Height in physical pixels of the display the window is on, which tells a zoomed game window apart.
+    pub fn set_display_height(&mut self, height: Option<f64>) {
+        self.model.set_display_height(height);
     }
 
     pub fn game_view(&self) -> GameViewReading {
@@ -339,12 +347,16 @@ impl Core {
     }
 
     fn on_api_command(&mut self, command: ApiCommand) {
+        // The server refuses control requests in verified-run mode; this catches ones queued just before.
+        if !self.model.effective_preferences().api_allow_control {
+            return;
+        }
         match command {
             ApiCommand::Hotkey(hotkey) => {
                 self.on_hotkey(hotkey_action(hotkey));
             }
             ApiCommand::Clipboard(text) => {
-                if let Some(input) = parse_clipboard(&text) {
+                if let Some(input) = parse_clipboard_with(&text, world_names(self.model.effective_preferences())) {
                     self.on_clipboard(input);
                 }
             }
@@ -353,7 +365,7 @@ impl Core {
 
     pub fn on_hotkey(&mut self, action: HotkeyAction) -> Option<WindowRequest> {
         if let Some(sink) = &self.calibration {
-            let preferences = Box::new(self.model.preferences().clone());
+            let preferences = Box::new(self.model.effective_preferences().clone());
             match action {
                 HotkeyAction::Increment => drop(sink.send(CalibrationInput::Increment(preferences))),
                 HotkeyAction::Decrement => drop(sink.send(CalibrationInput::Decrement(preferences))),
@@ -390,11 +402,19 @@ impl Core {
     }
 
     /// Entry point for the options window: applies new preferences with all their consequences and saves them.
-    pub fn update_preferences(&mut self, preferences: Preferences) {
+    /// Verified-run mode only changes while no throws are recorded.
+    pub fn update_preferences(&mut self, mut preferences: Preferences) {
         let old = self.model.preferences();
         let auto_reset_before = (old.auto_reset, old.auto_reset_minutes);
+        if preferences.verified_run_mode != old.verified_run_mode && !self.model.throws().is_empty() {
+            preferences.verified_run_mode = old.verified_run_mode;
+        }
         self.model.update_preferences(preferences);
+        if self.model.verified_run_mode() {
+            self.set_game_view(GameViewReading::default());
+        }
         let prefs = self.model.preferences().clone();
+        let effective = self.model.effective_preferences().clone();
         if (prefs.auto_reset, prefs.auto_reset_minutes) != auto_reset_before {
             self.last_change = Instant::now();
         }
@@ -403,10 +423,10 @@ impl Core {
         self.overlay.set_settings(overlay_settings(&prefs), now, &mut || overlay_view(model, i18n, themes));
         self.overlay.mark_changed(now, &mut || overlay_view(model, i18n, themes));
         if let Some(input) = &self.input {
-            input.apply_preferences(&prefs);
+            input.apply_preferences(&effective);
         }
         for publisher in &mut self.publishers {
-            publisher.preferences_changed(&prefs);
+            publisher.preferences_changed(&effective);
             publisher.publish(&self.model);
         }
         self.save_preferences();
@@ -517,6 +537,15 @@ impl Core {
     }
 }
 
+/// Verified-run mode reads world names like Ninjabrain Bot 1.5.2.
+pub fn world_names(effective: &Preferences) -> WorldNames {
+    if effective.verified_run_mode {
+        WorldNames::Ninjabrain152
+    } else {
+        WorldNames::Custom
+    }
+}
+
 fn overlay_settings(preferences: &Preferences) -> OverlaySettings {
     OverlaySettings {
         enabled: preferences.use_overlay,
@@ -604,6 +633,7 @@ mod tests {
         use oxeye_core::model::input_data::Hotkey;
         let dir = tempfile::tempdir().unwrap();
         let mut core = core(dir.path());
+        core.update_preferences(Preferences { api_allow_control: true, ..core.model().preferences().clone() });
         let handler = core.api_command_handler();
         handler(ApiCommand::Clipboard(THROWS[0].to_owned()));
         handler(ApiCommand::Clipboard("not a position".to_owned()));
@@ -616,6 +646,45 @@ mod tests {
         handler(ApiCommand::Hotkey(Hotkey::Reset));
         core.tick();
         assert!(core.model().throws().is_empty());
+    }
+
+    #[test]
+    fn verified_run_mode_drops_queued_api_commands_and_reads_world_names_like_1_5_2() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        let verified = Preferences { verified_run_mode: true, api_allow_control: true, ..Preferences::default() };
+        core.update_preferences(verified);
+        let handler = core.api_command_handler();
+        handler(ApiCommand::Clipboard(THROWS[0].to_owned()));
+        core.tick();
+        assert!(core.model().throws().is_empty(), "control is off in verified-run mode");
+        assert_eq!(world_names(core.model().effective_preferences()), WorldNames::Ninjabrain152);
+    }
+
+    #[test]
+    fn verified_run_mode_only_switches_with_no_throws_and_keeps_no_game_view() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        let on = Preferences { verified_run_mode: true, ..core.model().preferences().clone() };
+        core.update_preferences(on.clone());
+        assert!(!core.model().verified_run_mode(), "blocked while a throw is recorded");
+        core.on_button(|m| m.reset());
+        let reading = GameViewReading {
+            view: DetectedGameView { height: Some(16384.0), fov: Some(70.0) },
+            exact: true,
+            mouse_sensitivity: Some(0.5),
+        };
+        core.set_game_view(reading);
+        core.update_preferences(on);
+        assert!(core.model().verified_run_mode());
+        assert_eq!(core.game_view(), GameViewReading::default());
+        core.set_game_view(reading);
+        assert_eq!(core.model().detected_game_view(), DetectedGameView::default());
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        let off = Preferences { verified_run_mode: false, ..core.model().preferences().clone() };
+        core.update_preferences(off);
+        assert!(core.model().verified_run_mode(), "and blocked again until the next reset");
     }
 
     #[test]

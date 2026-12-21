@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::io::{self, Cursor, Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -102,7 +102,18 @@ impl ApiServer {
         snapshot: ApiSnapshot,
         control: Option<Control>,
     ) -> io::Result<Self> {
-        let server = Server::http(("0.0.0.0", port)).map_err(|e| io::Error::other(e.to_string()))?;
+        Self::start_on(IpAddr::V4(Ipv4Addr::UNSPECIFIED), port, version, snapshot, control)
+    }
+
+    /// Like [`start_with_control`](Self::start_with_control) on one address, such as loopback only.
+    pub fn start_on(
+        ip: IpAddr,
+        port: u16,
+        version: &str,
+        snapshot: ApiSnapshot,
+        control: Option<Control>,
+    ) -> io::Result<Self> {
+        let server = Server::http((ip, port)).map_err(|e| io::Error::other(e.to_string()))?;
         let addr = server.server_addr().to_ip().expect("tcp listener");
         let server = Arc::new(server);
         let snapshot = Arc::new(snapshot);
@@ -271,14 +282,14 @@ fn respond_to_control(
 
 fn handle(shared: &Arc<Shared>, request: Request) {
     match route(request.url()) {
-        Route::Action(_) if !matches!(request.method(), Method::Get | Method::Post) => {
-            let _ = request.respond(Response::new(StatusCode(400), Vec::new(), io::empty(), None, None));
+        // A GET can be sent by any web page (an image tag carries no Origin), so control is POST only.
+        Route::Action(_) | Route::InputKeys | Route::InputClipboard if *request.method() != Method::Post => {
+            let response =
+                Response::from_string("Method Not Allowed").with_status_code(405).with_header(header("Allow", "POST"));
+            let _ = request.respond(response);
         }
         Route::Action(hotkey) => {
             respond_to_control(shared, request, "success", |_| Some(vec![ApiCommand::Hotkey(hotkey)]));
-        }
-        Route::InputKeys | Route::InputClipboard if *request.method() != Method::Post => {
-            let _ = request.respond(Response::new(StatusCode(400), Vec::new(), io::empty(), None, None));
         }
         Route::InputKeys => respond_to_control(shared, request, "success", |body| {
             Some(control::parse_input_keys(body)?.into_iter().map(ApiCommand::Hotkey).collect())

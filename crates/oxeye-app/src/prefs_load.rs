@@ -32,7 +32,13 @@ fn imported_from_java(platform: Platform) -> Option<Preferences> {
         preferences.settings_version = UNVERSIONED;
     }
     upgrade_preferences(&mut preferences, platform);
+    preferences.adopt_sigma_for_zoomed_throws();
     Some(preferences)
+}
+
+/// Settings saved before `sigma_zoomed` existed; see [`Preferences::adopt_sigma_for_zoomed_throws`].
+fn predates_sigma_zoomed(store: &PrefsStore) -> bool {
+    std::fs::read_to_string(store.path()).is_ok_and(|text| !text.contains("\"sigma_zoomed\""))
 }
 
 /// Reads a file that does not parse as a whole key by key, so one bad value (a hand edit, a choice written by a
@@ -70,13 +76,19 @@ fn load_preferences_for(
     let (mut preferences, changed) = if store.exists() {
         match store.load::<Preferences>() {
             Ok(mut preferences) => {
-                let changed = upgrade_preferences(&mut preferences, platform);
+                let mut changed = upgrade_preferences(&mut preferences, platform);
+                if predates_sigma_zoomed(store) {
+                    changed |= preferences.adopt_sigma_for_zoomed_throws();
+                }
                 (preferences, changed)
             }
             Err(e) => {
                 eprintln!("Could not load preferences, keeping the values that are valid: {e}");
                 let mut preferences = salvage(store);
                 upgrade_preferences(&mut preferences, platform);
+                if predates_sigma_zoomed(store) {
+                    preferences.adopt_sigma_for_zoomed_throws();
+                }
                 return preferences.clamped();
             }
         }
@@ -156,6 +168,22 @@ mod tests {
         let loaded = load_preferences_for(Some(&store), Platform::Linux, |_| panic!("must not import"));
         assert_eq!(loaded, Preferences::default());
         assert_eq!(std::fs::read_to_string(path.with_extension("json.invalid")).unwrap(), "{ not json");
+    }
+
+    #[test]
+    fn settings_from_before_the_zoomed_sigma_keep_a_zoomed_precise_sigma_for_zoomed_throws() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("preferences.json");
+        std::fs::write(&path, r#"{"settings_version":3,"sigma":0.006}"#).unwrap();
+        let store = PrefsStore::at(path.clone());
+        let loaded = load_preferences_for(Some(&store), Platform::Linux, |_| panic!("must not import"));
+        assert_eq!(loaded.sigma_zoomed, 0.006);
+        assert!(std::fs::read_to_string(&path).unwrap().contains("\"sigma_zoomed\""), "written back once");
+
+        let later = Preferences { sigma: 0.004, sigma_zoomed: 0.01, ..Default::default() };
+        store.save(&later).unwrap();
+        let loaded = load_preferences_for(Some(&store), Platform::Linux, |_| panic!("must not import"));
+        assert_eq!(loaded.sigma_zoomed, 0.01, "a stored zoomed σ is never replaced");
     }
 
     #[test]

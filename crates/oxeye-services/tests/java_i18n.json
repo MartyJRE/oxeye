@@ -12409,7 +12409,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12705,7 +12716,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13000,7 +13022,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13295,7 +13328,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13590,7 +13634,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13885,7 +13940,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14183,7 +14249,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14478,7 +14555,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14773,7 +14861,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15068,7 +15167,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15363,7 +15473,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15658,7 +15779,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15953,7 +16085,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16248,7 +16391,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16543,7 +16697,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16838,7 +17003,18 @@
       "settings.calibration_history": "Calibration history",
       "settings.calibration_history_entry": "%s, %s: %s (was %s)",
       "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
-      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)",
+      "settings.verified_run_mode": "Verified-run mode (Ninjabrain Bot 1.5.2 behaviour, for submitted runs)",
+      "settings.verified_run_mode_explanation": "Switches off everything oxeye adds to Ninjabrain Bot 1.5.2's calculation: the robust model, game window and options.txt reading, the extra hotkeys, ignore and trust overrides, the zoomed standard deviation, the control API and custom world names. A badge with the version and build is shown under the window and the OBS overlay. Speedrun moderators have not approved oxeye yet, and the badge is a convention for verifiers, not proof: anyone can change an open-source program.",
+      "settings.verified_run_mode_reset_first": "Reset the calculator first: verified-run mode can only be switched while no throws are recorded.",
+      "settings.verified_run_mode_forced": "Off while verified-run mode is on.",
+      "settings.sigma_by_view": "Zoomed standard deviation for throws measured in a tall resolution",
+      "settings.sigma_by_view_explanation": "A throw whose game window was a tall resolution at F3+C (at least four times the display height, or the tall resolution height) uses the zoomed standard deviation and is marked Z in the throw list. Needs game view auto-detection. The guided calibration's zoomed method calibrates it.",
+      "settings.standard_deviation_zoomed": "Standard deviation (zoomed):",
+      "settings.api_local_only": "API: listen on this computer only",
+      "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
+      "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
     }
   }
 }

@@ -28,7 +28,7 @@ fn main() -> eframe::Result {
     let core = Core::new(preferences.clone(), store, SaveStateFile::in_temp_dir(), Box::new(wake.clone()));
     let initial_size = {
         let overlay = core.view().overlay;
-        let (width, height) = Renderer::new(core.i18n().clone()).frame_size(&overlay);
+        let (width, height) = Renderer::new(core.i18n().clone()).image_size(&overlay);
         Vec2::new(width as f32, height as f32)
     };
     let core = Arc::new(Mutex::new(core));

@@ -2,6 +2,7 @@
 //! looks at anything else. Text that Java formats with `I18n` or `String.format` is formatted by the
 //! renderer from the numbers given here, so the app does not need to know the layout rules.
 
+use crate::badge::RunModeBadge;
 use crate::theme::{Rgba, Theme};
 
 /// `SizePreference`: the window scale. All values are pixels.
@@ -209,6 +210,8 @@ pub struct ThrowRow {
     pub error: Option<f64>,
     pub kind: ThrowKind,
     pub status: ThrowStatus,
+    /// Measured in a tall game view and calculated with the zoomed σ.
+    pub zoomed: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,6 +241,8 @@ pub struct OverlayView {
     pub throws: Vec<ThrowRow>,
     /// Fossil number while divine mode has a fossil set (adds a row above the throws).
     pub divine_fossil: Option<i32>,
+    /// Drawn below the window on every image, including the blank ones.
+    pub badge: RunModeBadge,
 }
 
 impl OverlayView {

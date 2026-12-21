@@ -14,7 +14,7 @@ impl F3ILocationInputHandler {
         }
         if model.all_advancements_mode_enabled() {
             // Only 1.20+ AA mode uses the general location.
-            if model.preferences().one_dot_twenty_plus_aa && model.preferences().all_advancements {
+            if model.effective_preferences().one_dot_twenty_plus_aa && model.effective_preferences().all_advancements {
                 model.execute_immediately(&[&SetAllAdvancementsGeneralLocationAction::new(f3i_data)]);
             }
         } else {

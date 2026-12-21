@@ -101,7 +101,7 @@ impl Calibrator {
         Self {
             calculator: Calculator::new(
                 calculator_settings,
-                StandardDeviationSettings { std: 0.2, alt_std: 0.2, manual_std: 0.2, boat_std: 0.2 },
+                StandardDeviationSettings { std: 0.2, alt_std: 0.2, manual_std: 0.2, boat_std: 0.2, zoomed_std: None },
             ),
             throw_list: ListComponent::new(100),
             ready_to_calibrate: false,

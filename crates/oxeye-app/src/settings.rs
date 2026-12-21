@@ -78,6 +78,8 @@ pub struct SettingsEnv<'a> {
     pub api_error: Option<String>,
     pub platform: Platform,
     pub calibrations: Vec<CalibrationRecord>,
+    /// Verified-run mode can only be switched with no throws recorded.
+    pub throws_recorded: bool,
 }
 
 impl SettingsEnv<'_> {
@@ -264,6 +266,8 @@ impl SettingsWindow {
     // ---- basic ----
 
     fn basic(&mut self, ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+        verified_run_mode_row(ui, env, p);
+        ui.separator();
         ui.columns(2, |cols| {
             let ui = &mut cols[0];
             checkbox_row(ui, &env.t("settings.show_nether_coordinates"), &mut p.show_nether_coords, true, None);
@@ -363,8 +367,16 @@ impl SettingsWindow {
                 (StrongholdModelType::Classic, env.t("settings.stronghold_model.classic")),
                 (StrongholdModelType::Robust, env.t("settings.stronghold_model.robust")),
             ];
-            radio_row(ui, &env.t("settings.stronghold_model"), &mut p.stronghold_model, &models, false, true);
+            let free = !p.verified_run_mode;
+            radio_row(ui, &env.t("settings.stronghold_model"), &mut p.stronghold_model, &models, false, free);
             explanation(ui, &env.t("settings.stronghold_model_explanation"));
+            forced_note(ui, env, free);
+            checkbox_row(ui, &env.t("settings.sigma_by_view"), &mut p.sigma_by_view, free, None);
+            explanation(ui, &env.t("settings.sigma_by_view_explanation"));
+            forced_note(ui, env, free);
+            let zoomed = free && p.sigma_by_view;
+            float_row(ui, &env.t("settings.standard_deviation_zoomed"), &mut p.sigma_zoomed, spec_sigma(), zoomed);
+            env.show_last_calibration(ui, SigmaTarget::SigmaZoomed);
 
             let ui = &mut cols[1];
             double_row(
@@ -402,7 +414,11 @@ impl SettingsWindow {
             if let Some(error) = &env.api_error {
                 ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), error);
             }
-            checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, api_enabled, None);
+            checkbox_row(ui, &env.t("settings.api_local_only"), &mut p.api_local_only, api_enabled, None);
+            explanation(ui, &env.t("settings.api_local_only_explanation"));
+            let control = api_enabled && !p.verified_run_mode;
+            checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, control, None);
+            forced_note(ui, env, !p.verified_run_mode);
             checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
         });
         self.calibration_history(ui, env);
@@ -530,6 +546,7 @@ impl SettingsWindow {
             (SigmaTarget::Sigma, "settings.standard_deviation"),
             (SigmaTarget::SigmaManual, "settings.standard_deviation_manual"),
             (SigmaTarget::SigmaAlt, "settings.alt_standard_deviation"),
+            (SigmaTarget::SigmaZoomed, "settings.standard_deviation_zoomed"),
             (SigmaTarget::SigmaBoat, "settings.boat_standard_deviation"),
         ];
         for (target, key) in targets {
@@ -602,11 +619,16 @@ impl SettingsWindow {
             ("settings.toggle_ignore_last_throw", HotkeyAction::ToggleIgnoreLastThrow),
             ("settings.keep_only_most_recent_throw", HotkeyAction::KeepOnlyMostRecentThrow),
         ];
+        // Ninjabrain Bot 1.5.2 has none of the hotkeys below the reset/undo/lock group.
+        let free = !p.verified_run_mode;
         for (key, action) in rows {
-            self.hotkey_row(ui, env, &env.t(key), action, p, true);
+            let in_ninjabrain = oxeye_input::model_hotkey(action).is_none_or(|h| h.in_ninjabrain_1_5_2());
+            self.hotkey_row(ui, env, &env.t(key), action, p, in_ninjabrain || free);
         }
+        forced_note(ui, env, free);
         titled_divider(ui, &env.t("settings.adjustment_hotkeys"));
-        int_row(ui, &env.t("settings.adjustment_multiple"), &mut p.adjustment_multiple, 2, 100, true);
+        forced_note(ui, env, free);
+        int_row(ui, &env.t("settings.adjustment_multiple"), &mut p.adjustment_multiple, 2, 100, free);
         let multiple = p.adjustment_multiple;
         self.hotkey_row(
             ui,
@@ -614,7 +636,7 @@ impl SettingsWindow {
             &env.t_with("settings.up_n_to_last_angle", &[Arg::Int(i64::from(multiple))]),
             HotkeyAction::IncrementByN,
             p,
-            true,
+            free,
         );
         self.hotkey_row(
             ui,
@@ -622,10 +644,10 @@ impl SettingsWindow {
             &env.t_with("settings.down_n_to_last_angle", &[Arg::Int(i64::from(multiple))]),
             HotkeyAction::DecrementByN,
             p,
-            true,
+            free,
         );
-        checkbox_row(ui, &env.t("settings.half_step_hotkeys"), &mut p.half_step_hotkeys, true, None);
-        let half = p.half_step_hotkeys;
+        checkbox_row(ui, &env.t("settings.half_step_hotkeys"), &mut p.half_step_hotkeys, free, None);
+        let half = free && p.half_step_hotkeys;
         self.hotkey_row(ui, env, &env.t("settings.up_half_to_last_angle"), HotkeyAction::HalfIncrement, p, half);
         self.hotkey_row(ui, env, &env.t("settings.down_half_to_last_angle"), HotkeyAction::HalfDecrement, p, half);
     }
@@ -839,9 +861,11 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
         AngleAdjustmentType::Tall => {
             explanation(ui, &env.t("settings.tall_resolution_explanation"));
             ui.add_space(4.0);
-            checkbox_row(ui, &env.t("settings.auto_detect_game_view"), &mut p.auto_detect_game_view, true, None);
+            let free = !p.verified_run_mode;
+            checkbox_row(ui, &env.t("settings.auto_detect_game_view"), &mut p.auto_detect_game_view, free, None);
             explanation(ui, &env.t("settings.auto_detect_game_view_explanation"));
-            if p.auto_detect_game_view {
+            forced_note(ui, env, free);
+            if free && p.auto_detect_game_view {
                 explanation(ui, &detected_game_view_text(env));
                 if env.game_view.view.height.is_some() && !env.game_view.exact {
                     explanation(ui, &env.t("settings.game_view_estimated"));
@@ -854,7 +878,7 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
                 NumberSpec::new(1.0, 16384.0, 0),
                 true,
             );
-            float_row(ui, &env.t("settings.game_fov"), &mut p.game_fov, NumberSpec::new(1.0, 170.0, 1), true);
+            float_row(ui, &env.t("settings.game_fov"), &mut p.game_fov, NumberSpec::new(1.0, 170.0, 1), free);
         }
         AngleAdjustmentType::Custom => {
             double_row(
@@ -866,6 +890,23 @@ fn angle_adjustment(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
             );
         }
         AngleAdjustmentType::Subpixel => {}
+    }
+}
+
+/// The switch for verified-run mode, which only works with no throws recorded.
+fn verified_run_mode_row(ui: &mut Ui, env: &SettingsEnv, p: &mut Preferences) {
+    let switchable = !env.throws_recorded;
+    checkbox_row(ui, &env.t("settings.verified_run_mode"), &mut p.verified_run_mode, switchable, None);
+    explanation(ui, &env.t("settings.verified_run_mode_explanation"));
+    if !switchable {
+        ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), env.t("settings.verified_run_mode_reset_first"));
+    }
+}
+
+/// Under a control that verified-run mode switched off.
+fn forced_note(ui: &mut Ui, env: &SettingsEnv, free: bool) {
+    if !free {
+        explanation(ui, &env.t("settings.verified_run_mode_forced"));
     }
 }
 

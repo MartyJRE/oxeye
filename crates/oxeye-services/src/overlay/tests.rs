@@ -4,6 +4,7 @@ use std::rc::Rc;
 use tiny_skia::Pixmap;
 
 use super::*;
+use crate::badge::{RunModeBadge, BADGE_HEIGHT};
 use crate::i18n::I18n;
 use crate::theme::{Rgba, ThemeRegistry};
 
@@ -44,6 +45,7 @@ fn sample_view(main: MainContent) -> OverlayView {
                 error: Some(0.012),
                 kind: ThrowKind::Normal,
                 status: ThrowStatus::Normal,
+                zoomed: true,
             },
             ThrowRow {
                 x: 1.0,
@@ -53,9 +55,11 @@ fn sample_view(main: MainContent) -> OverlayView {
                 error: Some(-0.4),
                 kind: ThrowKind::Boat,
                 status: ThrowStatus::Normal,
+                zoomed: false,
             },
         ],
         divine_fossil: None,
+        badge: RunModeBadge::new(false, "1.5.2", "dev"),
     }
 }
 
@@ -120,7 +124,7 @@ fn render_matches_frame_size_and_uses_theme_colors() {
     let view = sample_view(triangulation());
     let image = r.render(&view);
     let (w, h) = r.frame_size(&view);
-    assert_eq!((image.width(), image.height()), (w, h));
+    assert_eq!((image.width(), image.height()), (w, h + BADGE_HEIGHT as u32));
     let t = &view.theme;
     assert_eq!(pixel(&image, 1, 1), t.strongest, "title bar");
     // header row of the detailed table
@@ -218,8 +222,46 @@ fn blank_is_transparent_and_same_size() {
     let r = renderer();
     let view = sample_view(triangulation());
     let blank = r.blank(&view);
-    assert_eq!((blank.width(), blank.height()), r.frame_size(&view));
-    assert!(blank.data().iter().all(|b| *b == 0));
+    assert_eq!((blank.width(), blank.height()), r.image_size(&view));
+    let window_bytes = (r.frame_size(&view).0 * r.frame_size(&view).1 * 4) as usize;
+    assert!(blank.data()[..window_bytes].iter().all(|b| *b == 0));
+}
+
+fn badge_strip_has(image: &Pixmap, r: &Renderer, view: &OverlayView, color: Rgba) -> bool {
+    let (w, h) = r.frame_size(view);
+    (h..h + BADGE_HEIGHT as u32).all(|y| pixel(image, 0, y) == color && pixel(image, w - 1, y) == color)
+}
+
+#[test]
+fn the_badge_is_drawn_on_every_image_and_ignores_the_theme() {
+    let r = renderer();
+    for verified in [false, true] {
+        let mut view = sample_view(triangulation());
+        view.badge = RunModeBadge::new(verified, "0.1.0", "abc1234");
+        let (background, _) = view.badge.colors();
+        let registry = ThemeRegistry::load("a", "");
+        for uid in [1, 2, 3] {
+            view.theme = registry.get(uid).clone();
+            for image in
+                [r.render(&view), r.blank(&view), r.render(&OverlayView { main: MainContent::Idle, ..view.clone() })]
+            {
+                assert!(badge_strip_has(&image, &r, &view, background), "verified {verified}, theme {uid}");
+                let (w, h) = r.frame_size(&view);
+                let strip = (h..h + BADGE_HEIGHT as u32).flat_map(|y| (0..w).map(move |x| (x, y)));
+                assert!(strip.into_iter().any(|(x, y)| pixel(&image, x, y) != background), "the text is drawn");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_verified_and_practice_badges_differ() {
+    let r = renderer();
+    let mut view = sample_view(triangulation());
+    let practice = r.blank(&view);
+    view.badge.verified = true;
+    let verified = r.blank(&view);
+    assert_ne!(practice.data(), verified.data());
 }
 
 // ---- controller ----
@@ -237,7 +279,10 @@ enum Event {
 
 impl ImageWriter for Recorder {
     fn write(&mut self, image: &Pixmap) {
-        let blank = image.data().iter().all(|b| *b == 0);
+        // Blank means the window part is transparent; the badge strip below it is always drawn.
+        let window_rows = image.height() as usize - BADGE_HEIGHT as usize;
+        let window = &image.data()[..window_rows * image.width() as usize * 4];
+        let blank = window.iter().all(|b| *b == 0);
         self.events.borrow_mut().push(Event::Write { blank });
     }
     fn delete(&mut self) {
@@ -381,9 +426,10 @@ fn png_writer_writes_and_deletes_the_file() {
     let view = sample_view(triangulation());
     writer.write(&r.render(&view));
     let decoded = Pixmap::load_png(&path).unwrap();
-    assert_eq!((decoded.width(), decoded.height()), r.frame_size(&view));
+    assert_eq!((decoded.width(), decoded.height()), r.image_size(&view));
     writer.write(&r.blank(&view));
-    assert!(Pixmap::load_png(&path).unwrap().data().iter().all(|b| *b == 0));
+    let blank = Pixmap::load_png(&path).unwrap();
+    assert_eq!(pixel(&blank, 1, 1).a, 0, "the window part is transparent");
     writer.delete();
     assert!(!path.exists());
     std::fs::remove_dir_all(dir).unwrap();
@@ -410,4 +456,7 @@ fn dump_samples_for_manual_inspection() {
     view.options.size = SizeSetting::Medium;
     view.divine_fossil = Some(5);
     r.render(&view).save_png(format!("{dir}/basic_medium.png")).unwrap();
+    view.badge.verified = true;
+    r.render(&view).save_png(format!("{dir}/verified.png")).unwrap();
+    r.blank(&view).save_png(format!("{dir}/verified_blank.png")).unwrap();
 }

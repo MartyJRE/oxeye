@@ -50,6 +50,7 @@ pub fn run_settings(ui: &mut Ui, window: &mut SettingsWindow, core: &SharedCore)
             api_error: core.publisher_errors().into_iter().next(),
             platform: Platform::current(),
             calibrations: core.calibration_history().records().to_vec(),
+            throws_recorded: !core.model().throws().is_empty(),
         };
         window.show(ui, &env, &mut preferences)
     };

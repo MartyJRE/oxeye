@@ -46,15 +46,19 @@ On first start, oxeye imports your existing Ninjabrain Bot settings once. It onl
 - **Guided calibration:** the standard deviation calibration checks your settings against the game, rejects bad throws with the reason, flags outliers, offers to fix a crosshair offset and shows how the certainty changes before saving (see the FAQ).
 - **Game height and FOV detection:** the window height (Windows, macOS, X11) and the FOV from `options.txt` are read when F3+C comes in and used for the tall-resolution pixel steps, so they no longer need to be typed in. The manual values remain as an override.
 - **More hotkeys:** keep only the most recent throw, ignore the last throw, `+N` and `-N` steps to the last angle (N is configurable) and half steps. The auto reset time is configurable too.
-- **Configurable API port:** the HTTP API listens on 52533 by default. If that port is taken, or reserved by Windows (Hyper-V can reserve it), the advanced settings show an error and you can pick another (1024 to 65535). Changing it restarts the server.
-- **Action API:** with "Allow control through the API" switched on (off by default), these endpoints run the same actions as the hotkeys, with `GET` or `POST`:
+- **Verified-run mode:** one switch that limits oxeye to what Ninjabrain Bot 1.5.2 does, for runs you submit, and shows a badge with the version and build under the window and the OBS overlay (see the FAQ).
+- **Zoomed standard deviation:** a throw whose game window was a tall resolution at F3+C (EyeZoom and similar) uses its own standard deviation (default 0.007, set by the guided calibration's zoomed method) and is marked `Z` in the throw list. In simulated sessions mixing quick and zoomed throws this raised the hit rate from 69% to 91% with two eyes. On by default; it needs game height detection.
+- **Configurable API port:** the HTTP API listens on 52533 by default. If that port is taken, or reserved by Windows (Hyper-V can reserve it), the advanced settings show an error and you can pick another (1024 to 65535). Changing it restarts the server. Like Ninjabrain Bot, it listens on every network interface so a second streaming PC can read it; "API: listen on this computer only" restricts it to `127.0.0.1`.
+- **Action API:** with "Allow control through the API" switched on (off by default), these endpoints run the same actions as the hotkeys. They only accept `POST`; any other method gets `405 Method Not Allowed` with `Allow: POST`, because a web page can make your browser send a `GET`:
 
   ```
   /api/v1/action/reset | undo | redo | increment | decrement | toggle-alt-std
                        | toggle-boat | toggle-mod360 | toggle-lock | ignore-last | keep-last
   ```
 
-  They answer `success`. Upstream's Input API draft (PR #179) is supported as well: `POST /api/v1/input-keys` with a JSON list such as `[["hotkey_increment", 3], "hotkey_reset"]` (at most 50 repeats each, the names are the hotkey preference names), and `POST /api/v1/input-clipboard` with the text of an F3+C as the body, which is useful on Wayland or for tools that type it. Control requests are only served to programs on the same computer, never to the network, and they are refused when they carry an `Origin` or cross-site `Sec-Fetch-Site` header or a `Host` that is not `localhost`, so a web page can't press your hotkeys. Reading the state works as before and doesn't need the setting.
+  They answer `success`. Upstream's Input API draft (PR #179) is supported as well: `POST /api/v1/input-keys` with a JSON list such as `[["hotkey_increment", 3], "hotkey_reset"]` (at most 50 repeats each, the names are the hotkey preference names), and `POST /api/v1/input-clipboard` with the text of an F3+C as the body, which is useful on Wayland or for tools that type it. Control requests are only served to programs on the same computer, never to the network, and they are refused when they carry an `Origin` or cross-site `Sec-Fetch-Site` header or a `Host` that is not `localhost`, so a web page can't press your hotkeys. Reading the state works as before and doesn't need the setting. Verified-run mode switches the action API off; reading stays available.
+
+  To bind an action to a key in waywall, Toolscreen or a script, send a POST, for example `curl -X POST http://localhost:52533/api/v1/action/undo`. A plain `curl http://localhost:52533/api/v1/action/undo` (a GET) no longer works.
 - **Wayland clipboard:** on a Wayland session with `wl-paste` installed (package `wl-clipboard`), oxeye follows the clipboard through `wl-paste --watch`, so F3+C is picked up without oxeye being focused. Without it, oxeye polls the clipboard.
 - **Smaller extras:** custom world names in F3+C (`<name>_nether`, `<name>_the_end`, and any `minecraft:` world as the Overworld), a clearer message when the first eye was thrown too far from any stronghold, a calibration history with a Restore button, per-tab and full settings resets (the full reset keeps hotkeys, language, themes and window position unless you tick the box), and an option to draw the overlay while idle.
 - **Native size:** currently a 21.7 MB binary using about 105 MB of memory (peak RSS, measured on macOS), against 273 MB for the Java version. A slimming pass is in progress.
@@ -141,7 +145,20 @@ The displayed certainty is an estimated probability produced by this model. Its 
 
 Stronghold calculators were unbanned for Minecraft speedruns on December 9, 2021. The current [rules](https://github.com/Minecraft-Java-Edition-Speedrunning/rules) (v9) whitelist Ninjabrain Bot up to v1.5.2 by name (A.11.7.a) and forbid other external tools (A.11.8).
 
-**oxeye is not on that list, so don't use it in verified runs yet.** Unlisted tools can be approved by the moderators through a speedrun.com forum thread (A.11.9); oxeye hasn't been approved. Use it for practice, or use the original Ninjabrain Bot for runs you submit. MCSR Ranked has its own rules; check those separately.
+**oxeye is not on that list, so don't use it in verified runs yet.** Unlisted tools can be approved by the moderators through a speedrun.com forum thread (A.11.9), which requires public source code and that the tool only uses position, angle, dimension and block data from the F3 menu. oxeye hasn't been approved; the request is pending. Until then, use it for practice, or use the original Ninjabrain Bot for runs you submit. MCSR Ranked has its own rules; check those separately.
+
+**Verified-run mode** (Settings > Basic) is what an approval would cover. It makes oxeye calculate exactly as Ninjabrain Bot 1.5.2 does and use only F3+C data:
+
+- the classic model, whatever the model setting says (the setting itself is kept);
+- no game window size or `options.txt` reading at all, and the tall-resolution step uses your manual height with 1.5.2's fixed 30° FOV;
+- the hotkeys and actions 1.5.2 doesn't have (keep last throw, +N/-N, half steps, ignore last throw) and the ignore/trust overrides on throws do nothing;
+- no zoomed standard deviation, so each throw type uses one standard deviation as in 1.5.2;
+- custom world names in F3+C are read as 1.5.2 reads them;
+- the action API is off; the read-only API v1 stays on.
+
+The mode can only be switched while no throws are recorded. While it is on, a yellow badge reading "Verified-run mode", the oxeye version and the build's commit is drawn under the main window and the OBS overlay image, whatever the theme, translucency or overlay hiding settings. When it is off, a small "Practice" label is shown in the same place, so a missing badge stands out on a recording. A test replays every Java golden fixture through oxeye with the mode on and requires Java's results.
+
+The badge is tamper-evident, not tamper-proof: oxeye is open source, so anyone could build a copy that shows the badge and does something else. That is the same trust model as Ninjabrain Bot itself, which can also be modified. The build commit lets a verifier check which source a release was built from.
 
 Check the current category rules before submitting a run.
 

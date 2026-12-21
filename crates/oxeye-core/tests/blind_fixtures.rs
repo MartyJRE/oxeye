@@ -11,7 +11,7 @@ use oxeye_core::version::McVersion;
 fn replay_blind() {
     let ck = Checker::new("blind.json");
     let root = load("blind.json");
-    let std = StandardDeviationSettings { std: 0.1, alt_std: 0.1, manual_std: 0.03, boat_std: 0.001 };
+    let std = StandardDeviationSettings { std: 0.1, alt_std: 0.1, manual_std: 0.03, boat_std: 0.001, zoomed_std: None };
     for s in root["scenarios"].as_array().unwrap() {
         let id = s["id"].as_str().unwrap();
         let version: McVersion = serde_json::from_value(s["mc_version"].clone()).unwrap();
