@@ -40,7 +40,7 @@ pub struct RobustSettings {
 impl Default for RobustSettings {
     fn default() -> Self {
         Self {
-            outlier_probability: 0.05,
+            outlier_probability: 0.03,
             broad: BroadComponent { gaussian_weight: 0.5, sigma_multiple: 10.0, min_degrees: 1.0 },
         }
     }

@@ -88,10 +88,6 @@ impl CalculatorResult {
             .collect()
     }
 
-    pub fn is_suspected(&self, throw_index: usize) -> bool {
-        self.suspected_throws().contains(&throw_index)
-    }
-
     pub fn best_prediction(&self) -> &ChunkPrediction {
         &self.best_prediction
     }
