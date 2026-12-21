@@ -257,12 +257,29 @@ impl Core {
     /// Applies a finished calibration: the σ, the crosshair correction if it was adjusted, and the history entry.
     pub fn save_calibration(&mut self, request: SaveRequest) {
         let mut preferences = self.model.preferences().clone();
+        let mut record = request.record;
+        record.previous_sigma = Some(request.target.get(&preferences));
+        record.previous_crosshair_correction = request.crosshair_correction.map(|_| preferences.crosshair_correction);
         request.target.set(&mut preferences, request.sigma);
         if let Some(correction) = request.crosshair_correction {
             preferences.crosshair_correction = correction;
         }
         self.update_preferences(preferences);
-        self.calibration_history.push(request.record);
+        self.calibration_history.push(record);
+    }
+
+    /// Goes back to the σ, and the crosshair correction if that calibration changed it, from before the history
+    /// entry at `index`. Returns whether the entry could be restored (older files do not record the previous values).
+    pub fn restore_calibration(&mut self, index: usize) -> bool {
+        let Some(record) = self.calibration_history.records().get(index).cloned() else { return false };
+        let (Some(target), Some(sigma)) = (record.target(), record.previous_sigma) else { return false };
+        let mut preferences = self.model.preferences().clone();
+        target.set(&mut preferences, sigma);
+        if let Some(correction) = record.previous_crosshair_correction {
+            preferences.crosshair_correction = correction;
+        }
+        self.update_preferences(preferences);
+        true
     }
 
     /// Called after every mutation: wakes the UI and updates what follows the model.
@@ -665,5 +682,77 @@ mod tests {
         let before = count.load(Ordering::SeqCst);
         core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
         assert!(count.load(Ordering::SeqCst) > before);
+    }
+}
+
+#[cfg(test)]
+mod calibration_history_tests {
+    use oxeye_core::calibration::SigmaTarget;
+
+    use super::*;
+    use crate::calibration::history::CalibrationRecord;
+
+    fn request(target: SigmaTarget, sigma: f64, crosshair: Option<f64>) -> SaveRequest {
+        SaveRequest {
+            target,
+            sigma,
+            crosshair_correction: crosshair,
+            record: CalibrationRecord {
+                timestamp: 1_797_811_200,
+                method: "zoomed".into(),
+                manual: false,
+                target: target.key().into(),
+                sigma,
+                throws: 20,
+                ci_lower: sigma * 0.9,
+                ci_upper: sigma * 1.1,
+                crosshair_correction: crosshair,
+                previous_sigma: None,
+                previous_crosshair_correction: None,
+            },
+        }
+    }
+
+    fn core(dir: &std::path::Path) -> Core {
+        let store = PrefsStore::at(dir.join("preferences.json"));
+        Core::new(Preferences::default(), Some(store), SaveStateFile::at(dir.join("state.json")), Box::new(|| {}))
+    }
+
+    #[test]
+    fn restoring_a_calibration_reverts_the_sigma_and_the_crosshair_correction() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.save_calibration(request(SigmaTarget::Sigma, 0.02, Some(0.01)));
+        core.save_calibration(request(SigmaTarget::Sigma, 0.03, None));
+        core.save_calibration(request(SigmaTarget::SigmaBoat, 0.002, None));
+        let prefs = core.model().preferences();
+        assert_eq!((prefs.sigma, prefs.crosshair_correction, prefs.sigma_boat), (0.03, 0.01, 0.002));
+        let records = core.calibration_history().records();
+        assert_eq!(records[0].previous_sigma, Some(0.1f32 as f64));
+        assert_eq!(records[0].previous_crosshair_correction, Some(0.0));
+        assert_eq!(records[1].previous_sigma, Some(0.02f32 as f64));
+        assert_eq!(records[1].previous_crosshair_correction, None, "the crosshair was not touched by this one");
+
+        assert!(core.restore_calibration(1));
+        let prefs = core.model().preferences();
+        assert_eq!((prefs.sigma, prefs.crosshair_correction), (0.02, 0.01));
+        assert!(core.restore_calibration(0));
+        let prefs = core.model().preferences();
+        assert_eq!((prefs.sigma, prefs.crosshair_correction, prefs.sigma_boat), (0.1, 0.0, 0.002));
+        assert!(!core.restore_calibration(7));
+    }
+
+    #[test]
+    fn old_history_files_load_and_cannot_be_restored() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = r#"[{"timestamp":1797811200,"method":"zoomed","manual":false,"target":"sigma","sigma":0.02,"throws":20,"ci_lower":0.018,"ci_upper":0.022}]"#;
+        std::fs::write(dir.path().join(HISTORY_FILE_NAME), old).unwrap();
+        let mut core = core(dir.path());
+        assert_eq!(core.calibration_history().records().len(), 1);
+        assert!(!core.restore_calibration(0));
+        core.save_calibration(request(SigmaTarget::Sigma, 0.03, None));
+        let saved = std::fs::read_to_string(dir.path().join(HISTORY_FILE_NAME)).unwrap();
+        assert!(saved.contains("previous_sigma"));
+        assert_eq!(saved.matches("previous_sigma").count(), 1, "the old entry stays as it was");
     }
 }

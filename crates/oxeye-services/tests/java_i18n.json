@@ -12398,7 +12398,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12683,7 +12694,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12967,7 +12989,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13251,7 +13284,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13535,7 +13579,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13819,7 +13874,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14106,7 +14172,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14390,7 +14467,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14674,7 +14762,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14958,7 +15057,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15242,7 +15352,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15526,7 +15647,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15810,7 +15942,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16094,7 +16237,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16378,7 +16532,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16662,7 +16827,18 @@
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
       "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
-      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown",
+      "settings.reset_section": "Reset this section to defaults",
+      "settings.reset_section_confirm": "Reset every setting in this section to its default?",
+      "settings.reset_all": "Reset all settings…",
+      "settings.reset_all_confirm": "Reset all settings to their defaults? Hotkeys, language, custom themes and the window position are kept unless you choose otherwise below.",
+      "settings.reset_all_hotkeys": "Also reset the hotkeys",
+      "settings.reset_confirm": "Reset",
+      "settings.restore": "Restore",
+      "settings.calibration_history": "Calibration history",
+      "settings.calibration_history_entry": "%s, %s: %s (was %s)",
+      "settings.calibration_history_entry_without_previous": "%s, %s: %s (previous value not recorded)",
+      "settings.calibration_history_crosshair": ", crosshair correction %s (was %s)"
     }
   }
 }

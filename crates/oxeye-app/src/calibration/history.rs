@@ -25,6 +25,12 @@ pub struct CalibrationRecord {
     /// The crosshair correction written with the σ, if the bias was corrected.
     #[serde(default)]
     pub crosshair_correction: Option<f64>,
+    /// The σ this calibration replaced; `None` in files written before it was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_sigma: Option<f64>,
+    /// The crosshair correction this calibration replaced, when it changed it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_crosshair_correction: Option<f64>,
 }
 
 impl CalibrationRecord {
@@ -114,6 +120,8 @@ mod tests {
             ci_lower: sigma * 0.9,
             ci_upper: sigma * 1.1,
             crosshair_correction: None,
+            previous_sigma: None,
+            previous_crosshair_correction: None,
         }
     }
 

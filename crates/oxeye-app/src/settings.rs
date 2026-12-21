@@ -9,7 +9,8 @@ use eframe::egui::{self, Color32, ScrollArea, Sense, Stroke, Ui};
 use oxeye_core::calibration::{CalibrationMethod, SigmaTarget};
 use oxeye_core::preferences::{
     AllAdvancementsToggleType, AngleAdjustmentDisplayType, AngleAdjustmentType, DefaultBoatType, MainViewType,
-    Preferences, SizeSetting, StrongholdDisplayType, StrongholdModelType, MAX_HTTP_PORT, MIN_HTTP_PORT,
+    PreferenceSection, Preferences, SizeSetting, StrongholdDisplayType, StrongholdModelType, MAX_HTTP_PORT,
+    MIN_HTTP_PORT,
 };
 use oxeye_core::version::McVersion;
 use oxeye_input::{CaptureResult, HotkeyAction, KeyboardListener, Platform};
@@ -49,11 +50,22 @@ pub enum OptionalTab {
 /// What the settings ask the app to do besides changing preferences.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SettingsEvent {
-    Calibrate { manual: bool },
+    Calibrate {
+        manual: bool,
+    },
     CreateTheme,
     EditTheme(i32),
     DeleteTheme(i32),
     SetLanguage(String),
+    /// Go back to the values from before the calibration at this index of the history.
+    RestoreCalibration(usize),
+}
+
+/// A reset waiting for the user's confirmation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PendingReset {
+    Section(PreferenceSection),
+    All { include_hotkeys: bool },
 }
 
 pub struct SettingsEnv<'a> {
@@ -93,6 +105,30 @@ impl SettingsEnv<'_> {
         ))
     }
 
+    /// One line of the calibration history: the date, the σ it set and what it replaced.
+    fn history_entry_text(&self, record: &CalibrationRecord) -> String {
+        let decimals = record.method().map_or(4, CalibrationMethod::decimals);
+        let method = record.method().map_or_else(String::new, |m| self.t(&format!("calibrator.method.{}", m.id())));
+        let sigma = format!("{:.decimals$}", record.sigma);
+        let mut text = match record.previous_sigma {
+            Some(previous) => self.t_with(
+                "settings.calibration_history_entry",
+                &[record.date().into(), method.into(), sigma.into(), format!("{previous:.decimals$}").into()],
+            ),
+            None => self.t_with(
+                "settings.calibration_history_entry_without_previous",
+                &[record.date().into(), method.into(), sigma.into()],
+            ),
+        };
+        if let (Some(now), Some(before)) = (record.crosshair_correction, record.previous_crosshair_correction) {
+            text.push_str(&self.t_with(
+                "settings.calibration_history_crosshair",
+                &[format!("{now:.4}").into(), format!("{before:.4}").into()],
+            ));
+        }
+        text
+    }
+
     fn show_last_calibration(&self, ui: &mut Ui, target: SigmaTarget) {
         if let Some(text) = self.last_calibration(target) {
             explanation(ui, &text);
@@ -105,6 +141,7 @@ pub struct SettingsWindow {
     pub optional_tab: OptionalTab,
     capture: Option<(HotkeyAction, Receiver<CaptureResult>)>,
     pending_delete: Option<i32>,
+    pending_reset: Option<PendingReset>,
     events: Vec<SettingsEvent>,
 }
 
@@ -115,6 +152,7 @@ impl Default for SettingsWindow {
             optional_tab: OptionalTab::General,
             capture: None,
             pending_delete: None,
+            pending_reset: None,
             events: vec![],
         }
     }
@@ -155,16 +193,20 @@ impl SettingsWindow {
             }
         });
         ui.separator();
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match self.tab {
-            Tab::Basic => self.basic(ui, env, prefs),
-            Tab::Advanced => self.advanced(ui, env, prefs),
-            Tab::Theme => self.theme(ui, env, prefs),
-            Tab::Hotkeys => self.hotkeys(ui, env, prefs),
-            Tab::Overlay => self.overlay(ui, env, prefs),
-            Tab::Language => self.language(ui, env),
-            Tab::Optional => self.optional(ui, env, prefs),
+        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            match self.tab {
+                Tab::Basic => self.basic(ui, env, prefs),
+                Tab::Advanced => self.advanced(ui, env, prefs),
+                Tab::Theme => self.theme(ui, env, prefs),
+                Tab::Hotkeys => self.hotkeys(ui, env, prefs),
+                Tab::Overlay => self.overlay(ui, env, prefs),
+                Tab::Language => self.language(ui, env),
+                Tab::Optional => self.optional(ui, env, prefs),
+            }
+            self.reset_buttons(ui, env);
         });
         self.delete_confirmation(ui, env);
+        self.reset_confirmation(ui, env, prefs);
         std::mem::take(&mut self.events)
     }
 
@@ -363,6 +405,7 @@ impl SettingsWindow {
             checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, api_enabled, None);
             checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
         });
+        self.calibration_history(ui, env);
         if let Some(manual) = calibrate {
             self.events.push(SettingsEvent::Calibrate { manual });
         }
@@ -406,6 +449,109 @@ impl SettingsWindow {
         ui.add_space(6.0);
         if ui.button(env.t("settings.theme.createNew")).clicked() {
             self.events.push(SettingsEvent::CreateTheme);
+        }
+    }
+
+    /// The section the open tab shows; the language tab has nothing to reset.
+    fn section(&self) -> Option<PreferenceSection> {
+        Some(match self.tab {
+            Tab::Basic => PreferenceSection::Basic,
+            Tab::Advanced => PreferenceSection::Advanced,
+            Tab::Theme => PreferenceSection::Theme,
+            Tab::Hotkeys => PreferenceSection::Hotkeys,
+            Tab::Overlay => PreferenceSection::Overlay,
+            Tab::Language => return None,
+            Tab::Optional => match self.optional_tab {
+                OptionalTab::General => PreferenceSection::Information,
+                OptionalTab::AllAdvancements => PreferenceSection::AllAdvancements,
+                OptionalTab::AngleAdjustment => PreferenceSection::AngleAdjustment,
+                OptionalTab::Boat => PreferenceSection::Boat,
+            },
+        })
+    }
+
+    fn reset_buttons(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        ui.add_space(10.0);
+        ui.separator();
+        ui.horizontal_wrapped(|ui| {
+            if let Some(section) = self.section() {
+                if ui.button(env.t("settings.reset_section")).clicked() {
+                    self.pending_reset = Some(PendingReset::Section(section));
+                }
+            }
+            if ui.button(env.t("settings.reset_all")).clicked() {
+                self.pending_reset = Some(PendingReset::All { include_hotkeys: false });
+            }
+        });
+    }
+
+    fn reset_confirmation(&mut self, ui: &mut Ui, env: &SettingsEnv, prefs: &mut Preferences) {
+        let Some(pending) = self.pending_reset else { return };
+        let mut decision = None;
+        egui::Modal::new(egui::Id::unique("reset-settings")).show(ui.ctx(), |ui| {
+            match pending {
+                PendingReset::Section(_) => {
+                    ui.heading(env.t("settings.reset_section"));
+                    ui.label(env.t("settings.reset_section_confirm"));
+                }
+                PendingReset::All { mut include_hotkeys } => {
+                    ui.heading(env.t("settings.reset_all"));
+                    ui.label(env.t("settings.reset_all_confirm"));
+                    ui.checkbox(&mut include_hotkeys, env.t("settings.reset_all_hotkeys"));
+                    self.pending_reset = Some(PendingReset::All { include_hotkeys });
+                }
+            }
+            ui.horizontal(|ui| {
+                if ui.button(env.t("settings.reset_confirm")).clicked() {
+                    decision = Some(true);
+                }
+                if ui.button(env.t("calibrator.cancel")).clicked() {
+                    decision = Some(false);
+                }
+            });
+        });
+        match (decision, self.pending_reset) {
+            (Some(true), Some(PendingReset::Section(section))) => prefs.reset_section(section),
+            (Some(true), Some(PendingReset::All { include_hotkeys })) => prefs.reset_all(include_hotkeys),
+            _ => {}
+        }
+        if decision.is_some() {
+            self.pending_reset = None;
+        }
+    }
+
+    /// Past calibrations of each σ with a button that goes back to the values from before one.
+    fn calibration_history(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        if env.calibrations.is_empty() {
+            return;
+        }
+        titled_divider(ui, &env.t("settings.calibration_history"));
+        let targets = [
+            (SigmaTarget::Sigma, "settings.standard_deviation"),
+            (SigmaTarget::SigmaManual, "settings.standard_deviation_manual"),
+            (SigmaTarget::SigmaAlt, "settings.alt_standard_deviation"),
+            (SigmaTarget::SigmaBoat, "settings.boat_standard_deviation"),
+        ];
+        for (target, key) in targets {
+            let entries: Vec<_> =
+                env.calibrations.iter().enumerate().filter(|(_, r)| r.target() == Some(target)).rev().collect();
+            if entries.is_empty() {
+                continue;
+            }
+            egui::CollapsingHeader::new(env.t(key).trim_end_matches(':').to_owned())
+                .id_salt(("calibration-history", target.key()))
+                .show(ui, |ui| {
+                    for (index, record) in entries {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(env.history_entry_text(record));
+                            let restorable = record.previous_sigma.is_some();
+                            let button = ui.add_enabled(restorable, egui::Button::new(env.t("settings.restore")));
+                            if button.clicked() {
+                                self.events.push(SettingsEvent::RestoreCalibration(index));
+                            }
+                        });
+                    }
+                });
         }
     }
 
