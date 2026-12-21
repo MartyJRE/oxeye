@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, ScrollArea, Sense, Stroke, Ui};
+use oxeye_core::calibration::{CalibrationMethod, SigmaTarget};
 use oxeye_core::preferences::{
     AllAdvancementsToggleType, AngleAdjustmentDisplayType, AngleAdjustmentType, DefaultBoatType, MainViewType,
     Preferences, SizeSetting, StrongholdDisplayType,
@@ -15,6 +16,7 @@ use oxeye_input::{CaptureResult, HotkeyAction, KeyboardListener, Platform};
 use oxeye_services::i18n::{Arg, I18n, Language, SUPPORTED_LANGUAGES};
 use oxeye_services::theme::{Theme, ThemeRegistry};
 
+use crate::calibration::history::CalibrationRecord;
 use crate::input::GameViewReading;
 use crate::input::{hotkey_binding, hotkey_fields};
 use crate::ui::color;
@@ -62,6 +64,7 @@ pub struct SettingsEnv<'a> {
     pub overlay_path: String,
     pub api_error: Option<String>,
     pub platform: Platform,
+    pub calibrations: Vec<CalibrationRecord>,
 }
 
 impl SettingsEnv<'_> {
@@ -71,6 +74,28 @@ impl SettingsEnv<'_> {
 
     fn t_with(&self, key: &str, args: &[Arg]) -> String {
         self.i18n.get(key, args).unwrap_or_else(|_| key.to_owned())
+    }
+
+    /// The last calibration of a σ, as shown under its field.
+    fn last_calibration(&self, target: SigmaTarget) -> Option<String> {
+        let record = self.calibrations.iter().rev().find(|r| r.target() == Some(target))?;
+        let decimals = record.method().map_or(4, CalibrationMethod::decimals);
+        let method = record.method().map_or_else(String::new, |m| self.t(&format!("calibrator.method.{}", m.id())));
+        Some(self.t_with(
+            "settings.last_calibration",
+            &[
+                record.date().into(),
+                method.into(),
+                format!("{:.decimals$}", record.sigma).into(),
+                Arg::Int(record.throws as i64),
+            ],
+        ))
+    }
+
+    fn show_last_calibration(&self, ui: &mut Ui, target: SigmaTarget) {
+        if let Some(text) = self.last_calibration(target) {
+            explanation(ui, &text);
+        }
     }
 }
 
@@ -273,15 +298,18 @@ impl SettingsWindow {
         ui.columns(2, |cols| {
             let ui = &mut cols[0];
             float_row(ui, &env.t("settings.standard_deviation"), &mut p.sigma, spec_sigma(), true);
+            env.show_last_calibration(ui, SigmaTarget::Sigma);
             if ui.button(env.t("settings.calibrate_standard_deviation")).clicked() {
                 calibrate = Some(false);
             }
             float_row(ui, &env.t("settings.standard_deviation_manual"), &mut p.sigma_manual, spec_sigma(), true);
+            env.show_last_calibration(ui, SigmaTarget::SigmaManual);
             if ui.button(env.t("settings.calibrate_standard_deviation_manual")).clicked() {
                 calibrate = Some(true);
             }
             checkbox_row(ui, &env.t("settings.enable_standard_deviation_toggle"), &mut p.use_alt_std, true, None);
             float_row(ui, &env.t("settings.alt_standard_deviation"), &mut p.sigma_alt, spec_sigma(), p.use_alt_std);
+            env.show_last_calibration(ui, SigmaTarget::SigmaAlt);
             if Self::hotkeys_visible(env) {
                 let enabled = p.use_alt_std;
                 self.hotkey_row(ui, env, &env.t("settings.alt_std_on_last_angle"), HotkeyAction::AltStd, p, enabled);
@@ -595,6 +623,7 @@ impl SettingsWindow {
             NumberSpec::new(0.0001, 1.0, 5),
             on,
         );
+        env.show_last_calibration(ui, SigmaTarget::SigmaBoat);
     }
 }
 

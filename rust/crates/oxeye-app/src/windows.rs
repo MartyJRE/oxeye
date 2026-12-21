@@ -7,7 +7,8 @@ use oxeye_services::theme::Theme;
 use oxeye_services::update_checker::VersionUrl;
 
 use crate::assets::Icons;
-use crate::calibration::{CalibrationOutcome, CalibrationSession, KeyTyper, SystemTyper};
+use crate::calibration::preflight::Detection;
+use crate::calibration::{CalibrationWizard, KeyTyper, SystemTyper, WizardEnv, WizardOutcome};
 use crate::input::{lock, SharedCore};
 use crate::settings::{self, SettingsEnv, SettingsEvent, SettingsWindow};
 use crate::style::apply_theme;
@@ -30,7 +31,8 @@ pub struct ChildWindows {
     pub settings: Option<SettingsWindow>,
     pub notifications: bool,
     pub theme_editor: Option<ThemeEditor>,
-    pub calibration: Option<CalibrationSession>,
+    pub calibration: Option<CalibrationWizard>,
+    display_height: Option<f64>,
 }
 
 /// One frame of the settings: edits preferences through the core and returns what else was asked for.
@@ -47,6 +49,7 @@ pub fn run_settings(ui: &mut Ui, window: &mut SettingsWindow, core: &SharedCore)
             overlay_path: PngFileWriter::new().path().display().to_string(),
             api_error: core.publisher_errors().into_iter().next(),
             platform: Platform::current(),
+            calibrations: core.calibration_history().records().to_vec(),
         };
         window.show(ui, &env, &mut preferences)
     };
@@ -67,6 +70,7 @@ impl ChildWindows {
             notifications: false,
             theme_editor: None,
             calibration: None,
+            display_height: None,
         }
     }
 
@@ -104,23 +108,31 @@ impl ChildWindows {
         }
     }
 
+    /// Opens the calibration wizard and freezes the model until it closes; inputs are dropped until measuring.
     pub fn open_calibration(&mut self, ctx: &Context, manual: bool) {
         if self.calibration.is_some() {
             return;
         }
-        let mut core = lock(&self.core);
-        let preferences = core.model().preferences().clone();
-        let typer = (self.typer_factory)();
-        let repaint = ctx.clone();
-        let (session, sender) =
-            CalibrationSession::start(&preferences, manual, typer, Box::new(move || repaint.request_repaint()));
-        core.start_calibration(sender);
-        self.calibration = Some(session);
+        self.display_height =
+            ctx.input(|i| i.viewport().monitor_size.map(|size| f64::from(size.y * i.pixels_per_point)));
+        let (sink, _discarded) = std::sync::mpsc::channel();
+        lock(&self.core).start_calibration(sink);
+        self.calibration = Some(CalibrationWizard::new(manual));
     }
 
     fn close_calibration(&mut self) {
         if self.calibration.take().is_some() {
             lock(&self.core).stop_calibration();
+        }
+    }
+
+    /// What the wizard can see of the game right now.
+    pub fn detection(&self) -> Detection {
+        let core = lock(&self.core);
+        Detection {
+            reading: core.game_view(),
+            display_height: self.display_height,
+            boat_angle_registered: core.model().boat_data_state().boat_angle().is_some(),
         }
     }
 
@@ -237,31 +249,47 @@ impl ChildWindows {
     }
 
     fn show_calibration(&mut self, ctx: &Context, style: &WindowStyle) {
-        let Some(session) = &self.calibration else { return };
-        let (title, preferences) = {
-            let core = lock(&self.core);
-            let title = core.i18n().get(session.kind().title_key(), &[]).unwrap_or_default();
-            (title, core.model().preferences().clone())
-        };
-        let mut result = (CalibrationOutcome::Open, None);
+        if self.calibration.is_none() {
+            return;
+        }
+        let detection = self.detection();
         let core = self.core.clone();
-        let closed = show_window(ctx, "calibration", &title, [720.0, 560.0], style, |ui| {
+        let wizard = self.calibration.as_mut().expect("checked above");
+        let title = lock(&core).i18n().get(wizard.title_key(), &[]).unwrap_or_default();
+        let mut outcome = WizardOutcome::Open;
+        let closed = show_window(ctx, "calibration", &title, [760.0, 600.0], style, |ui| {
             let core = lock(&core);
-            result = session.show(ui, core.i18n(), core.theme(), &preferences);
+            let preferences = core.model().preferences().clone();
+            let env = WizardEnv { i18n: core.i18n(), theme: core.theme(), preferences: &preferences, detection };
+            outcome = wizard.show(ui, &env);
         });
-        self.finish_calibration(result, closed);
+        let wake = ctx.clone();
+        self.handle_calibration(outcome, closed, Box::new(move || wake.request_repaint()));
     }
 
-    /// Applies the measured std when "Done" was pressed and closes the dialog when it is finished.
-    pub fn finish_calibration(&mut self, result: (CalibrationOutcome, Option<f64>), closed: bool) {
-        let Some(session) = &self.calibration else { return };
-        if let (CalibrationOutcome::Done, Some(std)) = result {
-            let mut core = lock(&self.core);
-            let mut updated = core.model().preferences().clone();
-            session.kind().apply(&mut updated, std);
-            core.update_preferences(updated);
+    /// Carries out what the wizard asked for: start measuring, save, or close.
+    pub fn handle_calibration(&mut self, outcome: WizardOutcome, closed: bool, wake: Box<dyn Fn() + Send>) {
+        let Some(wizard) = &mut self.calibration else { return };
+        match outcome {
+            WizardOutcome::Open => {}
+            WizardOutcome::StartMeasuring => {
+                let typer = (self.typer_factory)();
+                let mut core = lock(&self.core);
+                let preferences = core.model().preferences().clone();
+                let sender = wizard.start_session(&preferences, typer, wake);
+                core.start_calibration(sender);
+            }
+            WizardOutcome::Save(request) => {
+                lock(&self.core).save_calibration(request);
+                self.close_calibration();
+                return;
+            }
+            WizardOutcome::Cancel => {
+                self.close_calibration();
+                return;
+            }
         }
-        if closed || result.0 != CalibrationOutcome::Open {
+        if closed {
             self.close_calibration();
         }
     }

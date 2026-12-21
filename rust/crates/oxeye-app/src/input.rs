@@ -35,6 +35,8 @@ pub struct GameViewReading {
     pub view: DetectedGameView,
     /// `false` when the height is an estimate (macOS cannot report the content size).
     pub exact: bool,
+    /// `mouseSensitivity` from `options.txt`, which boat measurements depend on.
+    pub mouse_sensitivity: Option<f64>,
 }
 
 /// Reads the client height of the active Minecraft window and the `fov` of its `options.txt`.
@@ -43,9 +45,10 @@ pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> GameViewReading {
     GameViewReading {
         view: DetectedGameView {
             height: area.map(|a| f64::from(a.size.height)).filter(|h| *h >= 1.0),
-            fov: options.and_then(|o| o.fov_degrees()).filter(|fov| (1.0..180.0).contains(fov)),
+            fov: options.as_ref().and_then(|o| o.fov_degrees()).filter(|fov| (1.0..180.0).contains(fov)),
         },
         exact: area.is_none_or(|a| a.exact),
+        mouse_sensitivity: options.and_then(|o| o.get_f64("mouseSensitivity")),
     }
 }
 
