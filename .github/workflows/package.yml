@@ -1,0 +1,133 @@
+name: Package
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        type: string
+        required: true
+      os:
+        type: string
+        required: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: ${{ inputs.name }}
+    runs-on: ${{ inputs.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set build commit
+        # Shown in the app's run-mode badge (see crates/oxeye-app/build.rs).
+        run: echo "OXEYE_BUILD_COMMIT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p;}' Cargo.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match workspace version $version" >&2
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ inputs.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux system libraries
+        if: inputs.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxtst-dev libxi-dev libxdo-dev libxkbcommon-dev \
+            libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgtk-3-dev \
+            libwayland-dev libgl1-mesa-dev libegl1-mesa-dev libfuse2 file
+
+      - name: Install cargo-packager
+        run: cargo install --locked cargo-packager --version 0.11.8
+
+      - name: Set package version
+        # Installer metadata (NSIS, CFBundleShortVersionString) only takes numeric versions, so drop any pre-release suffix.
+        run: |
+          numeric="${{ steps.version.outputs.version }}"
+          numeric="${numeric%%-*}"
+          sed -i.bak "s/^version = \"0.0.0\"/version = \"$numeric\"/" crates/oxeye-app/Packager.toml
+
+      - name: Build (macOS universal)
+        if: inputs.name == 'macos'
+        run: |
+          cargo build --profile dist -p oxeye-app --target aarch64-apple-darwin
+          cargo build --profile dist -p oxeye-app --target x86_64-apple-darwin
+          mkdir -p target/release
+          lipo -create -output target/release/oxeye \
+            target/aarch64-apple-darwin/dist/oxeye target/x86_64-apple-darwin/dist/oxeye
+          lipo -info target/release/oxeye
+
+      - name: Build
+        if: inputs.name != 'macos'
+        # cargo-packager packages from target/release, so copy the dist binary there.
+        run: |
+          cargo build --profile dist -p oxeye-app
+          mkdir -p target/release
+          exe=oxeye; [[ "$RUNNER_OS" == "Windows" ]] && exe=oxeye.exe
+          cp "target/dist/$exe" "target/release/$exe"
+
+      # To sign for real later, set signing-identity in Packager.toml's [macos] section and import the
+      # certificate here (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, plus APPLE_ID, APPLE_PASSWORD and
+      # APPLE_TEAM_ID for notarization). For Windows, sign the NSIS installer and oxeye.exe with
+      # signtool or Azure Trusted Signing before the "Collect" step.
+      - name: Package
+        working-directory: crates/oxeye-app
+        run: |
+          case "${{ inputs.name }}" in
+            macos) cargo packager --release --formats app,dmg -c Packager.toml ;;
+            windows) cargo packager --release --formats nsis -c Packager.toml ;;
+            linux)
+              cargo packager --release --formats deb -c Packager.toml
+              # cargo-packager writes AppRun as 0744, which current appimagetool rejects; fix the mode and rerun its script.
+              if ! cargo packager --release --formats appimage -c Packager.toml; then
+                appdir_root=../../target/packager/.cargo-packager/appimage
+                chmod 0755 "$appdir_root"/*.AppDir/AppRun
+                (cd "$appdir_root" && ./build_appimage.sh)
+                find ../../target/packager -mindepth 2 -name '*.AppImage' -exec mv {} ../../target/packager/ \;
+              fi
+              ;;
+          esac
+
+      - name: Collect
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          out="dist"
+          mkdir -p "$out"
+          pkg="target/packager"
+          ls -R "$pkg" | head -50
+          case "${{ inputs.name }}" in
+            macos)
+              cp "$pkg"/*.dmg "$out/oxeye-$VERSION-macos-universal.dmg"
+              ;;
+            windows)
+              cp "$pkg"/*-setup.exe "$out/oxeye-$VERSION-windows-x64-setup.exe"
+              mkdir zip && cp target/release/oxeye.exe LICENSE zip/
+              (cd zip && 7z a -tzip "../$out/oxeye-$VERSION-windows-x64.zip" oxeye.exe LICENSE)
+              ;;
+            linux)
+              cp "$pkg"/*.deb "$out/oxeye-$VERSION-linux-amd64.deb"
+              cp "$pkg"/*.AppImage "$out/oxeye-$VERSION-linux-x86_64.AppImage"
+              ;;
+          esac
+          ls -l "$out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxeye-${{ inputs.name }}
+          path: dist/*
+          if-no-files-found: error

@@ -4,7 +4,7 @@ Pick the file for your system. The builds are not code signed yet, so your OS sh
 
 | System | Download | Notes |
 |---|---|---|
-| macOS (Apple silicon and Intel) | `oxeye-*-macos-universal.dmg` | Drag oxeye to Applications |
+| macOS (Apple silicon and Intel) | `oxeye-*-macos-universal.dmg` | Drag oxeye to Applications. Added a little later than the other files |
 | Windows 10/11, 64-bit | `oxeye-*-windows-x64-setup.exe` | Installer with Start menu entry and uninstaller |
 | Windows, no install | `oxeye-*-windows-x64.zip` | Unzip and run `oxeye.exe` |
 | Linux (Debian/Ubuntu) | `oxeye-*-linux-amd64.deb` | `sudo apt install ./oxeye-*.deb` |
