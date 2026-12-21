@@ -185,7 +185,7 @@ impl eframe::App for NinjabrainApp {
         [0.0; 4]
     }
 
-    fn on_exit(&mut self) {
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         lock(&self.core).shutdown();
     }
 }
