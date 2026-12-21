@@ -18,7 +18,7 @@ oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain
 | HTTP API v1 | Done, byte-compatible with Java, so tools that read it keep working |
 | Translations, themes, OBS overlay, update checker | Done |
 | Main window | Done |
-| Settings, calibration dialog, theme editor | In progress |
+| Settings, guided calibration, theme editor | Done |
 | Installers for Windows, macOS and Linux | Set up, first release pending |
 
 ## Building from source
@@ -161,7 +161,7 @@ This setting only changes how the predicted location is presented. It does not a
 
 Standard deviation describes how accurately you measure eye angles. A lower value tells the calculator to trust your readings more. Setting it lower than your real measurement error can make the calculator overconfident.
 
-Use **Calibrate standard deviation** in the advanced settings to estimate your value. Accuracy varies with FOV, resolution, mouse sensitivity, and experience, but typical ranges are:
+Use **Calibrate standard deviation** in the advanced settings to estimate your value. oxeye guides you through it: you pick how you measure (normal F3+C, zoomed tall resolution with pixel adjustment, or boat eye, preselected from the detected game window), a checklist compares your settings with what it reads from the game (window height, FOV, sensitivity, angle adjustment type, crosshair correction), and every throw is checked as you go. Throws where you moved, looked below the horizon, measured in the wrong view or are far off are rejected with the reason, mismeasurements are flagged as outliers and can be excluded or redone, and the result is only saved after enough throws (about 24) for a precise value. If your errors are offset to one side, it offers to fix the crosshair correction, and it shows how the certainty changes before you save. Accuracy varies with FOV, resolution, mouse sensitivity, and experience, but typical ranges are:
 
 - `0.050-0.200` when measuring in Quake Pro
 - `0.020-0.040` when measuring at 30 FOV
