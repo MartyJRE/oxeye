@@ -6,11 +6,11 @@
 
   | Step | Binary | Peak RSS | Startup CPU | Release build |
   |---|---|---|---|---|
-  | Before (wgpu, default profile) | 22.2 MB | 107 MB | 0.28-1.29 s | 7.6 min cold |
-  | + fat LTO, cgu 1, strip | 14.2 MB | 105 MB | 0.80 s | 25.8 min cold |
-  | + glow instead of wgpu | 10.4 MB | 105 MB | 0.26 s | 3.2 min (incremental deps cached) |
-  | + opt-level "s" | 8.5 MB | 104 MB | 0.38 s | 7.9 min |
-  | + oxeye-core at opt-level 3 (chosen) | 8.6 MB | 104 MB | 0.54 s | about 8 min |
+  | Before (wgpu, default profile) | 23.2 MB | 107 MB | 1.29 s (0.28 s on an idle run)  | 7.6 min cold |
+  | + fat LTO, cgu 1, strip | 14.2 MB | 107 MB | 0.80 s | 25.8 min cold |
+  | + glow instead of wgpu | 10.4 MB | 106 MB | 0.26 s | 3.2 min (wgpu gone) |
+  | + opt-level "s" | 8.5 MB | 107 MB | 0.38 s | 7.9 min |
+  | + oxeye-core at opt-level 3 (chosen) | 8.6 MB | 107 MB | 0.54 s | not timed separately |
 
   RSS did not move: it is dominated by the framework and glyph atlas, not the renderer. Java original: 273 MB, 2.08 s. Glow keeps the transparent, undecorated window on macOS (checked). Windows and Linux still need CI/manual checks (transparency with OpenGL, `libegl1-mesa-dev` added to CI).
 - [x] **Drop the Java code from the fork**, once the Rust port reaches parity. Delete `src/`, `pom.xml` and the Maven bits, and move `rust/` to the repo root. Keep the committed golden fixtures, since they no longer need Java to run. Keep `triangulation.pdf` and `docs/` if they still apply.
