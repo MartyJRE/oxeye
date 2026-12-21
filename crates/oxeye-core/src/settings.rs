@@ -9,6 +9,9 @@ pub struct StandardDeviationSettings {
     pub alt_std: f64,
     pub manual_std: f64,
     pub boat_std: f64,
+    /// σ of F3+C throws measured in a tall game view; `None` gives them `std`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zoomed_std: Option<f64>,
 }
 
 /// Broad component of the robust likelihood: a mix of a wide Gaussian and a uniform density over angle.

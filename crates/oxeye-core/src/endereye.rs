@@ -33,6 +33,10 @@ fn is_zero(value: &i32) -> bool {
     *value == 0
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 impl ThrowTrust {
     fn is_auto(&self) -> bool {
         *self == ThrowTrust::Auto
@@ -71,6 +75,9 @@ pub struct EnderEyeThrow {
     pub detected_fov: Option<f64>,
     #[serde(default, skip_serializing_if = "ThrowTrust::is_auto")]
     pub trust: ThrowTrust,
+    /// Measured in a tall game view, decided when the throw was added: a normal throw then uses the zoomed σ.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub zoomed: bool,
 }
 
 impl EnderEyeThrow {
@@ -95,6 +102,7 @@ impl EnderEyeThrow {
             detected_height: None,
             detected_fov: None,
             trust: ThrowTrust::Auto,
+            zoomed: false,
         }
     }
 
@@ -155,6 +163,10 @@ impl EnderEyeThrow {
         f64::from(self.correction_increments) + f64::from(self.correction_half_steps) / 2.0
     }
 
+    pub fn with_zoomed(&self, zoomed: bool) -> Self {
+        Self { zoomed, ..*self }
+    }
+
     pub fn with_trust(&self, trust: ThrowTrust) -> Self {
         Self { trust, ..*self }
     }
@@ -174,6 +186,7 @@ impl EnderEyeThrow {
 
     pub fn standard_deviation(&self, settings: &StandardDeviationSettings) -> f64 {
         match self.throw_type {
+            EnderEyeThrowType::Normal if self.zoomed => settings.zoomed_std.unwrap_or(settings.std),
             EnderEyeThrowType::Normal => settings.std,
             EnderEyeThrowType::NormalWithAltStd => settings.alt_std,
             EnderEyeThrowType::Manual => settings.manual_std,

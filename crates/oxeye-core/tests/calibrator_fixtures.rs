@@ -62,7 +62,8 @@ fn replay_calibrator() {
         let (boat, manual) = (s["boat"].as_bool().unwrap(), s["manual"].as_bool().unwrap());
         let settings = CalculatorSettings::new(adv, version);
         let mut calibrator = Calibrator::new(settings, boat, manual, xorshift(6001 + index as u64));
-        let std02 = StandardDeviationSettings { std: 0.2, alt_std: 0.2, manual_std: 0.2, boat_std: 0.2 };
+        let std02 =
+            StandardDeviationSettings { std: 0.2, alt_std: 0.2, manual_std: 0.2, boat_std: 0.2, zoomed_std: None };
         let reference = Calculator::new(settings, std02);
         for (k, step) in s["steps"].as_array().unwrap().iter().enumerate() {
             let at = |what: &str| format!("step {k} {what}");

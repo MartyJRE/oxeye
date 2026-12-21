@@ -40,5 +40,6 @@ pub fn standard_deviation_settings(preferences: &Preferences) -> StandardDeviati
         alt_std: f64::from(preferences.sigma_alt),
         manual_std: f64::from(preferences.sigma_manual),
         boat_std: f64::from(preferences.sigma_boat),
+        zoomed_std: preferences.sigma_by_view.then(|| f64::from(preferences.sigma_zoomed)),
     }
 }

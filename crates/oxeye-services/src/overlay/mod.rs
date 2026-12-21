@@ -11,7 +11,7 @@ mod text;
 mod view;
 
 pub use controller::{ImageWriter, OverlayController, OverlaySettings, PngFileWriter};
-pub use render::Renderer;
+pub use render::{Renderer, ZOOMED_MARKER};
 pub use text::Span;
 pub use view::*;
 

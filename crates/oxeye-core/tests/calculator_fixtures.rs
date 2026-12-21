@@ -81,6 +81,7 @@ fn replay(file: &'static str) {
             alt_std: num(&config["sigma_alt_f32"]),
             manual_std: num(&config["sigma_manual_f32"]),
             boat_std: num(&config["sigma_boat_f32"]),
+            zoomed_std: None,
         };
         let version: McVersion = from_value(&config["mc_version"]);
         let adv = config["adv_statistics"].as_bool().unwrap();

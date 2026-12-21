@@ -244,7 +244,7 @@ fn the_wizard_walks_from_detection_to_a_saved_sigma() {
     harness.run();
     harness.get_by_label("Detected: game window height 16384 px, so zoomed measuring.");
     assert_eq!(harness.state().wizard.method(), CalibrationMethod::Zoomed);
-    harness.get_by_label("The result will be saved as: Standard deviation (1.13+)");
+    harness.get_by_label("The result will be saved as: Standard deviation (zoomed)");
     harness.get_by_label("Next").click();
     harness.run();
     assert_eq!(harness.state().wizard.step(), WizardStep::Checklist);
@@ -299,7 +299,7 @@ fn the_wizard_walks_from_detection_to_a_saved_sigma() {
     let WizardOutcome::Save(request) = harness.state().outcome.clone() else {
         panic!("not saved: {:?}", harness.state().outcome);
     };
-    assert_eq!(request.target, oxeye_core::calibration::SigmaTarget::Sigma);
+    assert_eq!(request.target, oxeye_core::calibration::SigmaTarget::SigmaZoomed);
     assert!((0.003..0.03).contains(&request.sigma), "{}", request.sigma);
     assert!(request.record.ci_lower < request.sigma && request.sigma < request.record.ci_upper);
     assert_eq!(request.record.method, "zoomed");

@@ -1,4 +1,5 @@
-use crate::endereye::EnderEyeThrow;
+use crate::calibration::{classify_game_height, ViewClass};
+use crate::endereye::{EnderEyeThrow, EnderEyeThrowType};
 use crate::model::actions::alladvancements::TryAddAllAdvancementsStructureAction;
 use crate::model::actions::boat::{ReduceBoatAngleMod360Action, SetBoatAngleAction};
 use crate::model::actions::common::SetPlayerPositionAction;
@@ -14,7 +15,7 @@ pub struct EnderEyeThrowFactory;
 
 impl EnderEyeThrowFactory {
     fn boat_angle(model: &ModelState) -> Option<f32> {
-        if model.preferences().use_precise_angle {
+        if model.effective_preferences().use_precise_angle {
             model.boat_data_state().boat_angle()
         } else {
             None
@@ -22,7 +23,7 @@ impl EnderEyeThrowFactory {
     }
 
     pub fn create_from_detailed_player_position(model: &ModelState, position: &PlayerPosition) -> EnderEyeThrow {
-        let preferences: &Preferences = model.preferences();
+        let preferences: &Preferences = model.effective_preferences();
         let throw = match Self::boat_angle(model) {
             Some(boat_angle) => EnderEyeThrow::boat(
                 position,
@@ -32,15 +33,24 @@ impl EnderEyeThrowFactory {
             ),
             None => EnderEyeThrow::normal(position, preferences.crosshair_correction),
         };
-        if preferences.auto_detect_game_view {
-            throw.with_detected_view(model.detected_game_view())
-        } else {
-            throw
+        if !preferences.auto_detect_game_view {
+            return throw;
         }
+        let throw = throw.with_detected_view(model.detected_game_view());
+        throw.with_zoomed(Self::uses_zoomed_sigma(preferences, &throw, model.display_height()))
+    }
+
+    /// Whether a new F3+C throw gets the zoomed σ: `sigma_by_view` is on, it is a normal (not boat) throw and its
+    /// game window was a tall resolution when it was measured.
+    pub fn uses_zoomed_sigma(preferences: &Preferences, throw: &EnderEyeThrow, display_height: Option<f64>) -> bool {
+        preferences.sigma_by_view
+            && throw.throw_type == EnderEyeThrowType::Normal
+            && classify_game_height(throw.detected_height, display_height, f64::from(preferences.resolution_height))
+                == ViewClass::Tall
     }
 
     pub fn create_from_limited_player_position(model: &ModelState, position: &PlayerPosition) -> EnderEyeThrow {
-        let preferences: &Preferences = model.preferences();
+        let preferences: &Preferences = model.effective_preferences();
         match Self::boat_angle(model) {
             Some(boat_angle) => EnderEyeThrow::boat(
                 position,
@@ -72,7 +82,7 @@ impl PlayerPositionInputHandler {
         if model.all_advancements_mode_enabled() {
             return Some(Box::new(TryAddAllAdvancementsStructureAction::new(*position)));
         }
-        let preferences = model.preferences();
+        let preferences = model.effective_preferences();
         if preferences.use_precise_angle && model.boat_data_state().entering_boat() {
             return Some(Box::new(SetBoatAngleAction::new(position.horizontal_angle, preferences.boat_error_limit)));
         }

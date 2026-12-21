@@ -92,7 +92,7 @@ impl ApiService {
     /// Call once per frame. Cheap unless the server runs and the model changed.
     pub fn sync(&mut self, model: &ModelState) {
         if let Some(control) = &self.control {
-            control.allowed.store(model.preferences().api_allow_control, Ordering::SeqCst);
+            control.allowed.store(model.effective_preferences().api_allow_control, Ordering::SeqCst);
         }
         if model.preferences().enable_http_server {
             let port = self.wanted_port(model);

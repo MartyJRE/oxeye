@@ -29,7 +29,8 @@ fn models() -> [StrongholdModel; 2] {
 }
 
 fn check(throws: &[EnderEyeThrow], sigma: f64, adv: bool, version: McVersion, fossil: Option<Fossil>, label: &str) {
-    let std = StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma };
+    let std =
+        StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma, zoomed_std: None };
     for model in models() {
         let calc = Calculator::new(CalculatorSettings::new(adv, version).with_stronghold_model(model), std);
         let Some(result) = calc.triangulate(throws, &DivineContext::new(fossil)) else { continue };
@@ -78,7 +79,13 @@ fn degenerate_settings_do_not_panic() {
     let t2 = EnderEyeThrow::new(1100.0, 1000.0, 40.0, -31.6, 0.0, 0, EnderEyeThrowType::Normal);
     for sigma in [0.0, -0.01, f64::NAN, f64::INFINITY, 1e-300, 1e300] {
         for version in [McVersion::Pre119, McVersion::Post119] {
-            let std = StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma };
+            let std = StandardDeviationSettings {
+                std: sigma,
+                alt_std: sigma,
+                manual_std: sigma,
+                boat_std: sigma,
+                zoomed_std: None,
+            };
             for model in models() {
                 let calc = Calculator::new(CalculatorSettings::new(true, version).with_stronghold_model(model), std);
                 for throws in [&[t][..], &[t, t2][..], &[t, t][..]] {

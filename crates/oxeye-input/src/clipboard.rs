@@ -75,7 +75,22 @@ pub enum ClipboardInput {
     F3I(F3IData),
 }
 
+/// How the world name of an F3+C maps to a dimension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WorldNames {
+    /// oxeye's default: custom world names resolve by suffix, see `parse_dimension`.
+    #[default]
+    Custom,
+    /// Exactly as Ninjabrain Bot 1.5.2: only names ending in `overworld`, `the_nether` or `the_end` are known; any
+    /// other world is an unknown dimension, which adds no throw. Used in verified-run mode.
+    Ninjabrain152,
+}
+
 pub fn parse_f3c(string: &str) -> Option<F3CData> {
+    parse_f3c_with(string, WorldNames::Custom)
+}
+
+pub fn parse_f3c_with(string: &str, world_names: WorldNames) -> Option<F3CData> {
     if !string.starts_with("/execute in ") {
         return None;
     }
@@ -90,7 +105,10 @@ pub fn parse_f3c(string: &str) -> Option<F3CData> {
         z: parse_java_double(substrings[8])?,
         horizontal_angle: parse_java_double(substrings[9])?,
         vertical_angle: parse_java_double(substrings[10])?,
-        dimension: parse_dimension(world),
+        dimension: match world_names {
+            WorldNames::Custom => parse_dimension(world),
+            WorldNames::Ninjabrain152 => parse_dimension_like_ninjabrain(world),
+        },
     };
     [data.x, data.y, data.z, data.horizontal_angle, data.vertical_angle].iter().all(|v| v.is_finite()).then_some(data)
 }
@@ -107,6 +125,19 @@ fn parse_dimension(world: &str) -> Option<Dimension> {
         Some(Dimension::End)
     } else if world.ends_with("overworld") || world.strip_prefix("minecraft:").is_some_and(|name| !name.contains(':')) {
         Some(Dimension::Overworld)
+    } else {
+        None
+    }
+}
+
+/// `F3CData.getMCDimension` of Ninjabrain Bot 1.5.2.
+fn parse_dimension_like_ninjabrain(world: &str) -> Option<Dimension> {
+    if world.ends_with("overworld") {
+        Some(Dimension::Overworld)
+    } else if world.ends_with("the_nether") {
+        Some(Dimension::Nether)
+    } else if world.ends_with("the_end") {
+        Some(Dimension::End)
     } else {
         None
     }
@@ -152,7 +183,11 @@ pub fn parse_input_1_12(string: &str) -> Option<InputData1_12> {
 
 /// Same precedence as Java's `CoordinateInputSource.onClipboardModified`.
 pub fn parse_clipboard(string: &str) -> Option<ClipboardInput> {
-    if let Some(f3c) = parse_f3c(string) {
+    parse_clipboard_with(string, WorldNames::Custom)
+}
+
+pub fn parse_clipboard_with(string: &str, world_names: WorldNames) -> Option<ClipboardInput> {
+    if let Some(f3c) = parse_f3c_with(string, world_names) {
         return Some(ClipboardInput::Detailed(f3c.player_position()));
     }
     if let Some(data) = parse_input_1_12(string) {
@@ -216,6 +251,26 @@ mod tests {
         assert_eq!(dimension("aether:the_aether"), None);
         assert_eq!(dimension("survival"), None);
         assert_eq!(dimension("a:b:c"), None);
+    }
+
+    #[test]
+    fn ninjabrain_world_names_reject_custom_worlds_like_1_5_2() {
+        let dimension = |world: &str| {
+            parse_f3c_with(&format!("/execute in {world} run tp @s 1 64 2 3 4"), WorldNames::Ninjabrain152)
+                .map(|data| data.dimension)
+                .unwrap()
+        };
+        assert_eq!(dimension("minecraft:overworld"), Some(Dimension::Overworld));
+        assert_eq!(dimension("minecraft:the_nether"), Some(Dimension::Nether));
+        assert_eq!(dimension("minecraft:the_end"), Some(Dimension::End));
+        assert_eq!(dimension("minecraft:survival_the_nether"), Some(Dimension::Nether));
+        for custom in ["minecraft:survival", "minecraft:world", "minecraft:survival_nether", "aether:the_aether"] {
+            assert_eq!(dimension(custom), None, "{custom}");
+            let input =
+                parse_clipboard_with(&format!("/execute in {custom} run tp @s 1 64 2 3 4"), WorldNames::Ninjabrain152);
+            let Some(ClipboardInput::Detailed(position)) = input else { panic!("{custom}") };
+            assert!(!position.is_in_overworld(), "{custom}: a custom world adds no throw");
+        }
     }
 
     #[test]

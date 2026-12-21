@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod assets;
+pub mod badge;
 pub mod i18n;
 pub mod overlay;
 pub mod theme;

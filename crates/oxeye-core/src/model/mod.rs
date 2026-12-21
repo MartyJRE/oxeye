@@ -57,6 +57,8 @@ pub struct ModelEvents {
 #[derive(Debug, Clone)]
 pub struct ModelState {
     preferences: Preferences,
+    /// [`Preferences::effective`] of `preferences`: what everything in the model acts on.
+    effective: Preferences,
     domain_model: DomainModel<FundamentalState>,
     environment_state: EnvironmentState,
     divine_context: DivineContext,
@@ -64,6 +66,7 @@ pub struct ModelState {
     information: InformationMessageList,
     active_instance_mc_version: Option<McVersion>,
     detected_game_view: DetectedGameView,
+    display_height: Option<f64>,
     action_executor_disabled: bool,
     revision: u64,
     domain_modifications: u64,
@@ -73,20 +76,23 @@ pub struct ModelState {
 impl ModelState {
     pub fn new(preferences: Preferences) -> Self {
         let preferences = preferences.clamped();
-        let environment_state = EnvironmentState::from_preferences(&preferences);
+        let effective = preferences.effective();
+        let environment_state = EnvironmentState::from_preferences(&effective);
         let mut model = Self {
-            domain_model: DomainModel::new(FundamentalState::new(preferences.default_boat_type)),
+            domain_model: DomainModel::new(FundamentalState::new(effective.default_boat_type)),
             environment_state,
             divine_context: DivineContext::new(None),
             derived: DerivedState::default(),
             information: InformationMessageList::new(),
             active_instance_mc_version: None,
             detected_game_view: DetectedGameView::default(),
+            display_height: None,
             action_executor_disabled: false,
             revision: 0,
             domain_modifications: 0,
             last_events: ModelEvents::default(),
             preferences,
+            effective,
         };
         model.update_derived(Changes::default(), false, &mut ModelEvents::default());
         model.raise_all_information();
@@ -95,8 +101,18 @@ impl ModelState {
 
     // ---- reading -------------------------------------------------------------------------------
 
+    /// The stored preferences, as the settings show and save them.
     pub fn preferences(&self) -> &Preferences {
         &self.preferences
+    }
+
+    /// The preferences in effect, with verified-run mode's overrides applied ([`Preferences::effective`]).
+    pub fn effective_preferences(&self) -> &Preferences {
+        &self.effective
+    }
+
+    pub fn verified_run_mode(&self) -> bool {
+        self.preferences.verified_run_mode
     }
 
     pub fn environment_state(&self) -> &EnvironmentState {
@@ -240,7 +256,7 @@ impl ModelState {
             {
                 let mut ctx = ActionContext {
                     state: self.domain_model.state_mut(),
-                    preferences: &self.preferences,
+                    preferences: &self.effective,
                     result_type: self.derived.result_type,
                 };
                 action.execute(&mut ctx);
@@ -307,19 +323,25 @@ impl ModelState {
 
     /// Applies new preferences, with the same consequences as Java's preference subscriptions.
     pub fn update_preferences(&mut self, preferences: Preferences) {
-        let new = preferences.clamped();
-        let old = std::mem::replace(&mut self.preferences, new.clone());
+        let stored = preferences.clamped();
+        let stored_changed = stored != self.preferences;
+        let verified_changed = stored.verified_run_mode != self.preferences.verified_run_mode;
+        let new = stored.effective();
+        self.preferences = stored;
+        let old = std::mem::replace(&mut self.effective, new.clone());
 
         let std_changed = old.sigma != new.sigma
             || old.sigma_alt != new.sigma_alt
             || old.sigma_manual != new.sigma_manual
-            || old.sigma_boat != new.sigma_boat;
+            || old.sigma_boat != new.sigma_boat
+            || old.sigma_zoomed != new.sigma_zoomed
+            || old.sigma_by_view != new.sigma_by_view;
         let calculator_settings_changed = old.use_adv_statistics != new.use_adv_statistics
             || old.mc_version != new.mc_version
             || old.stronghold_model != new.stronghold_model;
         let mut any_change = false;
 
-        if std_changed || calculator_settings_changed {
+        if std_changed || calculator_settings_changed || verified_changed {
             let environment = EnvironmentState::from_preferences(&new);
             self.environment_state.calculator_settings = environment.calculator_settings;
             self.environment_state.standard_deviation_settings = environment.standard_deviation_settings;
@@ -372,7 +394,7 @@ impl ModelState {
         if old.sigma != new.sigma || old.sigma_manual != new.sigma_manual {
             self.raise_information(InformationProvider::NextThrowDirection);
         }
-        if old != new {
+        if stored_changed {
             self.revision += 1;
         }
     }
@@ -394,6 +416,16 @@ impl ModelState {
         self.detected_game_view
     }
 
+    /// Height in physical pixels of the display the game runs on, which tells a tall (zoomed) game window apart.
+    /// Not part of the undoable state and does not change the revision.
+    pub fn set_display_height(&mut self, height: Option<f64>) {
+        self.display_height = height;
+    }
+
+    pub fn display_height(&self) -> Option<f64> {
+        self.display_height
+    }
+
     // ---- internals -----------------------------------------------------------------------------
 
     /// Recomputes what depends on the changed inputs. Returns whether any derived value changed.
@@ -406,7 +438,12 @@ impl ModelState {
         let calculator = &self.environment_state.calculator;
         let calculator_dirty = changes.throws || changes.fossil || calculator_changed;
         if calculator_dirty {
-            let result = calculator.triangulate(state.throw_set.get(), &self.divine_context);
+            let throws = state.throw_set.get();
+            let result = if self.preferences.verified_run_mode {
+                calculator.triangulate(&verified_run_throws(throws), &self.divine_context)
+            } else {
+                calculator.triangulate(throws, &self.divine_context)
+            };
             // A fresh Java result object is always a change, except null replacing null.
             if result.is_some() || self.derived.calculator_result.is_some() {
                 events.calculator_result = true;
@@ -467,7 +504,7 @@ impl ModelState {
             calculator_result: self.derived.calculator_result.as_ref(),
             result_type: self.derived.result_type,
             standard_deviation_settings: &self.environment_state.standard_deviation_settings,
-            preferences: &self.preferences,
+            preferences: &self.effective,
             active_instance_mc_version: self.active_instance_mc_version,
         };
         f(&mut self.information, &ctx);
@@ -480,6 +517,12 @@ impl ModelState {
     fn raise_all_information(&mut self) {
         self.with_information(|info, ctx| info.raise_all(ctx));
     }
+}
+
+/// Throws as Ninjabrain Bot 1.5.2 sees them: without oxeye's trust overrides and zoomed σ. Toggling verified-run mode
+/// needs an empty throw list, so this only matters for state restored from a file written outside the mode.
+fn verified_run_throws(throws: &[EnderEyeThrow]) -> Vec<EnderEyeThrow> {
+    throws.iter().map(|t| t.with_trust(crate::endereye::ThrowTrust::Auto).with_zoomed(false)).collect()
 }
 
 #[cfg(test)]
@@ -686,6 +729,137 @@ mod tests {
         let expected = actions::endereye::tall_step_degrees(30.0, 16384.0, -31.0);
         assert!((model.throws()[0].correction - expected).abs() < 1e-12);
         assert!(model.calculator_result().is_some());
+    }
+
+    fn verified() -> Preferences {
+        Preferences {
+            verified_run_mode: true,
+            stronghold_model: crate::preferences::StrongholdModelType::Robust,
+            half_step_hotkeys: true,
+            ..Preferences::default()
+        }
+    }
+
+    #[test]
+    fn verified_run_mode_uses_the_classic_model_without_changing_the_stored_choice() {
+        use crate::preferences::StrongholdModelType;
+        use crate::settings::StrongholdModel;
+        let mut model = ModelState::new(verified());
+        assert_eq!(model.environment_state().calculator_settings.stronghold_model, StrongholdModel::Classic);
+        assert_eq!(model.preferences().stronghold_model, StrongholdModelType::Robust);
+        let off = Preferences { verified_run_mode: false, ..model.preferences().clone() };
+        model.update_preferences(off);
+        assert!(matches!(model.environment_state().calculator_settings.stronghold_model, StrongholdModel::Robust(_)));
+    }
+
+    #[test]
+    fn hotkeys_beyond_ninjabrain_1_5_2_do_nothing_in_verified_run_mode() {
+        let mut model = ModelState::new(verified());
+        for (x, z, error) in [(300.0, 200.0, 1.5), (500.0, -100.0, 0.004)] {
+            PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(x, z, error));
+        }
+        let before = model.throws().to_vec();
+        let revision = model.revision();
+        for hotkey in crate::model::input_data::Hotkey::ALL.into_iter().filter(|h| !h.in_ninjabrain_1_5_2()) {
+            HotkeyInputHandler::on_hotkey(&mut model, hotkey);
+            assert_eq!(model.throws(), before.as_slice(), "{hotkey:?}");
+        }
+        assert_eq!(model.revision(), revision);
+        HotkeyInputHandler::on_hotkey(&mut model, Hotkey::Increment);
+        assert_eq!(model.throws()[1].correction_increments, 1, "1.5.2's own hotkeys still work");
+    }
+
+    #[test]
+    fn trust_and_ignore_clicks_do_nothing_in_verified_run_mode() {
+        use crate::model::input::ButtonInputHandler;
+        let mut model = ModelState::new(verified());
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(300.0, 200.0, 0.0));
+        let revision = model.revision();
+        assert!(!ButtonInputHandler::trust_overrides_available(&model));
+        ButtonInputHandler::on_toggle_ignore_throw_button_pressed(&mut model, 0);
+        ButtonInputHandler::on_toggle_trust_throw_button_pressed(&mut model, 0);
+        assert_eq!(model.throws()[0].trust, crate::endereye::ThrowTrust::Auto);
+        assert_eq!(model.revision(), revision);
+    }
+
+    #[test]
+    fn verified_run_mode_records_no_game_view_and_calculates_without_overrides() {
+        use crate::endereye::ThrowTrust;
+        let mut model = ModelState::new(verified());
+        model.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: Some(70.0) });
+        model.set_display_height(Some(1080.0));
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(300.0, 200.0, 0.0));
+        let throw = model.throws()[0];
+        assert_eq!((throw.detected_height, throw.detected_fov, throw.zoomed), (None, None, false));
+
+        // A state restored from a file written outside the mode: overrides are not applied.
+        let classic = ModelState::new(Preferences { verified_run_mode: false, ..verified().effective() });
+        let mut restored = ModelState::new(verified());
+        let throws = [aimed(300.0, 200.0, 1.5), aimed(500.0, -100.0, 0.004), aimed(100.0, 500.0, -0.003)];
+        let mut plain = classic.clone();
+        for position in throws {
+            let ignored = EnderEyeThrow::normal(&position, 0.0).with_trust(ThrowTrust::Ignored).with_zoomed(true);
+            restored.execute_immediately(&[&AddEnderEyeThrowAction::new(ignored)]);
+            plain.execute_immediately(&[&AddEnderEyeThrowAction::new(EnderEyeThrow::normal(&position, 0.0))]);
+        }
+        let weights =
+            |m: &ModelState| m.calculator_result().unwrap().top_chunks().iter().map(|c| c.weight).collect::<Vec<_>>();
+        assert_eq!(weights(&restored), weights(&plain));
+    }
+
+    fn zoomed_model() -> ModelState {
+        let mut model = ModelState::new(Preferences { sigma: 0.1, sigma_zoomed: 0.005, ..Preferences::default() });
+        model.set_display_height(Some(1080.0));
+        model
+    }
+
+    #[test]
+    fn a_throw_measured_in_a_tall_view_records_and_uses_the_zoomed_sigma() {
+        let mut model = zoomed_model();
+        model.set_detected_game_view(DetectedGameView { height: Some(1080.0), fov: Some(70.0) });
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(300.0, 200.0, 0.0));
+        model.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: Some(30.0) });
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(500.0, -100.0, 0.0));
+        let std = model.environment_state().standard_deviation_settings;
+        let zoomed: Vec<bool> = model.throws().iter().map(|t| t.zoomed).collect();
+        assert_eq!(zoomed, [false, true]);
+        assert_eq!(model.throws()[0].standard_deviation(&std), f64::from(0.1f32));
+        assert_eq!(model.throws()[1].standard_deviation(&std), f64::from(0.005f32));
+
+        // Recorded on the throw: a later display or window change does not reclassify it, and undo/redo keep it.
+        model.set_display_height(Some(10000.0));
+        model.undo();
+        model.redo();
+        assert_eq!(model.throws().iter().map(|t| t.zoomed).collect::<Vec<_>>(), [false, true]);
+        let json = serde_json::to_string(&model.throws()[1]).unwrap();
+        assert_eq!(serde_json::from_str::<EnderEyeThrow>(&json).unwrap(), model.throws()[1]);
+        assert!(!serde_json::to_string(&model.throws()[0]).unwrap().contains("zoomed"), "additive: absent when off");
+
+        // Switching the preference off gives recorded zoomed throws the normal σ again.
+        let off = Preferences { sigma_by_view: false, ..model.preferences().clone() };
+        model.update_preferences(off);
+        let std = model.environment_state().standard_deviation_settings;
+        assert_eq!(model.throws()[1].standard_deviation(&std), f64::from(0.1f32));
+    }
+
+    #[test]
+    fn the_configured_tall_height_counts_as_zoomed_and_boat_throws_never_do() {
+        let mut model = zoomed_model();
+        model.set_display_height(None);
+        model.set_detected_game_view(DetectedGameView { height: Some(16384.0), fov: None });
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(300.0, 200.0, 0.0));
+        assert!(model.throws()[0].zoomed);
+        let boat = EnderEyeThrow::new(0.0, 0.0, 10.0, -31.0, 0.0, 0, crate::endereye::EnderEyeThrowType::Boat)
+            .with_detected_view(DetectedGameView { height: Some(16384.0), fov: None });
+        assert!(!crate::model::input::EnderEyeThrowFactory::uses_zoomed_sigma(
+            model.effective_preferences(),
+            &boat,
+            Some(1080.0)
+        ));
+        let without_detection = Preferences { auto_detect_game_view: false, ..model.preferences().clone() };
+        model.update_preferences(without_detection);
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(500.0, -100.0, 0.0));
+        assert!(!model.throws()[1].zoomed, "nothing is classified without game view detection");
     }
 
     #[test]

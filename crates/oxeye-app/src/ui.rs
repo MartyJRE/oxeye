@@ -18,6 +18,7 @@ use oxeye_services::overlay::{
 use oxeye_services::theme::{ColorMap, Rgba, Theme};
 
 use crate::assets::{Icon, Icons};
+use crate::badge::{paint_badge, BADGE_HEIGHT_POINTS};
 use crate::view::{self, AaRowView, MainView, MessageView};
 
 pub const WINDOW_ROUNDING: u8 = 7;
@@ -290,7 +291,8 @@ fn compute_layout(c: &Canvas, view: &MainView) -> Layout {
         + main
         + messages.iter().sum::<f32>()
         + BUTTON_PANEL_HEIGHT
-        + throw_row * (1 + divine + throw_rows) as f32;
+        + throw_row * (1 + divine + throw_rows) as f32
+        + BADGE_HEIGHT_POINTS;
     Layout { width, title_bar, main, messages, throw_row, throw_rows, total_height }
 }
 
@@ -325,6 +327,12 @@ pub fn draw_main_window(ui: &mut Ui, params: &FrameParams) -> FrameOutput {
     paint_button_panel(&mut c, &layout, Pos2::new(origin.x, y));
     y += BUTTON_PANEL_HEIGHT;
     paint_throws(&mut c, &layout, view, Pos2::new(origin.x, y));
+    y = origin.y + layout.total_height - BADGE_HEIGHT_POINTS;
+
+    // Drawn with the window's own painter, so neither the translucent setting nor the theme reaches it.
+    let corners = CornerRadius { nw: 0, ne: 0, sw: WINDOW_ROUNDING, se: WINDOW_ROUNDING };
+    let badge_rect = rect(origin.x, y, layout.width, BADGE_HEIGHT_POINTS);
+    paint_badge(c.ui.painter(), badge_rect, &view.overlay.badge, corners);
 
     FrameOutput { actions: c.actions, size: Vec2::new(layout.width, layout.total_height) }
 }
@@ -776,25 +784,26 @@ fn paint_throws(c: &mut Canvas, layout: &Layout, view: &MainView, origin: Pos2) 
     }
 
     for i in 0..layout.throw_rows {
-        let row = rect(origin.x, y, width, row_h);
-        if i + 1 == layout.throw_rows {
-            c.fill_rounded(row, CornerRadius { nw: 0, ne: 0, sw: WINDOW_ROUNDING, se: WINDOW_ROUNDING }, t.neutral);
-        } else {
-            c.fill(row, t.neutral);
-        }
+        c.fill(rect(origin.x, y, width, row_h), t.neutral);
         c.fill(rect(origin.x, y + row_h - 1.0, width, 1.0), t.divider);
         if let Some(throw) = view.overlay.throws.get(i) {
             let geometry = ThrowGeometry { part, w, h: row_h };
-            paint_throw(c, i, throw, errors, Pos2::new(origin.x, y), geometry);
+            paint_throw(c, i, throw, errors, Pos2::new(origin.x, y), geometry, view);
         }
         y += row_h;
     }
 }
 
-/// The marker at the start of a throw row: click ignores the throw, right click trusts it.
-fn paint_trust_toggle(c: &mut Canvas, index: usize, status: ThrowStatus, r: Rect, row_hovered: bool) {
+/// The marker at the start of a throw row: click ignores the throw, right click trusts it. In verified-run mode the
+/// clicks do nothing and the tooltip says why.
+fn paint_trust_toggle(c: &mut Canvas, index: usize, status: ThrowStatus, r: Rect, row_hovered: bool, enabled: bool) {
     let t = c.theme;
     let size = c.sz.text_size_small as f32;
+    if !enabled {
+        let response = c.ui.interact(r, c.ui.scope_id().with(("trust-throw", index)), Sense::hover());
+        response.on_hover_text(c.t("throw.overrides_off_in_verified_run", &[]));
+        return;
+    }
     let response = c.click(("trust-throw", index), r);
     let (marker, color, hint) = match status {
         ThrowStatus::Normal => ("?", t.text_neutral, None),
@@ -824,7 +833,15 @@ struct ThrowGeometry {
     h: f32,
 }
 
-fn paint_throw(c: &mut Canvas, index: usize, row: &ThrowRow, errors: bool, origin: Pos2, g: ThrowGeometry) {
+fn paint_throw(
+    c: &mut Canvas,
+    index: usize,
+    row: &ThrowRow,
+    errors: bool,
+    origin: Pos2,
+    g: ThrowGeometry,
+    view: &MainView,
+) {
     let t = c.theme;
     let ThrowGeometry { part, w, h } = g;
     let size = c.sz.text_size_small as f32;
@@ -852,8 +869,17 @@ fn paint_throw(c: &mut Canvas, index: usize, row: &ThrowRow, errors: bool, origi
     if ignored {
         c.fill(rect(origin.x + part / 4.0, origin.y + (h / 2.0).trunc(), w - part / 2.0, 1.0), text_color);
     }
+    if row.zoomed {
+        let marker = rect(origin.x + part - h, origin.y, h, h);
+        let tiny = c.sz.text_size_tiny as f32;
+        c.label(oxeye_services::overlay::ZOOMED_MARKER, text_color, tiny, true, marker, Align::Center);
+        let response = c.ui.interact(marker, c.ui.scope_id().with(("zoomed-throw", index)), Sense::hover());
+        let sigma = format!("{:.4}", view.zoomed_sigma);
+        response.on_hover_text(c.t("throw.zoomed", &[Arg::Str(sigma)]));
+    }
     let row_hovered = c.ui.rect_contains_pointer(rect(origin.x, origin.y, w, h));
-    paint_trust_toggle(c, index, row.status, rect(origin.x, origin.y, h, h - 1.0), row_hovered);
+    let marker = rect(origin.x, origin.y, h, h - 1.0);
+    paint_trust_toggle(c, index, row.status, marker, row_hovered, view.trust_overrides);
     let remove = rect(origin.x + w, origin.y, h, h - 1.0);
     let action = UiAction::RemoveThrow(index);
     paint_remove_button(c, ("remove-throw", index), remove, t.neutral, t.text_neutral, size, action);

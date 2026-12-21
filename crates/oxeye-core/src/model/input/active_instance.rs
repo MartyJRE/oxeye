@@ -40,7 +40,7 @@ impl ActiveInstanceInputHandler {
         if model.domain_model().is_reset() {
             return false;
         }
-        if !model.preferences().auto_reset_when_changing_instance {
+        if !model.effective_preferences().auto_reset_when_changing_instance {
             return false;
         }
         if self.last_active_minecraft_world.is_none() {
@@ -52,7 +52,7 @@ impl ActiveInstanceInputHandler {
 
     /// The active world file was written to (for example after the player entered the end).
     pub fn on_active_minecraft_world_modified(&self, model: &mut ModelState, world: Option<&MinecraftWorld>) {
-        if model.preferences().all_advancements_toggle_type == AllAdvancementsToggleType::Automatic {
+        if model.effective_preferences().all_advancements_toggle_type == AllAdvancementsToggleType::Automatic {
             // Never go from entered to not entered automatically.
             if world.is_some_and(|w| w.has_entered_end) {
                 model.execute_immediately(&[&SetHasEnteredEndAction::new(true)]);

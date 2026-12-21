@@ -124,14 +124,19 @@ pub enum SigmaTarget {
     SigmaAlt,
     SigmaManual,
     SigmaBoat,
+    SigmaZoomed,
 }
 
 impl SigmaTarget {
-    pub fn of(method: CalibrationMethod, manual: bool, alternative: bool) -> Self {
+    pub const ALL: [Self; 5] = [Self::Sigma, Self::SigmaAlt, Self::SigmaManual, Self::SigmaBoat, Self::SigmaZoomed];
+
+    /// `zoomed_sigma_in_use`: the effective `sigma_by_view`; without it zoomed throws use, and calibrate, `sigma`.
+    pub fn of(method: CalibrationMethod, manual: bool, alternative: bool, zoomed_sigma_in_use: bool) -> Self {
         match (method, manual) {
             (CalibrationMethod::Boat, _) => Self::SigmaBoat,
             (_, true) => Self::SigmaManual,
             _ if alternative => Self::SigmaAlt,
+            (CalibrationMethod::Zoomed, _) if zoomed_sigma_in_use => Self::SigmaZoomed,
             _ => Self::Sigma,
         }
     }
@@ -142,11 +147,12 @@ impl SigmaTarget {
             Self::SigmaAlt => "sigma_alt",
             Self::SigmaManual => "sigma_manual",
             Self::SigmaBoat => "sigma_boat",
+            Self::SigmaZoomed => "sigma_zoomed",
         }
     }
 
     pub fn from_key(key: &str) -> Option<Self> {
-        [Self::Sigma, Self::SigmaAlt, Self::SigmaManual, Self::SigmaBoat].into_iter().find(|t| t.key() == key)
+        Self::ALL.into_iter().find(|t| t.key() == key)
     }
 
     pub fn get(self, preferences: &Preferences) -> f64 {
@@ -155,6 +161,7 @@ impl SigmaTarget {
             Self::SigmaAlt => preferences.sigma_alt,
             Self::SigmaManual => preferences.sigma_manual,
             Self::SigmaBoat => preferences.sigma_boat,
+            Self::SigmaZoomed => preferences.sigma_zoomed,
         })
     }
 
@@ -165,6 +172,7 @@ impl SigmaTarget {
             Self::SigmaAlt => preferences.sigma_alt = sigma,
             Self::SigmaManual => preferences.sigma_manual = sigma,
             Self::SigmaBoat => preferences.sigma_boat = sigma,
+            Self::SigmaZoomed => preferences.sigma_zoomed = sigma,
         }
     }
 }
@@ -329,7 +337,7 @@ pub fn example_certainty(method: CalibrationMethod, manual: bool, sigma: f64, pr
     let settings = CalculatorSettings::new(preferences.use_adv_statistics, version);
     let calculator = Calculator::new(
         settings,
-        StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma },
+        StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma, zoomed_std: None },
     );
     let offset = f64::from(version.stronghold_chunk_coord());
     let (target_x, target_z) = (f64::from(75 * 16) + offset, f64::from(30 * 16) + offset);

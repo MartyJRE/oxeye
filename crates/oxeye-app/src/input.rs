@@ -26,6 +26,8 @@ pub struct InputHandles {
     alt_clipboard_reader: Arc<AtomicBool>,
     hotkeys_available: Arc<AtomicBool>,
     supports_world_reading: bool,
+    /// Off in verified-run mode: neither the window size nor `options.txt` is read.
+    game_view_sampling: Arc<AtomicBool>,
     _monitor: Arc<ActiveInstanceMonitor>,
 }
 
@@ -50,6 +52,17 @@ pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> GameViewReading {
         exact: area.is_none_or(|a| a.exact),
         mouse_sensitivity: options.and_then(|o| o.get_f64("mouseSensitivity")),
     }
+}
+
+/// Whether the game window and `options.txt` may be read: not in verified-run mode, where Ninjabrain Bot 1.5.2 reads
+/// neither.
+pub fn game_view_sampling_allowed(effective: &Preferences) -> bool {
+    !effective.verified_run_mode
+}
+
+/// Samples only while `allowed` is set; `sample` does the reading.
+pub fn sample_if_allowed(allowed: &AtomicBool, sample: impl FnOnce() -> GameViewReading) -> Option<GameViewReading> {
+    allowed.load(Ordering::SeqCst).then(sample)
 }
 
 /// Records a new reading and returns whether it differed. The core is unlocked again before returning.
@@ -116,10 +129,13 @@ impl InputHandles {
         self.supports_world_reading
     }
 
-    /// Applies the preferences the input sources depend on: hotkeys and the alternative clipboard reader.
+    /// Applies the effective preferences the input sources depend on: hotkeys, the alternative clipboard reader, how
+    /// world names are read and whether the game view is sampled.
     pub fn apply_preferences(&self, preferences: &Preferences) {
         self.alt_clipboard_reader.store(preferences.alt_clipboard_reader, Ordering::SeqCst);
         self.reader.set_alt_clipboard_reader(preferences.alt_clipboard_reader);
+        self.reader.set_world_names(crate::core::world_names(preferences));
+        self.game_view_sampling.store(game_view_sampling_allowed(preferences), Ordering::SeqCst);
         if let Ok(mut listener) = self.listener.lock() {
             listener.set_passive_hotkeys(hotkey_bindings(preferences));
         }
@@ -151,12 +167,15 @@ pub fn start(
     let monitor = Arc::new(monitor);
 
     let (reader, clipboard_rx) = ClipboardReader::spawn_system(preferences.alt_clipboard_reader);
+    reader.set_world_names(crate::core::world_names(preferences));
+    let game_view_sampling = Arc::new(AtomicBool::new(game_view_sampling_allowed(preferences)));
     {
         let (core, wake, monitor) = (core.clone(), wake.clone(), Arc::downgrade(&monitor));
+        let sampling = game_view_sampling.clone();
         spawn("clipboard-forwarder", move || {
             for input in clipboard_rx {
                 // Sampled before taking the lock because the window query can be slow.
-                let reading = monitor.upgrade().map(|m| sample_game_view(&m));
+                let reading = monitor.upgrade().and_then(|m| sample_if_allowed(&sampling, || sample_game_view(&m)));
                 {
                     let mut core = lock(&core);
                     if let Some(reading) = reading {
@@ -170,11 +189,12 @@ pub fn start(
     }
     {
         let (core, wake, monitor) = (core.clone(), wake.clone(), Arc::downgrade(&monitor));
+        let sampling = game_view_sampling.clone();
         spawn("game-view-sampler", move || {
             while let Some(monitor) = monitor.upgrade() {
-                let reading = sample_game_view(&monitor);
+                let reading = sample_if_allowed(&sampling, || sample_game_view(&monitor));
                 drop(monitor);
-                if store_game_view(&core, reading) {
+                if reading.is_some_and(|reading| store_game_view(&core, reading)) {
                     wake();
                 }
                 thread::sleep(POLL_INTERVAL);
@@ -231,6 +251,7 @@ pub fn start(
         alt_clipboard_reader: alt,
         hotkeys_available,
         supports_world_reading,
+        game_view_sampling,
         _monitor: monitor,
     }
 }
@@ -248,6 +269,23 @@ mod tests {
     use oxeye_platform::savestate::SaveStateFile;
 
     use super::*;
+
+    #[test]
+    fn verified_run_mode_does_not_even_sample_the_game_view() {
+        let verified = Preferences { verified_run_mode: true, ..Preferences::default() };
+        let allowed = AtomicBool::new(game_view_sampling_allowed(&verified.effective()));
+        let mut sampled = false;
+        assert_eq!(
+            sample_if_allowed(&allowed, || {
+                sampled = true;
+                GameViewReading::default()
+            }),
+            None
+        );
+        assert!(!sampled, "neither the window nor options.txt is read");
+        allowed.store(game_view_sampling_allowed(&Preferences::default()), Ordering::SeqCst);
+        assert!(sample_if_allowed(&allowed, GameViewReading::default).is_some());
+    }
 
     #[test]
     fn an_unchanged_game_view_leaves_the_core_unlocked() {

@@ -30,6 +30,7 @@ fn std_settings() -> impl Strategy<Value = StandardDeviationSettings> {
         alt_std,
         manual_std,
         boat_std,
+        zoomed_std: None,
     })
 }
 
@@ -73,7 +74,7 @@ proptest! {
 
     #[test]
     fn blind_does_not_panic(x in -4000.0..4000.0f64, z in -4000.0..4000.0f64, fossil in fossil()) {
-        let calculator = Calculator::new(CalculatorSettings::default(), StandardDeviationSettings { std: 0.1, alt_std: 0.1, manual_std: 0.03, boat_std: 0.001 });
+        let calculator = Calculator::new(CalculatorSettings::default(), StandardDeviationSettings { std: 0.1, alt_std: 0.1, manual_std: 0.03, boat_std: 0.001, zoomed_std: None });
         let b = calculator.blind(BlindPosition::new(x, z), &DivineContext::new(fossil));
         prop_assert!(b.highroll_probability >= 0.0);
         prop_assert!(b.average_distance.is_finite());
@@ -94,7 +95,7 @@ proptest! {
         let std = f64::from(0.1f32);
         let calculator = Calculator::new(
             CalculatorSettings::new(adv, McVersion::Pre119),
-            StandardDeviationSettings { std, alt_std: std, manual_std: std, boat_std: std },
+            StandardDeviationSettings { std, alt_std: std, manual_std: std, boat_std: std, zoomed_std: None },
         );
         let throws = [EnderEyeThrow::new(x, z, angle, -31.6, 0.0, 0, EnderEyeThrowType::Normal)];
         let _ = calculator.triangulate(&throws, &DivineContext::new(None));

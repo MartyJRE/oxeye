@@ -16,9 +16,25 @@ use oxeye_core::preferences::{AllAdvancementsToggleType, AngleAdjustmentType};
 use oxeye_core::version::McVersion;
 use serde_json::Value;
 
-/// The session of `SessionFixtures`: a new world is entered and all information messages enabled.
-fn new_session() -> Harness {
+/// The session of `SessionFixtures`: a new world is entered and all information messages enabled. `verified` runs it
+/// in verified-run mode with the oxeye-only options it switches off turned on and a tall window detected, which must
+/// not change any result.
+fn new_session(verified: bool) -> Harness {
     let mut harness = Harness::new();
+    if verified {
+        harness.update_preferences(|p| {
+            p.verified_run_mode = true;
+            p.stronghold_model = oxeye_core::preferences::StrongholdModelType::Robust;
+            p.auto_detect_game_view = true;
+            p.game_fov = 70.0;
+            p.sigma_by_view = true;
+            p.sigma_zoomed = 0.5;
+        });
+        harness
+            .model
+            .set_detected_game_view(oxeye_core::endereye::DetectedGameView { height: Some(8000.0), fov: Some(70.0) });
+        harness.model.set_display_height(Some(1080.0));
+    }
     harness.enter_new_world();
     harness.update_preferences(|p| {
         p.information_mismeasure_enabled = true;
@@ -269,12 +285,16 @@ fn check_snapshot(ck: &Checker, id: &str, step: usize, model: &ModelState, expec
 }
 
 fn replay(file: &'static str) {
+    replay_in(file, false);
+}
+
+fn replay_in(file: &'static str, verified: bool) {
     let ck = Checker::new(file);
     let root = load(file);
     let scenarios = root["scenarios"].as_array().unwrap();
     for scenario in scenarios {
         let id = scenario["id"].as_str().unwrap();
-        let mut session = new_session();
+        let mut session = new_session(verified);
         let snapshots = scenario["snapshots"].as_array().unwrap();
         let mut step = 0;
         for op in scenario["ops"].as_array().unwrap() {
@@ -306,4 +326,19 @@ fn replay_pipeline() {
 #[test]
 fn replay_all_advancements() {
     replay("all_advancements.json");
+}
+
+#[test]
+fn verified_run_mode_replays_information() {
+    replay_in("information.json", true);
+}
+
+#[test]
+fn verified_run_mode_replays_pipeline() {
+    replay_in("pipeline.json", true);
+}
+
+#[test]
+fn verified_run_mode_replays_all_advancements() {
+    replay_in("all_advancements.json", true);
 }

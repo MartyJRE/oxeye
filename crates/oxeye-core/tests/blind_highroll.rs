@@ -19,7 +19,8 @@ const CASES: [(McVersion, f64, f64, f64); 8] = [
 
 #[test]
 fn highroll_probability_matches_stronghold_generation() {
-    let std = StandardDeviationSettings { std: 0.01, alt_std: 0.01, manual_std: 0.01, boat_std: 0.01 };
+    let std =
+        StandardDeviationSettings { std: 0.01, alt_std: 0.01, manual_std: 0.01, boat_std: 0.01, zoomed_std: None };
     for (version, x, z, expected) in CASES {
         let calculator = Calculator::new(CalculatorSettings::new(true, version), std);
         let probability = calculator.blind(BlindPosition::new(x, z), &DivineContext::new(None)).highroll_probability;

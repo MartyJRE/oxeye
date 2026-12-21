@@ -18,7 +18,8 @@ fn throw_at(x: f64, z: f64, error: f64) -> EnderEyeThrow {
 }
 
 fn calculator(model: StrongholdModel) -> Calculator {
-    let std = StandardDeviationSettings { std: 0.01, alt_std: 0.01, manual_std: 0.01, boat_std: 0.01 };
+    let std =
+        StandardDeviationSettings { std: 0.01, alt_std: 0.01, manual_std: 0.01, boat_std: 0.01, zoomed_std: None };
     Calculator::new(CalculatorSettings::new(true, McVersion::Pre119).with_stronghold_model(model), std)
 }
 

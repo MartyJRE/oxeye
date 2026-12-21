@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use crate::clipboard::{parse_clipboard, truncate_clipboard, ClipboardInput};
+use crate::clipboard::{parse_clipboard_with, truncate_clipboard, ClipboardInput, WorldNames};
 #[cfg(target_os = "linux")]
 use crate::wayland::is_wayland_session;
 use crate::wayland::{WaylandOrPlain, WlPasteSource};
@@ -107,6 +107,8 @@ impl<S: ClipboardTextSource> ClipboardPoller<S> {
 
 pub struct ClipboardReader {
     alt_clipboard_reader: Arc<AtomicBool>,
+    /// Parse world names like Ninjabrain Bot 1.5.2 ([`WorldNames::Ninjabrain152`]).
+    ninjabrain_world_names: Arc<AtomicBool>,
     force_read_later: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -123,8 +125,10 @@ impl ClipboardReader {
         let alt = Arc::new(AtomicBool::new(alt_clipboard_reader));
         let force = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
+        let ninjabrain_world_names = Arc::new(AtomicBool::new(false));
         let thread = {
             let (alt, force, stop) = (alt.clone(), force.clone(), stop.clone());
+            let ninjabrain = ninjabrain_world_names.clone();
             thread::Builder::new()
                 .name("clipboard-reader".into())
                 .spawn(move || {
@@ -132,7 +136,12 @@ impl ClipboardReader {
                     let mut poller = ClipboardPoller::new(source, alt, force);
                     while !stop.load(Ordering::SeqCst) {
                         if let Some(text) = poller.poll_once() {
-                            if let Some(input) = parse_clipboard(&text) {
+                            let names = if ninjabrain.load(Ordering::SeqCst) {
+                                WorldNames::Ninjabrain152
+                            } else {
+                                WorldNames::Custom
+                            };
+                            if let Some(input) = parse_clipboard_with(&text, names) {
                                 if tx.send(input).is_err() {
                                     return;
                                 }
@@ -143,7 +152,14 @@ impl ClipboardReader {
                 })
                 .expect("failed to spawn clipboard thread")
         };
-        (Self { alt_clipboard_reader: alt, force_read_later: force, stop, thread: Some(thread) }, rx)
+        let reader = Self {
+            alt_clipboard_reader: alt,
+            ninjabrain_world_names,
+            force_read_later: force,
+            stop,
+            thread: Some(thread),
+        };
+        (reader, rx)
     }
 
     /// Spawns a reader on the system clipboard.
@@ -167,6 +183,11 @@ impl ClipboardReader {
 
     pub fn set_alt_clipboard_reader(&self, enabled: bool) {
         self.alt_clipboard_reader.store(enabled, Ordering::SeqCst);
+    }
+
+    /// Verified-run mode parses world names like Ninjabrain Bot 1.5.2.
+    pub fn set_world_names(&self, world_names: WorldNames) {
+        self.ninjabrain_world_names.store(world_names == WorldNames::Ninjabrain152, Ordering::SeqCst);
     }
 
     /// Shared flag handle, for wiring `KeyboardListener` without a reference to the reader.

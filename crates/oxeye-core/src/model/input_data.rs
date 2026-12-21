@@ -47,6 +47,40 @@ pub enum Hotkey {
     HalfDecrement,
 }
 
+impl Hotkey {
+    pub const ALL: [Hotkey; 16] = [
+        Hotkey::Increment,
+        Hotkey::Decrement,
+        Hotkey::Reset,
+        Hotkey::Undo,
+        Hotkey::Redo,
+        Hotkey::AltStd,
+        Hotkey::Lock,
+        Hotkey::Boat,
+        Hotkey::Mod360,
+        Hotkey::ToggleAllAdvancementsMode,
+        Hotkey::ToggleIgnoreLastThrow,
+        Hotkey::KeepOnlyMostRecentThrow,
+        Hotkey::IncrementByN,
+        Hotkey::DecrementByN,
+        Hotkey::HalfIncrement,
+        Hotkey::HalfDecrement,
+    ];
+
+    /// Whether Ninjabrain Bot 1.5.2 has this hotkey; the others do nothing in verified-run mode.
+    pub fn in_ninjabrain_1_5_2(self) -> bool {
+        !matches!(
+            self,
+            Hotkey::ToggleIgnoreLastThrow
+                | Hotkey::KeepOnlyMostRecentThrow
+                | Hotkey::IncrementByN
+                | Hotkey::DecrementByN
+                | Hotkey::HalfIncrement
+                | Hotkey::HalfDecrement
+        )
+    }
+}
+
 /// The active Minecraft world as far as the model cares (`IMinecraftWorldFile` plus its instance's version).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MinecraftWorld {

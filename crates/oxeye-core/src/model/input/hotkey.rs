@@ -13,6 +13,9 @@ pub struct HotkeyInputHandler;
 
 impl HotkeyInputHandler {
     pub fn on_hotkey(model: &mut ModelState, hotkey: Hotkey) {
+        if model.verified_run_mode() && !hotkey.in_ninjabrain_1_5_2() {
+            return;
+        }
         match hotkey {
             Hotkey::Reset => {
                 if !model.locked() {
@@ -32,11 +35,11 @@ impl HotkeyInputHandler {
             Hotkey::Increment => Self::change_last_angle_if_not_locked(model, 1),
             Hotkey::Decrement => Self::change_last_angle_if_not_locked(model, -1),
             Hotkey::IncrementByN => {
-                let n = model.preferences().adjustment_multiple;
+                let n = model.effective_preferences().adjustment_multiple;
                 Self::change_last_angle_if_not_locked(model, n);
             }
             Hotkey::DecrementByN => {
-                let n = model.preferences().adjustment_multiple;
+                let n = model.effective_preferences().adjustment_multiple;
                 Self::change_last_angle_if_not_locked(model, -n);
             }
             Hotkey::HalfIncrement => Self::change_last_angle_by_half_steps(model, 1),
@@ -60,7 +63,7 @@ impl HotkeyInputHandler {
             Hotkey::Mod360 => Self::toggle_mod_360_indicator_if_not_locked(model),
             Hotkey::Lock => model.execute_immediately(&[&ToggleLockedAction]),
             Hotkey::ToggleAllAdvancementsMode => {
-                if model.preferences().all_advancements_toggle_type == AllAdvancementsToggleType::Hotkey {
+                if model.effective_preferences().all_advancements_toggle_type == AllAdvancementsToggleType::Hotkey {
                     let has_entered_end = model.has_entered_end();
                     model.execute_immediately(&[&SetHasEnteredEndAction::new(!has_entered_end)]);
                 }
@@ -80,13 +83,13 @@ impl HotkeyInputHandler {
     }
 
     fn change_last_angle_by_half_steps(model: &mut ModelState, half_steps: i32) {
-        if model.preferences().half_step_hotkeys && Self::editable(model) {
+        if model.effective_preferences().half_step_hotkeys && Self::editable(model) {
             model.execute_immediately(&[&ChangeLastAngleAction::half_steps(half_steps)]);
         }
     }
 
     fn toggle_entering_boat_if_not_locked(model: &mut ModelState) {
-        if model.preferences().use_precise_angle && Self::editable(model) {
+        if model.effective_preferences().use_precise_angle && Self::editable(model) {
             if model.boat_data_state().reducing_modulo_360() {
                 model.execute_immediately(&[&ToggleMod360IndicatorAction, &ToggleEnteringBoatAction]);
             } else {
@@ -96,7 +99,7 @@ impl HotkeyInputHandler {
     }
 
     fn toggle_mod_360_indicator_if_not_locked(model: &mut ModelState) {
-        if model.preferences().use_precise_angle
+        if model.effective_preferences().use_precise_angle
             && model.boat_data_state().boat_state() == BoatState::Valid
             && Self::editable(model)
         {
@@ -106,7 +109,7 @@ impl HotkeyInputHandler {
 
     /// Runs when `use_precise_angle` is switched off.
     pub fn reset_boat_state(model: &mut ModelState) {
-        if !model.preferences().use_precise_angle {
+        if !model.effective_preferences().use_precise_angle {
             model.execute_immediately(&[&ResetBoatStateAction]);
         }
     }

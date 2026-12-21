@@ -144,6 +144,9 @@ impl eframe::App for NinjabrainApp {
 
         self.start_update_check();
         self.reload_fonts_on_language_change(&ctx);
+        let display_height =
+            ctx.input(|i| i.viewport().monitor_size.map(|size| f64::from(size.y * i.pixels_per_point)));
+        lock(&self.core).set_display_height(display_height);
         let (output, translucent, always_on_top, update) = {
             let core = lock(&self.core);
             let preferences = core.model().preferences();

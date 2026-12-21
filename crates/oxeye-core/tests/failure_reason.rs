@@ -10,7 +10,8 @@ use oxeye_core::settings::{CalculatorSettings, RobustSettings, StandardDeviation
 use oxeye_core::version::McVersion;
 
 fn calculator(model: StrongholdModel, sigma: f64) -> Calculator {
-    let std = StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma };
+    let std =
+        StandardDeviationSettings { std: sigma, alt_std: sigma, manual_std: sigma, boat_std: sigma, zoomed_std: None };
     Calculator::new(CalculatorSettings::new(true, McVersion::Pre119).with_stronghold_model(model), std)
 }
 

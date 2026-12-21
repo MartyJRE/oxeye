@@ -6,6 +6,7 @@ use tiny_skia::Pixmap;
 use super::text::{Align, Fonts, Span, TextStyle};
 use super::view::*;
 use crate::assets::{EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, SETTINGS_ICON, WARNING_ICON};
+use crate::badge::{BADGE_HEIGHT, BADGE_TEXT_SIZE};
 use crate::i18n::{Arg, I18n};
 use crate::theme::{ColorMap, Rgba, Theme};
 
@@ -13,6 +14,8 @@ const NUM_DETAILED_ROWS: usize = 5;
 const BUTTON_PANEL_HEIGHT: i32 = 24;
 const COORDS_PLACEHOLDER: &str = "\u{1}";
 const MIN_VISIBLE_THROWS: usize = 3;
+/// Marks a throw measured in a tall game view, which uses the zoomed σ.
+pub const ZOOMED_MARKER: &str = "Z";
 
 pub struct Renderer {
     i18n: I18n,
@@ -65,26 +68,39 @@ impl Renderer {
         (layout.width as u32, layout.total_height as u32)
     }
 
-    /// A fully transparent image of the window size (what Java writes while idle, locked or timed out).
-    pub fn blank(&self, view: &OverlayView) -> Pixmap {
+    /// The image size: the window with the run-mode badge below it.
+    pub fn image_size(&self, view: &OverlayView) -> (u32, u32) {
         let (w, h) = self.frame_size(view);
-        Pixmap::new(w.max(1), h.max(1)).expect("non-zero size")
+        (w, h + BADGE_HEIGHT as u32)
     }
 
-    /// Paints the window.
+    /// What Java writes while idle, locked or timed out: a fully transparent window. The badge stays.
+    pub fn blank(&self, view: &OverlayView) -> Pixmap {
+        let mut painter = self.painter(view);
+        painter.paint_badge();
+        painter.pixmap
+    }
+
+    /// Paints the window and the badge.
     pub fn render(&self, view: &OverlayView) -> Pixmap {
+        let mut painter = self.painter(view);
+        painter.paint();
+        painter.paint_badge();
+        painter.pixmap
+    }
+
+    fn painter<'a>(&'a self, view: &'a OverlayView) -> Painter<'a> {
         let layout = Layout::new(self, view);
-        let mut painter = Painter {
+        let (w, h) = self.image_size(view);
+        Painter {
             r: self,
             view,
             theme: &view.theme,
             sz: view.options.size.preference(),
             map: view.theme.certainty_color_map(),
-            pixmap: Pixmap::new(layout.width as u32, layout.total_height as u32).expect("non-zero size"),
+            pixmap: Pixmap::new(w.max(1), h.max(1)).expect("non-zero size"),
             layout,
-        };
-        painter.paint();
-        painter.pixmap
+        }
     }
 }
 
@@ -270,6 +286,16 @@ impl Painter<'_> {
         self.paint_button_panel(y);
         y += BUTTON_PANEL_HEIGHT;
         self.paint_throws(y);
+    }
+
+    /// The run-mode badge in its fixed style, below the window.
+    fn paint_badge(&mut self) {
+        let badge = &self.view.badge;
+        let (background, text) = badge.colors();
+        let (w, y) = (self.layout.width, self.layout.total_height);
+        self.fill(0, y, w, BADGE_HEIGHT, background);
+        let style = TextStyle { size: BADGE_TEXT_SIZE, bold: badge.bold(), color: text };
+        self.label(&badge.text(), style, (0, y, w, BADGE_HEIGHT), Align::Center);
     }
 
     // ---- title bar ----
@@ -792,6 +818,10 @@ impl Painter<'_> {
         };
         if let Some(color) = dot {
             self.fill(2, y + 2, 3, 3, color);
+        }
+        if row.zoomed {
+            let zoomed = self.style(sz.text_size_tiny, true, t.text_neutral);
+            self.label(ZOOMED_MARKER, zoomed, (part - h, y, h, h), Align::Center);
         }
         match row.status {
             ThrowStatus::Normal | ThrowStatus::Trusted => {}
