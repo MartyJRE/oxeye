@@ -95,7 +95,7 @@ impl SavesReader {
         self.watched = None;
         match (self.factory)(&instance.saves_dir) {
             Ok(watcher) => self.watched = Some(Watched { instance_dir: instance.minecraft_dir.clone(), watcher }),
-            Err(e) => eprintln!("Cannot watch {}: {e}", instance.saves_dir.display()),
+            Err(e) => log::warn!("Cannot watch {}: {e}", instance.saves_dir.display()),
         }
         let world = WorldFile::new(instance.clone(), None);
         self.active_world = Some(world.clone());

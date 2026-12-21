@@ -18,6 +18,7 @@ use oxeye_services::i18n::{Arg, I18n, Language, SUPPORTED_LANGUAGES};
 use oxeye_services::theme::{Theme, ThemeRegistry};
 
 use crate::calibration::history::CalibrationRecord;
+use crate::core::{ClipboardOutcome, InputStatus};
 use crate::input::GameViewReading;
 use crate::input::{hotkey_binding, hotkey_fields};
 use crate::ui::color;
@@ -59,6 +60,7 @@ pub enum SettingsEvent {
     SetLanguage(String),
     /// Go back to the values from before the calibration at this index of the history.
     RestoreCalibration(usize),
+    OpenLogFolder,
 }
 
 /// A reset waiting for the user's confirmation.
@@ -80,6 +82,7 @@ pub struct SettingsEnv<'a> {
     pub calibrations: Vec<CalibrationRecord>,
     /// Verified-run mode can only be switched with no throws recorded.
     pub throws_recorded: bool,
+    pub input_status: InputStatus,
 }
 
 impl SettingsEnv<'_> {
@@ -422,9 +425,39 @@ impl SettingsWindow {
             checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
         });
         self.calibration_history(ui, env);
+        self.input_status(ui, env);
         if let Some(manual) = calibrate {
             self.events.push(SettingsEvent::Calibrate { manual });
         }
+    }
+
+    fn input_status(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        ui.add_space(6.0);
+        titled_divider(ui, &env.t("settings.input_status"));
+        let clipboard = match &env.input_status.last_clipboard {
+            None => env.t("settings.input_status.no_f3c"),
+            Some((when, outcome)) => {
+                let key = match outcome {
+                    ClipboardOutcome::ThrowAdded => "settings.input_status.throw_added",
+                    ClipboardOutcome::NoThrow => "settings.input_status.no_throw",
+                    ClipboardOutcome::Locked => "settings.input_status.locked",
+                };
+                env.t_with(key, &[Arg::Int(when.elapsed().as_secs() as i64)])
+            }
+        };
+        explanation(ui, &clipboard);
+        let instance = match &env.input_status.instance {
+            Some(dir) => env.t_with("settings.input_status.instance", &[Arg::from(dir.display().to_string())]),
+            None => env.t("settings.input_status.no_instance"),
+        };
+        explanation(ui, &instance);
+        if env.keyboard.is_none() {
+            explanation(ui, &env.t("settings.input_status.no_hook"));
+        }
+        if ui.button(env.t("settings.open_log_folder")).clicked() {
+            self.events.push(SettingsEvent::OpenLogFolder);
+        }
+        ui.ctx().request_repaint_after(Duration::from_secs(1));
     }
 
     // ---- theme ----

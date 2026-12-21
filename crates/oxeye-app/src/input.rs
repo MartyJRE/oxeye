@@ -8,10 +8,12 @@ use std::time::Duration;
 use oxeye_core::endereye::DetectedGameView;
 use oxeye_core::preferences::Preferences;
 use oxeye_input::hotkey::HotkeyBinding;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 use oxeye_input::listener::spawn_rdev_hook as spawn_hook;
 #[cfg(target_os = "macos")]
 use oxeye_input::mac_hook::spawn_mac_hook as spawn_hook;
+#[cfg(windows)]
+use oxeye_input::windows_hook::spawn_windows_hook as spawn_hook;
 use oxeye_input::{ClipboardReader, HotkeyAction, KeyboardListener, Platform};
 use oxeye_platform::mcinstance::{create_platform_provider, ActiveInstanceMonitor, POLL_INTERVAL};
 
@@ -41,17 +43,22 @@ pub struct GameViewReading {
     pub mouse_sensitivity: Option<f64>,
 }
 
-/// Reads the client height of the active Minecraft window and the `fov` of its `options.txt`.
-pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> GameViewReading {
-    let (area, options) = monitor.with_provider(|p| (p.client_area_px(), p.active_options()));
-    GameViewReading {
+/// How long an F3+C may wait for the game view before it is handled with the previous one.
+const GAME_VIEW_PATIENCE: Duration = Duration::from_millis(50);
+
+/// Reads the client height of the active Minecraft window and the `fov` of its `options.txt`. `None` while the instance
+/// detection is busy.
+pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> Option<GameViewReading> {
+    let (area, options) =
+        monitor.try_with_provider(GAME_VIEW_PATIENCE, |p| (p.client_area_px(), p.active_options()))?;
+    Some(GameViewReading {
         view: DetectedGameView {
             height: area.map(|a| f64::from(a.size.height)).filter(|h| *h >= 1.0),
             fov: options.as_ref().and_then(|o| o.fov_degrees()).filter(|fov| (1.0..180.0).contains(fov)),
         },
         exact: area.is_none_or(|a| a.exact),
         mouse_sensitivity: options.and_then(|o| o.get_f64("mouseSensitivity")),
-    }
+    })
 }
 
 /// Whether the game window and `options.txt` may be read: not in verified-run mode, where Ninjabrain Bot 1.5.2 reads
@@ -61,8 +68,11 @@ pub fn game_view_sampling_allowed(effective: &Preferences) -> bool {
 }
 
 /// Samples only while `allowed` is set; `sample` does the reading.
-pub fn sample_if_allowed(allowed: &AtomicBool, sample: impl FnOnce() -> GameViewReading) -> Option<GameViewReading> {
-    allowed.load(Ordering::SeqCst).then(sample)
+pub fn sample_if_allowed(
+    allowed: &AtomicBool,
+    sample: impl FnOnce() -> Option<GameViewReading>,
+) -> Option<GameViewReading> {
+    allowed.load(Ordering::SeqCst).then(sample).flatten()
 }
 
 /// Records a new reading and returns whether it differed. The core is unlocked again before returning.
@@ -132,8 +142,10 @@ impl InputHandles {
     /// Applies the effective preferences the input sources depend on: hotkeys, the alternative clipboard reader, how
     /// world names are read and whether the game view is sampled.
     pub fn apply_preferences(&self, preferences: &Preferences) {
-        self.alt_clipboard_reader.store(preferences.alt_clipboard_reader, Ordering::SeqCst);
-        self.reader.set_alt_clipboard_reader(preferences.alt_clipboard_reader);
+        // The alternative reader waits for the keyboard hook to see F3+C, so without a hook it would never read.
+        let alt = preferences.alt_clipboard_reader && self.hotkeys_available();
+        self.alt_clipboard_reader.store(alt, Ordering::SeqCst);
+        self.reader.set_alt_clipboard_reader(alt);
         self.reader.set_world_names(crate::core::world_names(preferences));
         self.game_view_sampling.store(game_view_sampling_allowed(preferences), Ordering::SeqCst);
         if let Ok(mut listener) = self.listener.lock() {
@@ -220,6 +232,7 @@ pub fn start(
     {
         let (core, requests, wake) = (core.clone(), requests.clone(), wake.clone());
         let unavailable = hotkeys_available.clone();
+        let alt_flags = [alt.clone(), reader.alt_clipboard_reader_flag()];
         // The hook is passive (it observes keys and never swallows them), like JNativeHook. macOS cannot use rdev,
         // see `oxeye_input::mac_hook`.
         spawn_hook(
@@ -232,7 +245,8 @@ pub fn start(
             },
             move |error| {
                 unavailable.store(false, Ordering::SeqCst);
-                eprintln!("The global keyboard hook is unavailable, hotkeys will not work: {error}");
+                alt_flags.iter().for_each(|alt| alt.store(false, Ordering::SeqCst));
+                log::warn!("The global keyboard hook is unavailable, hotkeys will not work: {error}");
             },
         );
     }
@@ -278,13 +292,13 @@ mod tests {
         assert_eq!(
             sample_if_allowed(&allowed, || {
                 sampled = true;
-                GameViewReading::default()
+                Some(GameViewReading::default())
             }),
             None
         );
         assert!(!sampled, "neither the window nor options.txt is read");
         allowed.store(game_view_sampling_allowed(&Preferences::default()), Ordering::SeqCst);
-        assert!(sample_if_allowed(&allowed, GameViewReading::default).is_some());
+        assert!(sample_if_allowed(&allowed, || Some(GameViewReading::default())).is_some());
     }
 
     #[test]

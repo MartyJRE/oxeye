@@ -40,6 +40,58 @@ fn library_path_argument(rest: &str) -> &str {
     rest[..end].trim()
 }
 
+/// Splits a Windows command line like `CommandLineToArgvW`.
+pub fn split_windows_command_line(line: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut chars = line.chars().peekable();
+    loop {
+        while chars.next_if(|c| matches!(c, ' ' | '\t')).is_some() {}
+        if chars.peek().is_none() {
+            return args;
+        }
+        let (mut arg, mut quoted) = (String::new(), false);
+        loop {
+            let mut backslashes = 0;
+            while chars.next_if_eq(&'\\').is_some() {
+                backslashes += 1;
+            }
+            // Backslashes only escape when they precede a quote; paths keep theirs.
+            if chars.peek() == Some(&'"') {
+                arg.extend(std::iter::repeat_n('\\', backslashes / 2));
+                chars.next();
+                if backslashes % 2 == 1 {
+                    arg.push('"');
+                } else {
+                    quoted = !quoted;
+                }
+                continue;
+            }
+            arg.extend(std::iter::repeat_n('\\', backslashes));
+            match chars.peek() {
+                None => break,
+                Some(' ' | '\t') if !quoted => break,
+                Some(_) => arg.extend(chars.next()),
+            }
+        }
+        args.push(arg);
+    }
+}
+
+/// Windows: from the process command line. `--gameDir` (vanilla launcher), else the natives directory
+/// (Prism, MultiMC and MCSR Launcher pass the game arguments over stdin).
+pub fn minecraft_dir_from_windows_args(args: &[String], is_dir: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let game_dir = args.windows(2).find(|pair| pair[0] == "--gameDir").map(|pair| pair[1].as_str());
+    if let Some(dir) = game_dir.filter(|dir| is_dir(Path::new(dir))) {
+        return Some(PathBuf::from(dir));
+    }
+    minecraft_dir_from_natives_arg(windows_library_path(args)?.trim_end_matches(['/', '\\']), is_dir)
+}
+
+/// The `java.library.path=...` argument, without its leading dash.
+pub fn windows_library_path(args: &[String]) -> Option<&str> {
+    args.iter().find_map(|arg| arg.strip_prefix('-').filter(|arg| arg.starts_with(LIBRARY_PATH_FLAG)))
+}
+
 fn minecraft_dir_from_natives_arg(arg: &str, is_dir: impl Fn(&Path) -> bool) -> Option<PathBuf> {
     let path = &arg[LIBRARY_PATH_FLAG.len()..];
     if let Some(idx) = path.rfind(".minecraft") {
@@ -101,6 +153,44 @@ pub fn version_from_args(args: &[String]) -> Option<McVersion> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_command_lines_split_like_the_shell_does() {
+        let line = r#""C:\Program Files\Java\bin\javaw.exe" -Xmx2G "-Djava.library.path=C:/Users/Jan Novák/Prism/instances/RSG - 1.16.1/natives" -Dq=a\"b "C:\dir\\" last"#;
+        assert_eq!(
+            split_windows_command_line(line),
+            [
+                r"C:\Program Files\Java\bin\javaw.exe",
+                "-Xmx2G",
+                "-Djava.library.path=C:/Users/Jan Novák/Prism/instances/RSG - 1.16.1/natives",
+                r#"-Dq=a"b"#,
+                r"C:\dir\",
+                "last",
+            ]
+        );
+        assert!(split_windows_command_line("  ").is_empty());
+    }
+
+    #[test]
+    fn windows_args_find_the_game_directory_of_each_launcher() {
+        let args = |line: &str| split_windows_command_line(line);
+        let prism = args(r#"javaw.exe "-Djava.library.path=C:/Prism/instances/MCSR Ranked/natives" -cp x Entry"#);
+        let find =
+            |args: &[String], existing: &str| minecraft_dir_from_windows_args(args, |dir| dir == Path::new(existing));
+        assert_eq!(
+            find(&prism, "C:/Prism/instances/MCSR Ranked/minecraft"),
+            Some("C:/Prism/instances/MCSR Ranked/minecraft".into())
+        );
+        assert_eq!(
+            find(&prism, "C:/Prism/instances/MCSR Ranked/.minecraft"),
+            Some("C:/Prism/instances/MCSR Ranked/.minecraft".into())
+        );
+        let vanilla =
+            args(r"javaw.exe -Djava.library.path=C:\mc\.minecraft\bin\abc Main --gameDir D:\runs --accessToken x");
+        assert_eq!(find(&vanilla, r"D:\runs"), Some(r"D:\runs".into()));
+        assert_eq!(find(&vanilla, ""), Some(r"C:\mc\.minecraft".into()), "a missing gameDir falls back to the natives");
+        assert_eq!(find(&args("javaw.exe @args.txt"), ""), None);
+    }
 
     fn s(args: &[&str]) -> Vec<String> {
         args.iter().map(|a| a.to_string()).collect()

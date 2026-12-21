@@ -24,20 +24,24 @@ pub trait PlatformProbe: Send {
     /// The focused window's process, or `None` if it can't be determined right now.
     fn foreground(&mut self) -> Option<ForegroundWindow>;
 
-    /// Decides whether the window belongs to a Minecraft process and where its game directory is. Only called
-    /// when the foreground process changes, because it may spawn processes.
+    /// Decides whether the window belongs to a Minecraft process and where its game directory is. Called at most
+    /// [`MAX_ATTEMPTS`] times per window and title, because it may spawn processes.
     fn identify(&mut self, window: &ForegroundWindow) -> Option<IdentifiedInstance>;
 
     fn client_area_px(&mut self, pid: u32) -> Option<ClientArea>;
 }
 
+/// Java examines a process once per focus change, which misses a game that was focused before its window had its
+/// title or its files were in place.
+pub const MAX_ATTEMPTS: u32 = 10;
+
 /// Port of the polling loop shared by `WindowsActiveInstanceListener` and `MacActiveInstanceListener`.
-/// As in Java, a foreground process that is not Minecraft (or whose directory can't be found) is not
-/// re-examined until focus moves to a different process.
 pub struct InstanceTracker<P: PlatformProbe> {
     probe: P,
     instances: HashMap<PathBuf, MinecraftInstance>,
-    last_foreground_pid: Option<u32>,
+    last_foreground: Option<ForegroundWindow>,
+    identified: bool,
+    attempts: u32,
     active: Option<MinecraftInstance>,
     active_pid: Option<u32>,
     saves: SavesReader,
@@ -48,7 +52,9 @@ impl<P: PlatformProbe> InstanceTracker<P> {
         Self {
             probe,
             instances: HashMap::new(),
-            last_foreground_pid: None,
+            last_foreground: None,
+            identified: false,
+            attempts: 0,
             active: None,
             active_pid: None,
             saves: SavesReader::new(watcher_factory),
@@ -57,12 +63,22 @@ impl<P: PlatformProbe> InstanceTracker<P> {
 
     fn poll_foreground(&mut self) -> Vec<InstanceEvent> {
         let Some(window) = self.probe.foreground() else { return Vec::new() };
-        if self.last_foreground_pid == Some(window.pid) {
+        let same_process = self.last_foreground.as_ref().is_some_and(|last| last.pid == window.pid);
+        if same_process && self.identified {
             return Vec::new();
         }
-        self.last_foreground_pid = Some(window.pid);
+        if self.last_foreground.as_ref() != Some(&window) {
+            self.last_foreground = Some(window.clone());
+            self.attempts = 0;
+        }
+        self.identified = false;
+        if self.attempts >= MAX_ATTEMPTS {
+            return Vec::new();
+        }
+        self.attempts += 1;
 
         let Some(identified) = self.probe.identify(&window) else { return Vec::new() };
+        self.identified = true;
         let instance = self
             .instances
             .entry(identified.minecraft_dir.clone())
@@ -75,6 +91,12 @@ impl<P: PlatformProbe> InstanceTracker<P> {
         if self.active.as_ref() == Some(&instance) {
             return Vec::new();
         }
+        log::info!(
+            "Minecraft instance: {} (version {:?}, ranked: {})",
+            instance.minecraft_dir.display(),
+            instance.mc_version,
+            instance.is_ranked
+        );
         self.active = Some(instance.clone());
         let mut events = vec![InstanceEvent::ActiveInstanceChanged(instance.clone())];
         events.extend(self.saves.on_active_instance_changed(&instance));
@@ -166,6 +188,28 @@ mod tests {
         let back = t.poll();
         assert!(matches!(&back[0], InstanceEvent::ActiveInstanceChanged(i) if i.minecraft_dir == a.path()));
         assert_eq!(t.probe.identify_calls, vec![1, 2, 3, 1]);
+    }
+
+    #[test]
+    fn an_unidentified_window_is_tried_again_but_not_forever() {
+        let a = tempfile::tempdir().unwrap();
+        let mut probe = FakeProbe::default();
+        probe.foreground.extend(std::iter::repeat_n(win(1), 3));
+        let mut t = tracker(probe);
+        t.poll();
+        assert!(t.poll().is_empty());
+        t.probe.known.insert(1, IdentifiedInstance { minecraft_dir: a.path().into(), version: None });
+        assert!(!t.poll().is_empty(), "found once its files are in place");
+
+        t.probe.foreground.extend(std::iter::repeat_n(win(2), 50));
+        t.probe.identify_calls.clear();
+        for _ in 0..50 {
+            t.poll();
+        }
+        assert_eq!(t.probe.identify_calls.len(), MAX_ATTEMPTS as usize);
+        t.probe.foreground.push_back(Some(ForegroundWindow { pid: 2, title: Some("Minecraft 1.16.1".into()) }));
+        t.poll();
+        assert_eq!(t.probe.identify_calls.len(), MAX_ATTEMPTS as usize + 1, "a new title is a new chance");
     }
 
     #[test]

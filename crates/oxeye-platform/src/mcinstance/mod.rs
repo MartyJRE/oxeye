@@ -4,7 +4,8 @@
 //! physical pixels and [`ActiveInstanceProvider::active_options`] exposes `options.txt` (`fov`, ...).
 //!
 //! Platform notes:
-//! - Windows: needs `jcmd` on PATH (a JDK, as in the Java version) to find the game directory.
+//! - Windows: the game directory comes from the process command line; `jcmd` (a JDK), which the Java version needed,
+//!   is only a fallback.
 //!   The client size is read with the thread set to per-monitor-v2 DPI awareness, so it is physical pixels.
 //! - macOS: no permission is needed for the foreground PID, the process arguments, or the window bounds that
 //!   are used here. Screen Recording permission would only matter for reading window *titles*, which this
@@ -29,8 +30,8 @@ pub use provider::{
     UnsupportedActiveInstanceProvider,
 };
 pub use resolve::{
-    is_windows_minecraft_window, minecraft_dir_from_args, minecraft_dir_from_jcmd, version_from_args,
-    version_from_window_title,
+    is_windows_minecraft_window, minecraft_dir_from_args, minecraft_dir_from_jcmd, minecraft_dir_from_windows_args,
+    split_windows_command_line, version_from_args, version_from_window_title,
 };
 pub use saves::{notify_watcher_factory, SavesWatcher, WatcherFactory};
 pub use tracker::{ForegroundWindow, IdentifiedInstance, InstanceTracker, PlatformProbe};

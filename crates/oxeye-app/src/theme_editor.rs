@@ -37,7 +37,7 @@ impl TextClipboard for SystemClipboard {
 
     fn set_text(&mut self, text: &str) {
         if let Some(Err(e)) = arboard::Clipboard::new().ok().map(|mut c| c.set_text(text)) {
-            eprintln!("Could not copy to the clipboard: {e}");
+            log::warn!("Could not copy to the clipboard: {e}");
         }
     }
 }

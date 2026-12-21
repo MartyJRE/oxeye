@@ -1,5 +1,7 @@
 //! Secondary windows: settings, calibration, theme editor, notifications and about. Each is its own OS window.
 
+use std::path::Path;
+
 use eframe::egui::{self, Context, Ui, ViewportBuilder, ViewportClass, ViewportCommand, ViewportId};
 use oxeye_input::Platform;
 use oxeye_services::overlay::PngFileWriter;
@@ -51,6 +53,7 @@ pub fn run_settings(ui: &mut Ui, window: &mut SettingsWindow, core: &SharedCore)
             platform: Platform::current(),
             calibrations: core.calibration_history().records().to_vec(),
             throws_recorded: !core.model().throws().is_empty(),
+            input_status: core.input_status().clone(),
         };
         window.show(ui, &env, &mut preferences)
     };
@@ -151,6 +154,7 @@ impl ChildWindows {
                 }
             }
             SettingsEvent::SetLanguage(tag) => lock(&self.core).set_language(&tag),
+            SettingsEvent::OpenLogFolder => open_log_folder(),
             SettingsEvent::RestoreCalibration(index) => {
                 lock(&self.core).restore_calibration(index);
             }
@@ -317,6 +321,22 @@ struct WindowStyle<'a> {
 
 fn viewport_id(id: &str) -> ViewportId {
     ViewportId::from_hash_of(id)
+}
+
+fn open_log_folder() {
+    let Some(dir) = oxeye_platform::logfile::log_path().and_then(|path| path.parent().map(Path::to_path_buf)) else {
+        return;
+    };
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    if let Err(e) = std::process::Command::new(program).arg(&dir).spawn() {
+        log::warn!("Could not open {}: {e}", dir.display());
+    }
 }
 
 /// Shows `content` in its own viewport; returns whether the user asked to close it.

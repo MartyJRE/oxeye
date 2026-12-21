@@ -1,0 +1,178 @@
+//! Passive keyboard hook for Windows. `rdev` looks up a name for every key by attaching to the focused window's input
+//! thread, which resets that thread's key state and disturbs dead keys, and it hooks the mouse as well. This hook reads
+//! just the virtual-key code.
+
+use crate::hotkey::mask;
+use crate::keys::Key;
+use crate::listener::KeyEvent;
+
+/// Modifier virtual-key codes with the held-modifier bit they set.
+const MODIFIER_KEYS: [(u32, i32, Key); 8] = [
+    (0xA0, mask::SHIFT_L, Key::Shift),
+    (0xA1, mask::SHIFT_R, Key::Shift),
+    (0xA2, mask::CTRL_L, Key::Control),
+    (0xA3, mask::CTRL_R, Key::Control),
+    (0xA4, mask::ALT_L, Key::Alt),
+    (0xA5, mask::ALT_R, Key::Alt),
+    (0x5B, mask::META_L, Key::Meta),
+    (0x5C, mask::META_R, Key::Meta),
+];
+
+/// Turns virtual-key codes into [`KeyEvent`]s, tracking held modifiers.
+#[derive(Debug, Default)]
+pub struct WindowsKeyTranslator {
+    held: i32,
+}
+
+impl WindowsKeyTranslator {
+    pub fn translate(&mut self, vk: u32, pressed: bool) -> KeyEvent {
+        let modifier = MODIFIER_KEYS.iter().find(|(code, ..)| *code == vk);
+        if let Some((_, bit, _)) = modifier {
+            if pressed {
+                self.held |= bit;
+            } else {
+                self.held &= !bit;
+            }
+        }
+        let key = modifier.map_or_else(|| Key::from_windows_vk(vk as i32), |(.., key)| *key);
+        KeyEvent { pressed, key, modifiers: self.held }
+    }
+}
+
+#[cfg(windows)]
+pub use hook::spawn_windows_hook;
+
+#[cfg(windows)]
+mod hook {
+    use std::ffi::c_void;
+    use std::sync::mpsc::{self, Sender};
+    use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+    use std::thread::{self, JoinHandle};
+
+    use super::WindowsKeyTranslator;
+    use crate::hotkey::HotkeyAction;
+    use crate::listener::KeyboardListener;
+
+    #[repr(C)]
+    struct KeyboardHookEvent {
+        vk_code: u32,
+        scan_code: u32,
+        flags: u32,
+        time: u32,
+        extra_info: usize,
+    }
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct Message {
+        hwnd: usize,
+        message: u32,
+        wparam: usize,
+        lparam: isize,
+        time: u32,
+        x: i32,
+        y: i32,
+        private: u32,
+    }
+
+    type HookProc = unsafe extern "system" fn(i32, usize, isize) -> isize;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SetWindowsHookExW(id: i32, callback: HookProc, module: *mut c_void, thread: u32) -> *mut c_void;
+        fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
+        fn GetMessageW(message: *mut Message, hwnd: *mut c_void, min: u32, max: u32) -> i32;
+    }
+
+    const WH_KEYBOARD_LL: i32 = 13;
+    const WM_KEYDOWN: usize = 0x100;
+    const WM_KEYUP: usize = 0x101;
+    const WM_SYSKEYDOWN: usize = 0x104;
+    const WM_SYSKEYUP: usize = 0x105;
+
+    struct HookState {
+        listener: Arc<Mutex<KeyboardListener>>,
+        translator: Mutex<WindowsKeyTranslator>,
+        triggered: Sender<HotkeyAction>,
+    }
+
+    static STATE: OnceLock<HookState> = OnceLock::new();
+
+    impl HookState {
+        fn on_key(&self, vk: u32, pressed: bool) {
+            let event = self.translator.lock().unwrap_or_else(PoisonError::into_inner).translate(vk, pressed);
+            let actions = self.listener.lock().unwrap_or_else(PoisonError::into_inner).on_key_event(event);
+            for action in actions {
+                let _ = self.triggered.send(action);
+            }
+        }
+    }
+
+    unsafe extern "system" fn on_hook(code: i32, wparam: usize, lparam: isize) -> isize {
+        let pressed = match wparam {
+            WM_KEYDOWN | WM_SYSKEYDOWN => Some(true),
+            WM_KEYUP | WM_SYSKEYUP => Some(false),
+            _ => None,
+        };
+        if let (0, Some(pressed), Some(state)) = (code, pressed, STATE.get()) {
+            // SAFETY: for these messages Windows passes a valid KBDLLHOOKSTRUCT.
+            let vk = unsafe { (*(lparam as *const KeyboardHookEvent)).vk_code };
+            state.on_key(vk, pressed);
+        }
+        // SAFETY: always passes the event on; the hook handle is ignored since Windows NT.
+        unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
+    }
+
+    /// Same contract as [`spawn_rdev_hook`](crate::listener::spawn_rdev_hook); call it once per process.
+    pub fn spawn_windows_hook(
+        listener: Arc<Mutex<KeyboardListener>>,
+        on_hotkey: impl Fn(HotkeyAction) + Send + 'static,
+        on_error: impl FnOnce(String) + Send + 'static,
+    ) -> JoinHandle<()> {
+        // Windows drops hooks whose callback is slow, so hotkeys are handled on another thread.
+        let (triggered, rx) = mpsc::channel::<HotkeyAction>();
+        thread::Builder::new()
+            .name("hotkey-dispatch".into())
+            .spawn(move || {
+                for action in rx {
+                    on_hotkey(action);
+                }
+            })
+            .expect("failed to spawn the hotkey dispatch thread");
+        thread::Builder::new()
+            .name("keyboard-hook".into())
+            .spawn(move || {
+                let state = HookState { listener, translator: Mutex::default(), triggered };
+                if STATE.set(state).is_err() {
+                    on_error("the keyboard hook is already installed".into());
+                    return;
+                }
+                // SAFETY: the callback lives as long as the process; low-level hooks need no module handle.
+                let hook = unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, on_hook, std::ptr::null_mut(), 0) };
+                if hook.is_null() {
+                    on_error(std::io::Error::last_os_error().to_string());
+                    return;
+                }
+                log::info!("Keyboard hook installed");
+                let mut message = Message::default();
+                // SAFETY: `message` outlives the call. The hook is called while this thread waits for messages.
+                while unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) } > 0 {}
+            })
+            .expect("failed to spawn the keyboard hook thread")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_and_modifiers_translate_per_side() {
+        let mut t = WindowsKeyTranslator::default();
+        assert_eq!(t.translate(0xA2, true), KeyEvent { pressed: true, key: Key::Control, modifiers: mask::CTRL_L });
+        assert_eq!(t.translate(0x72, true), KeyEvent { pressed: true, key: Key::F3, modifiers: mask::CTRL_L });
+        assert_eq!(t.translate(0xA2, false), KeyEvent { pressed: false, key: Key::Control, modifiers: 0 });
+        assert_eq!(t.translate(0x43, true).key, Key::KeyC);
+        assert_eq!(t.translate(0x6B, true).key, Key::Raw(0x6B), "numpad + keeps the code Java stores");
+    }
+}

@@ -2,6 +2,7 @@
 //! changes. It is shared as `Arc<Mutex<Core>>`, so the clipboard, hotkey and instance threads change the model
 //! without waiting for a frame, like Java's listener threads do.
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -75,6 +76,22 @@ pub struct Core {
     game_view: GameViewReading,
     calibration_history: CalibrationHistory,
     api_commands: Option<Receiver<ApiCommand>>,
+    input_status: InputStatus,
+}
+
+/// What reached the core so far, shown in the settings to tell why nothing happens.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct InputStatus {
+    /// When the last position was read from the clipboard, and what became of it.
+    pub last_clipboard: Option<(Instant, ClipboardOutcome)>,
+    pub instance: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardOutcome {
+    ThrowAdded,
+    NoThrow,
+    Locked,
 }
 
 /// `Locale.getDefault()` as a tag, from the environment.
@@ -142,6 +159,7 @@ impl Core {
             game_view: GameViewReading::default(),
             calibration_history: CalibrationHistory::load(history_file),
             api_commands: None,
+            input_status: InputStatus::default(),
         };
         if restore {
             core.restore_saved_state();
@@ -157,7 +175,7 @@ impl Core {
                 self.after_change();
             }
             Ok(None) => {}
-            Err(e) => eprintln!("Could not restore the saved state: {e}"),
+            Err(e) => log::warn!("Could not restore the saved state: {e}"),
         }
     }
 
@@ -313,8 +331,22 @@ impl Core {
             let _ = sink.send(CalibrationInput::Clipboard(input, preferences, self.game_view.view));
             return;
         }
+        let throws_before = self.model.throws().to_vec();
         on_clipboard_input(&mut self.model, input.into());
+        let outcome = if self.model.locked() {
+            ClipboardOutcome::Locked
+        } else if self.model.throws() != throws_before.as_slice() {
+            ClipboardOutcome::ThrowAdded
+        } else {
+            ClipboardOutcome::NoThrow
+        };
+        log::info!("Position read from the clipboard: {outcome:?}, {} throws", self.model.throws().len());
+        self.input_status.last_clipboard = Some((Instant::now(), outcome));
         self.after_change();
+    }
+
+    pub fn input_status(&self) -> &InputStatus {
+        &self.input_status
     }
 
     /// The latest game window reading; new detailed throws record it. Verified-run mode keeps none.
@@ -384,6 +416,7 @@ impl Core {
         match event {
             InstanceEvent::ActiveInstanceChanged(instance) => {
                 self.model.set_active_instance_mc_version(instance.mc_version);
+                self.input_status.instance = Some(instance.minecraft_dir);
             }
             InstanceEvent::ActiveWorldChanged(file) => {
                 self.instance_handler.on_new_active_world(&mut self.model, Some(world_from_file(&file)));
@@ -493,7 +526,7 @@ impl Core {
         }
         if let Some(store) = &self.store {
             if let Err(e) = store.save(&preferences) {
-                eprintln!("Could not save preferences: {e}");
+                log::warn!("Could not save preferences: {e}");
             }
         }
     }
@@ -524,7 +557,7 @@ impl Core {
         if self.model.preferences().save_state {
             let saved = SavedState::capture(self.model.fundamental_state());
             if let Err(e) = self.save_file.save(&saved) {
-                eprintln!("Could not save the state: {e}");
+                log::warn!("Could not save the state: {e}");
             }
         }
         for publisher in &mut self.publishers {

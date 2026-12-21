@@ -43,7 +43,7 @@ impl StatePublisher for ApiPublisher {
         // Once per failure on the console, as Java did.
         if self.failure != self.logged {
             if let Some((port, reason)) = &self.failure {
-                eprintln!("The HTTP API could not start on port {port}: {reason}");
+                log::warn!("The HTTP API could not start on port {port}: {reason}");
             }
             self.logged = self.failure.clone();
         }

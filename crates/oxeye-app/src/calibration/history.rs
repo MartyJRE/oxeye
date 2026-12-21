@@ -76,7 +76,7 @@ impl CalibrationHistory {
         let records = match file.as_ref().map(SaveStateFile::load::<Vec<CalibrationRecord>>) {
             Some(Ok(Some(records))) => records,
             Some(Err(e)) => {
-                eprintln!("Could not read the calibration history: {e}");
+                log::warn!("Could not read the calibration history: {e}");
                 Vec::new()
             }
             _ => Vec::new(),
@@ -99,7 +99,7 @@ impl CalibrationHistory {
         }
         if let Some(file) = &self.file {
             if let Err(e) = file.save(&self.records) {
-                eprintln!("Could not save the calibration history: {e}");
+                log::warn!("Could not save the calibration history: {e}");
             }
         }
     }

@@ -83,7 +83,7 @@ fn load_preferences_for(
                 (preferences, changed)
             }
             Err(e) => {
-                eprintln!("Could not load preferences, keeping the values that are valid: {e}");
+                log::warn!("Could not load preferences, keeping the values that are valid: {e}");
                 let mut preferences = salvage(store);
                 upgrade_preferences(&mut preferences, platform);
                 if predates_sigma_zoomed(store) {
@@ -98,7 +98,7 @@ fn load_preferences_for(
     preferences = preferences.clamped();
     if changed {
         if let Err(e) = store.save(&preferences) {
-            eprintln!("Could not save preferences: {e}");
+            log::warn!("Could not save preferences: {e}");
         }
     }
     preferences

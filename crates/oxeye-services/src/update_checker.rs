@@ -338,7 +338,7 @@ impl GithubUpdateChecker {
         Some(std::thread::spawn(move || match check_for_updates(source.as_ref(), &config, &current) {
             Ok(Some(url)) => on_update(url),
             Ok(None) | Err(UpdateError::NoStableRelease) => {}
-            Err(e) => eprintln!("Update check failed: {e}"),
+            Err(e) => log::warn!("Update check failed: {e}"),
         }))
     }
 }

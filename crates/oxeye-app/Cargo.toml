@@ -11,6 +11,7 @@ name = "oxeye"
 path = "src/main.rs"
 
 [dependencies]
+log.workspace = true
 oxeye-core.workspace = true
 oxeye-input = { path = "../oxeye-input" }
 oxeye-platform = { path = "../oxeye-platform" }

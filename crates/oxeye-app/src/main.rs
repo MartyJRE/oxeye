@@ -20,6 +20,7 @@ fn window_icon() -> Option<egui::IconData> {
 }
 
 fn main() -> eframe::Result {
+    oxeye_platform::logfile::init(oxeye_app::view::VERSION);
     let store = PrefsStore::in_config_dir();
     let preferences = prefs_load::load_preferences(store.as_ref());
     let ctx = egui::Context::default();

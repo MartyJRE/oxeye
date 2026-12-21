@@ -12420,7 +12420,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12727,7 +12736,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13033,7 +13051,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13339,7 +13366,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13645,7 +13681,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13951,7 +13996,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14260,7 +14314,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14566,7 +14629,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14872,7 +14944,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15178,7 +15259,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15484,7 +15574,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15790,7 +15889,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16096,7 +16204,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16402,7 +16519,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16708,7 +16834,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -17014,7 +17149,16 @@
       "settings.api_local_only": "API: listen on this computer only",
       "settings.api_local_only_explanation": "Other computers on your network can then no longer read the state, which a second streaming PC may need.",
       "throw.zoomed": "Measured in a tall resolution, so it uses the zoomed standard deviation (%s).",
-      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither."
+      "throw.overrides_off_in_verified_run": "Ignoring and trusting throws is off in verified-run mode: Ninjabrain Bot 1.5.2 has neither.",
+      "settings.input_status": "Input status",
+      "settings.input_status.no_f3c": "F3+C: nothing read from the clipboard yet",
+      "settings.input_status.throw_added": "F3+C: read %d s ago, eye throw added",
+      "settings.input_status.no_throw": "F3+C: read %d s ago, but it was not an eye throw (look above the horizon, in the Overworld)",
+      "settings.input_status.locked": "F3+C: read %d s ago, but the calculator is locked",
+      "settings.input_status.instance": "Minecraft: %s",
+      "settings.input_status.no_instance": "Minecraft: no running instance found (F3+C works without it)",
+      "settings.input_status.no_hook": "Hotkeys: the keyboard hook could not start",
+      "settings.open_log_folder": "Open log folder"
     }
   }
 }

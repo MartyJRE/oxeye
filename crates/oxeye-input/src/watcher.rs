@@ -20,17 +20,29 @@ pub trait ClipboardTextSource {
     fn get_text(&mut self) -> Option<String>;
 }
 
-pub struct ArboardClipboard(arboard::Clipboard);
+pub struct ArboardClipboard {
+    clipboard: arboard::Clipboard,
+    failing: bool,
+}
 
 impl ArboardClipboard {
     pub fn new() -> Result<Self, arboard::Error> {
-        arboard::Clipboard::new().map(Self)
+        arboard::Clipboard::new().map(|clipboard| Self { clipboard, failing: false })
     }
 }
 
 impl ClipboardTextSource for ArboardClipboard {
     fn get_text(&mut self) -> Option<String> {
-        self.0.get_text().ok()
+        let result = self.clipboard.get_text();
+        let failing = matches!(&result, Err(e) if !matches!(e, arboard::Error::ContentNotAvailable));
+        if failing != self.failing {
+            match &result {
+                Err(e) if failing => log::warn!("The clipboard can't be read: {e}"),
+                _ => log::info!("The clipboard can be read again"),
+            }
+            self.failing = failing;
+        }
+        result.ok()
     }
 }
 
@@ -132,7 +144,10 @@ impl ClipboardReader {
             thread::Builder::new()
                 .name("clipboard-reader".into())
                 .spawn(move || {
-                    let Some(source) = make_source() else { return };
+                    let Some(source) = make_source() else {
+                        log::error!("The clipboard is unavailable, F3+C will not work");
+                        return;
+                    };
                     let mut poller = ClipboardPoller::new(source, alt, force);
                     while !stop.load(Ordering::SeqCst) {
                         if let Some(text) = poller.poll_once() {
@@ -141,7 +156,11 @@ impl ClipboardReader {
                             } else {
                                 WorldNames::Custom
                             };
-                            if let Some(input) = parse_clipboard_with(&text, names) {
+                            let parsed = parse_clipboard_with(&text, names);
+                            if parsed.is_none() && text.starts_with("/execute in ") {
+                                log::warn!("An F3+C text was not understood: {:?}", text.lines().next());
+                            }
+                            if let Some(input) = parsed {
                                 if tx.send(input).is_err() {
                                     return;
                                 }
@@ -183,6 +202,11 @@ impl ClipboardReader {
 
     pub fn set_alt_clipboard_reader(&self, enabled: bool) {
         self.alt_clipboard_reader.store(enabled, Ordering::SeqCst);
+    }
+
+    /// Shared flag handle, for a keyboard hook that fails after the start.
+    pub fn alt_clipboard_reader_flag(&self) -> Arc<AtomicBool> {
+        self.alt_clipboard_reader.clone()
     }
 
     /// Verified-run mode parses world names like Ninjabrain Bot 1.5.2.

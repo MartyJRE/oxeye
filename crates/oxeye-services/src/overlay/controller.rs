@@ -45,13 +45,13 @@ impl Default for PngFileWriter {
 impl ImageWriter for PngFileWriter {
     fn write(&mut self, image: &Pixmap) {
         if let Err(e) = self.try_write(image) {
-            eprintln!("Failed to write OBS overlay image: {e}");
+            log::warn!("Failed to write OBS overlay image: {e}");
         }
     }
 
     fn delete(&mut self) {
         if fs::remove_file(&self.path).is_err() {
-            eprintln!("Warning: Failed to delete OBS overlay image.");
+            log::warn!("Warning: Failed to delete OBS overlay image.");
         }
     }
 }
