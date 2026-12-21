@@ -1,3 +1,6 @@
+// Release builds are GUI apps on Windows; without this, Windows opens a console window next to oxeye.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Vec2, ViewportBuilder};

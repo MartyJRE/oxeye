@@ -43,6 +43,8 @@
 
 - [ ] **Real-game test harness, tier 2 (later)**: for each version (e.g. 1.16.1, 1.20+), a headless Minecraft server plus a scripted bot (Mineflayer) that throws real ender eyes and records their flight and target, to verify the eye mechanics the models assume (target block, the 1.19 offset, snapping, nearest stronghold) against the real game, and to settle the staircase "one block off" question with ground truth. Feed the recorded throws to both oxeye and Java Ninjabrain (as in tier 1). Requires accepting the Minecraft EULA, so run it locally or in private CI, not public CI. Optionally replay the user's real measurement errors (opt-in per-throw logging once a stronghold is confirmed) for a realistic human error model. Tier 1 (cubiomes real-seed harness, `crates/oxeye-seedtest`) is being built 2026-12-21.
 
+- [ ] **Log file**: Windows release builds have no console now (windows_subsystem), so `eprintln!` output (update check, bind errors, hook failures) is invisible. Add a small rotating log file in the config dir and a "Open log folder" button in Settings > Advanced, for bug reports.
+
 ## Later ideas (not planned)
 
 - **Practice-only Fabric mod**: draw the prediction into the real F3 screen/HUD, with a live distance and a compass arrow from the player's actual position and facing, no F3+C needed. Not legal for verified runs, so it's practice/casual only and a separate project. Revisit after the overlay ships.
