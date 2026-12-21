@@ -267,7 +267,7 @@ impl Default for Preferences {
             default_boat_type: DefaultBoatType::Gray,
             angle_adjustment_type: AngleAdjustmentType::Subpixel,
             angle_adjustment_display_type: AngleAdjustmentDisplayType::AngleChange,
-            stronghold_model: StrongholdModelType::Classic,
+            stronghold_model: StrongholdModelType::Robust,
         }
     }
 }

@@ -8,7 +8,7 @@ use oxeye_core::model::input::{
 use oxeye_core::model::input_data::{F3IData, Hotkey, MinecraftWorld};
 use oxeye_core::model::ModelState;
 use oxeye_core::position::{Dimension, PlayerPosition};
-use oxeye_core::preferences::{AllAdvancementsToggleType, AngleAdjustmentType, Preferences};
+use oxeye_core::preferences::{AllAdvancementsToggleType, AngleAdjustmentType, Preferences, StrongholdModelType};
 use oxeye_core::version::McVersion;
 use oxeye_input::parse_clipboard;
 
@@ -28,7 +28,8 @@ impl Default for Harness {
 
 impl Harness {
     pub fn new() -> Self {
-        let preferences = Preferences::default();
+        // These tests mirror Java behaviour, so pin the Java-faithful model rather than the app default.
+        let preferences = Preferences { stronghold_model: StrongholdModelType::Classic, ..Preferences::default() };
         Self {
             model: ModelState::new(preferences.clone()),
             preferences,
