@@ -64,6 +64,9 @@ mod mc_version_id {
     }
 }
 
+pub const MIN_HTTP_PORT: i32 = 1024;
+pub const MAX_HTTP_PORT: i32 = 65535;
+
 fn clamp_f32(value: f32, min: f32, max: f32) -> f32 {
     if value > max {
         max
@@ -118,6 +121,22 @@ pub struct Preferences {
     pub hotkey_toggle_aa_mode_modifier: i32,
     pub hotkey_toggle_ignore_code: i32,
     pub hotkey_toggle_ignore_modifier: i32,
+    pub hotkey_keep_last_code: i32,
+    pub hotkey_keep_last_modifier: i32,
+    pub hotkey_increment_n_code: i32,
+    pub hotkey_increment_n_modifier: i32,
+    pub hotkey_decrement_n_code: i32,
+    pub hotkey_decrement_n_modifier: i32,
+    pub hotkey_half_increment_code: i32,
+    pub hotkey_half_increment_modifier: i32,
+    pub hotkey_half_decrement_code: i32,
+    pub hotkey_half_decrement_modifier: i32,
+
+    /// How many steps the "+N" and "-N" hotkeys adjust by.
+    pub adjustment_multiple: i32,
+    pub auto_reset_minutes: i32,
+    /// TCP port of the HTTP API.
+    pub http_port: i32,
 
     pub sensitivity_manual: f32,
     pub sigma: f32,
@@ -155,6 +174,12 @@ pub struct Preferences {
     pub use_overlay: bool,
     pub save_state: bool,
     pub enable_http_server: bool,
+    /// Lets HTTP clients run the action endpoints (reset, undo, ...), not only read the state.
+    pub api_allow_control: bool,
+    /// Turns the half-step hotkeys on.
+    pub half_step_hotkeys: bool,
+    /// Hides the overlay while there is nothing to show (no throws, no result).
+    pub overlay_hide_when_idle: bool,
     pub overlay_auto_hide: bool,
     #[serde(rename = "overlay_lock_hide")]
     pub overlay_hide_when_locked: bool,
@@ -219,6 +244,19 @@ impl Default for Preferences {
             hotkey_toggle_aa_mode_modifier: -1,
             hotkey_toggle_ignore_code: -1,
             hotkey_toggle_ignore_modifier: -1,
+            hotkey_keep_last_code: -1,
+            hotkey_keep_last_modifier: -1,
+            hotkey_increment_n_code: -1,
+            hotkey_increment_n_modifier: -1,
+            hotkey_decrement_n_code: -1,
+            hotkey_decrement_n_modifier: -1,
+            hotkey_half_increment_code: -1,
+            hotkey_half_increment_modifier: -1,
+            hotkey_half_decrement_code: -1,
+            hotkey_half_decrement_modifier: -1,
+            adjustment_multiple: 4,
+            auto_reset_minutes: 15,
+            http_port: 52533,
             sensitivity_manual: 0.4341732,
             sigma: 0.1,
             sigma_alt: 0.1,
@@ -248,6 +286,9 @@ impl Default for Preferences {
             use_overlay: false,
             save_state: true,
             enable_http_server: false,
+            api_allow_control: false,
+            half_step_hotkeys: false,
+            overlay_hide_when_idle: false,
             overlay_auto_hide: false,
             overlay_hide_when_locked: false,
             all_advancements: false,
@@ -283,6 +324,9 @@ impl Preferences {
         self.resolution_height = clamp_f32(self.resolution_height, 1.0, 16384.0);
         self.game_fov = clamp_f32(self.game_fov, 1.0, 170.0);
         self.boat_error_limit = clamp_f32(self.boat_error_limit, 0.0, 0.7);
+        self.adjustment_multiple = self.adjustment_multiple.clamp(2, 100);
+        self.auto_reset_minutes = self.auto_reset_minutes.clamp(1, 120);
+        self.http_port = self.http_port.clamp(MIN_HTTP_PORT, MAX_HTTP_PORT);
         self.overlay_hide_delay = clamp_f32(self.overlay_hide_delay, 1.0, 3600.0);
         self.sensitivity_automatic = clamp_f64(self.sensitivity_automatic, 0.0, 1.0);
         self.custom_adjustment = clamp_f64(self.custom_adjustment, 0.0, 1.0);
@@ -296,12 +340,28 @@ mod tests {
     use super::*;
 
     /// Preferences that Java does not have.
-    const OXEYE_ONLY_KEYS: [&str; 5] = [
+    const OXEYE_ONLY_KEYS: [&str; 21] = [
         "auto_detect_game_view",
         "game_fov",
         "stronghold_model",
         "hotkey_toggle_ignore_code",
         "hotkey_toggle_ignore_modifier",
+        "hotkey_keep_last_code",
+        "hotkey_keep_last_modifier",
+        "hotkey_increment_n_code",
+        "hotkey_increment_n_modifier",
+        "hotkey_decrement_n_code",
+        "hotkey_decrement_n_modifier",
+        "hotkey_half_increment_code",
+        "hotkey_half_increment_modifier",
+        "hotkey_half_decrement_code",
+        "hotkey_half_decrement_modifier",
+        "adjustment_multiple",
+        "auto_reset_minutes",
+        "http_port",
+        "api_allow_control",
+        "half_step_hotkeys",
+        "overlay_hide_when_idle",
     ];
 
     fn fixture() -> serde_json::Value {

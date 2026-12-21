@@ -601,3 +601,78 @@ fn absurd_manual_input_neither_hangs_nor_panics() {
         assert!(started.elapsed() < std::time::Duration::from_secs(5), "{model:?} took {:?}", started.elapsed());
     }
 }
+
+fn three_throws() -> Harness {
+    let mut h = Harness::new();
+    for (x, angle) in [(1000.0, -100.0), (1100.0, -101.0), (1200.0, -102.0)] {
+        h.input_detailed_player_position(player_position(x, 1000.0, angle));
+    }
+    assert_eq!(h.model.throws().len(), 3);
+    h
+}
+
+#[test]
+fn keep_only_most_recent_throw_is_one_undo_step_and_respects_the_lock() {
+    let mut h = three_throws();
+    let last = h.model.throws()[2];
+    h.trigger_hotkey(Hotkey::KeepOnlyMostRecentThrow);
+    assert_eq!(h.model.throws(), &[last]);
+    h.trigger_hotkey(Hotkey::KeepOnlyMostRecentThrow);
+    assert_eq!(h.model.throws().len(), 1);
+    h.model.undo();
+    assert_eq!(h.model.throws().len(), 3);
+
+    h.trigger_hotkey(Hotkey::Lock);
+    h.trigger_hotkey(Hotkey::KeepOnlyMostRecentThrow);
+    assert_eq!(h.model.throws().len(), 3);
+}
+
+#[test]
+fn adjusting_by_n_steps_works_for_every_adjustment_type() {
+    use oxeye_core::model::actions::endereye::tall_step_degrees;
+    use oxeye_core::preferences::AngleAdjustmentType;
+    let cases = [
+        (AngleAdjustmentType::Subpixel, 0.01),
+        (AngleAdjustmentType::Custom, 0.02),
+        (AngleAdjustmentType::Tall, tall_step_degrees(30.0, 16384.0, -31.0)),
+    ];
+    for (adjustment, step) in cases {
+        let mut h = three_throws();
+        h.update_preferences(|p| {
+            p.angle_adjustment_type = adjustment;
+            p.custom_adjustment = 0.02;
+            p.adjustment_multiple = 4;
+        });
+        let before = h.model.throws()[2];
+        h.trigger_hotkey(Hotkey::IncrementByN);
+        let after = h.model.throws()[2];
+        assert_eq!(after.correction_increments, 4, "{adjustment:?}");
+        assert!((after.correction - before.correction - 4.0 * step).abs() < 1e-12, "{adjustment:?}");
+        h.trigger_hotkey(Hotkey::DecrementByN);
+        h.trigger_hotkey(Hotkey::DecrementByN);
+        assert_eq!(h.model.throws()[2].correction_increments, -4);
+        h.model.undo();
+        assert_eq!(h.model.throws()[2].correction_increments, 0);
+    }
+}
+
+#[test]
+fn half_steps_need_the_preference_and_use_the_tall_step_of_the_throw() {
+    use oxeye_core::model::actions::endereye::tall_step_degrees;
+    use oxeye_core::preferences::AngleAdjustmentType;
+    let mut h = three_throws();
+    h.update_preferences(|p| p.angle_adjustment_type = AngleAdjustmentType::Tall);
+    h.trigger_hotkey(Hotkey::HalfIncrement);
+    assert_eq!(h.model.throws()[2].correction_half_steps, 0);
+
+    h.update_preferences(|p| p.half_step_hotkeys = true);
+    h.trigger_hotkey(Hotkey::Increment);
+    h.trigger_hotkey(Hotkey::HalfIncrement);
+    let throw = h.model.throws()[2];
+    assert_eq!((throw.correction_increments, throw.correction_half_steps), (1, 1));
+    assert_eq!(throw.correction_steps(), 1.5);
+    assert!((throw.correction - 1.5 * tall_step_degrees(30.0, 16384.0, -31.0)).abs() < 1e-12);
+    h.trigger_hotkey(Hotkey::HalfDecrement);
+    h.trigger_hotkey(Hotkey::HalfDecrement);
+    assert_eq!(h.model.throws()[2].correction_steps(), 0.5);
+}

@@ -191,6 +191,8 @@ pub enum ThrowStatus {
 pub enum Correction {
     None,
     Increments(i32),
+    /// Increments including half steps, counted in halves.
+    HalfIncrements(i32),
     Degrees(f64),
 }
 

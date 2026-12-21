@@ -37,6 +37,14 @@ pub enum Hotkey {
     ToggleAllAdvancementsMode,
     /// Ignore the last throw, or stop ignoring it.
     ToggleIgnoreLastThrow,
+    /// Remove all throws except the most recent one.
+    KeepOnlyMostRecentThrow,
+    /// Adjust the last throw by the configured number of steps.
+    IncrementByN,
+    DecrementByN,
+    /// Adjust the last throw by half a step; needs the half-step preference.
+    HalfIncrement,
+    HalfDecrement,
 }
 
 /// The active Minecraft world as far as the model cares (`IMinecraftWorldFile` plus its instance's version).

@@ -35,6 +35,11 @@ pub fn model_hotkey(action: HotkeyAction) -> Option<model::Hotkey> {
         HotkeyAction::Mod360 => model::Hotkey::Mod360,
         HotkeyAction::ToggleAllAdvancementsMode => model::Hotkey::ToggleAllAdvancementsMode,
         HotkeyAction::ToggleIgnoreLastThrow => model::Hotkey::ToggleIgnoreLastThrow,
+        HotkeyAction::KeepOnlyMostRecentThrow => model::Hotkey::KeepOnlyMostRecentThrow,
+        HotkeyAction::IncrementByN => model::Hotkey::IncrementByN,
+        HotkeyAction::DecrementByN => model::Hotkey::DecrementByN,
+        HotkeyAction::HalfIncrement => model::Hotkey::HalfIncrement,
+        HotkeyAction::HalfDecrement => model::Hotkey::HalfDecrement,
         HotkeyAction::Minimize => return None,
     })
 }

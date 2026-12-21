@@ -751,6 +751,7 @@ impl Painter<'_> {
             Correction::None => None,
             Correction::Increments(0) => None,
             Correction::Increments(n) => Some((format!("{n:+}"), n > 0)),
+            Correction::HalfIncrements(halves) => Some((format!("{:+.1}", f64::from(halves) / 2.0), halves > 0)),
             Correction::Degrees(d) if d.abs() < 1e-7 => None,
             Correction::Degrees(d) => {
                 let two = crate::i18n::format("%.2f", &[Arg::Float(d)]).unwrap_or_default();

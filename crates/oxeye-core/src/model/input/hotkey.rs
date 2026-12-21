@@ -1,7 +1,9 @@
 use crate::model::actions::alladvancements::SetHasEnteredEndAction;
 use crate::model::actions::boat::{ResetBoatStateAction, ToggleEnteringBoatAction, ToggleMod360IndicatorAction};
 use crate::model::actions::common::{ResetAction, ToggleLockedAction};
-use crate::model::actions::endereye::{ChangeLastAngleAction, ToggleAltStdOnLastThrowAction, ToggleThrowTrustAction};
+use crate::model::actions::endereye::{
+    ChangeLastAngleAction, KeepOnlyMostRecentThrowAction, ToggleAltStdOnLastThrowAction, ToggleThrowTrustAction,
+};
 use crate::model::datastate::boat::BoatState;
 use crate::model::input_data::Hotkey;
 use crate::model::ModelState;
@@ -29,6 +31,21 @@ impl HotkeyInputHandler {
             }
             Hotkey::Increment => Self::change_last_angle_if_not_locked(model, 1),
             Hotkey::Decrement => Self::change_last_angle_if_not_locked(model, -1),
+            Hotkey::IncrementByN => {
+                let n = model.preferences().adjustment_multiple;
+                Self::change_last_angle_if_not_locked(model, n);
+            }
+            Hotkey::DecrementByN => {
+                let n = model.preferences().adjustment_multiple;
+                Self::change_last_angle_if_not_locked(model, -n);
+            }
+            Hotkey::HalfIncrement => Self::change_last_angle_by_half_steps(model, 1),
+            Hotkey::HalfDecrement => Self::change_last_angle_by_half_steps(model, -1),
+            Hotkey::KeepOnlyMostRecentThrow => {
+                if Self::editable(model) {
+                    model.execute_immediately(&[&KeepOnlyMostRecentThrowAction]);
+                }
+            }
             Hotkey::AltStd => {
                 if Self::editable(model) {
                     model.execute_immediately(&[&ToggleAltStdOnLastThrowAction]);
@@ -59,6 +76,12 @@ impl HotkeyInputHandler {
     fn change_last_angle_if_not_locked(model: &mut ModelState, correction_increments: i32) {
         if Self::editable(model) {
             model.execute_immediately(&[&ChangeLastAngleAction::new(correction_increments)]);
+        }
+    }
+
+    fn change_last_angle_by_half_steps(model: &mut ModelState, half_steps: i32) {
+        if model.preferences().half_step_hotkeys && Self::editable(model) {
+            model.execute_immediately(&[&ChangeLastAngleAction::half_steps(half_steps)]);
         }
     }
 

@@ -70,6 +70,11 @@ pub fn hotkey_fields(preferences: &mut Preferences, action: HotkeyAction) -> (&m
             (&mut p.hotkey_toggle_aa_mode_code, &mut p.hotkey_toggle_aa_mode_modifier)
         }
         HotkeyAction::ToggleIgnoreLastThrow => (&mut p.hotkey_toggle_ignore_code, &mut p.hotkey_toggle_ignore_modifier),
+        HotkeyAction::KeepOnlyMostRecentThrow => (&mut p.hotkey_keep_last_code, &mut p.hotkey_keep_last_modifier),
+        HotkeyAction::IncrementByN => (&mut p.hotkey_increment_n_code, &mut p.hotkey_increment_n_modifier),
+        HotkeyAction::DecrementByN => (&mut p.hotkey_decrement_n_code, &mut p.hotkey_decrement_n_modifier),
+        HotkeyAction::HalfIncrement => (&mut p.hotkey_half_increment_code, &mut p.hotkey_half_increment_modifier),
+        HotkeyAction::HalfDecrement => (&mut p.hotkey_half_decrement_code, &mut p.hotkey_half_decrement_modifier),
     }
 }
 

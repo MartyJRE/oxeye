@@ -29,6 +29,10 @@ pub enum ThrowTrust {
     Ignored,
 }
 
+fn is_zero(value: &i32) -> bool {
+    *value == 0
+}
+
 impl ThrowTrust {
     fn is_auto(&self) -> bool {
         *self == ThrowTrust::Auto
@@ -55,6 +59,9 @@ pub struct EnderEyeThrow {
     pub vertical_angle: f64,
     pub correction: f64,
     pub correction_increments: i32,
+    /// Adjustments by half a step, in halves, on top of `correction_increments`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub correction_half_steps: i32,
     pub throw_type: EnderEyeThrowType,
     /// Client height in pixels of the game window when the throw was measured, if it could be detected.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -83,6 +90,7 @@ impl EnderEyeThrow {
             vertical_angle,
             correction,
             correction_increments,
+            correction_half_steps: 0,
             throw_type,
             detected_height: None,
             detected_fov: None,
@@ -136,6 +144,15 @@ impl EnderEyeThrow {
 
     pub fn with_correction(&self, correction: f64, correction_increments: i32) -> Self {
         Self { correction, correction_increments, ..*self }
+    }
+
+    pub fn with_half_step_correction(&self, correction: f64, increments: i32, half_steps: i32) -> Self {
+        Self { correction, correction_increments: increments, correction_half_steps: half_steps, ..*self }
+    }
+
+    /// The adjustment in steps, counting half steps as halves.
+    pub fn correction_steps(&self) -> f64 {
+        f64::from(self.correction_increments) + f64::from(self.correction_half_steps) / 2.0
     }
 
     pub fn with_trust(&self, trust: ThrowTrust) -> Self {

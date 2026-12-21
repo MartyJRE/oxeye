@@ -27,7 +27,9 @@ use crate::publish::StatePublisher;
 use crate::save_state::{RestoreAction, SavedState};
 use crate::view::{build_view, MainView, ViewContext};
 
-const AUTO_RESET_DELAY: Duration = Duration::from_secs(15 * 60);
+fn auto_reset_delay(preferences: &Preferences) -> Duration {
+    Duration::from_secs(60 * u64::from(preferences.auto_reset_minutes.clamp(1, 120).unsigned_abs()))
+}
 
 /// What the caller has to do after an input that only the window can carry out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -429,7 +431,7 @@ impl Core {
         let now = self.now_ms();
         let (model, i18n, themes) = (&self.model, &self.i18n, &self.themes);
         self.overlay.tick(now, &mut || overlay_view(model, i18n, themes));
-        if self.model.preferences().auto_reset && self.last_change.elapsed() >= AUTO_RESET_DELAY {
+        if self.model.preferences().auto_reset && self.last_change.elapsed() >= auto_reset_delay(self.model.preferences()) {
             self.last_change = Instant::now();
             if !self.model.locked() {
                 self.model.reset();
@@ -536,6 +538,15 @@ mod tests {
         core.stop_calibration();
         core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
         assert_eq!(core.model().throws().len(), 1);
+    }
+
+    #[test]
+    fn the_auto_reset_delay_follows_the_preference() {
+        assert_eq!(auto_reset_delay(&Preferences::default()), Duration::from_secs(15 * 60));
+        let prefs = Preferences { auto_reset_minutes: 90, ..Preferences::default() };
+        assert_eq!(auto_reset_delay(&prefs), Duration::from_secs(90 * 60));
+        let prefs = Preferences { auto_reset_minutes: 0, ..Preferences::default() };
+        assert_eq!(auto_reset_delay(&prefs).as_secs(), 60);
     }
 
     #[test]

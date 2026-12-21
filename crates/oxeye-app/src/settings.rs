@@ -21,7 +21,7 @@ use crate::input::GameViewReading;
 use crate::input::{hotkey_binding, hotkey_fields};
 use crate::ui::color;
 use crate::widgets::{
-    checkbox_row, double_row, explanation, float_row, format_number, labeled, radio_row, titled_divider, NumberSpec,
+    checkbox_row, double_row, explanation, float_row, format_number, int_row, labeled, radio_row, titled_divider, NumberSpec,
 };
 
 const WIKI: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot/wiki";
@@ -225,6 +225,8 @@ impl SettingsWindow {
             let ui = &mut cols[0];
             checkbox_row(ui, &env.t("settings.show_nether_coordinates"), &mut p.show_nether_coords, true, None);
             checkbox_row(ui, &env.t("settings.auto_reset"), &mut p.auto_reset, true, None);
+            let auto_reset = p.auto_reset;
+            int_row(ui, &env.t("settings.auto_reset_minutes"), &mut p.auto_reset_minutes, 1, 120, auto_reset);
             if env.supports_world_reading {
                 checkbox_row(
                     ui,
@@ -448,10 +450,34 @@ impl SettingsWindow {
             ("lock", HotkeyAction::Lock),
             ("hide_show_window", HotkeyAction::Minimize),
             ("settings.toggle_ignore_last_throw", HotkeyAction::ToggleIgnoreLastThrow),
+            ("settings.keep_only_most_recent_throw", HotkeyAction::KeepOnlyMostRecentThrow),
         ];
         for (key, action) in rows {
             self.hotkey_row(ui, env, &env.t(key), action, p, true);
         }
+        titled_divider(ui, &env.t("settings.adjustment_hotkeys"));
+        int_row(ui, &env.t("settings.adjustment_multiple"), &mut p.adjustment_multiple, 2, 100, true);
+        let multiple = p.adjustment_multiple;
+        self.hotkey_row(
+            ui,
+            env,
+            &env.t_with("settings.up_n_to_last_angle", &[Arg::Int(i64::from(multiple))]),
+            HotkeyAction::IncrementByN,
+            p,
+            true,
+        );
+        self.hotkey_row(
+            ui,
+            env,
+            &env.t_with("settings.down_n_to_last_angle", &[Arg::Int(i64::from(multiple))]),
+            HotkeyAction::DecrementByN,
+            p,
+            true,
+        );
+        checkbox_row(ui, &env.t("settings.half_step_hotkeys"), &mut p.half_step_hotkeys, true, None);
+        let half = p.half_step_hotkeys;
+        self.hotkey_row(ui, env, &env.t("settings.up_half_to_last_angle"), HotkeyAction::HalfIncrement, p, half);
+        self.hotkey_row(ui, env, &env.t("settings.down_half_to_last_angle"), HotkeyAction::HalfDecrement, p, half);
     }
 
     // ---- overlay ----
