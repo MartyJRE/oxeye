@@ -25,8 +25,9 @@ impl Options {
         self.values.get(key).map(String::as_str)
     }
 
+    /// `None` for `NaN` and infinities too, which Rust parses but no consumer can use.
     pub fn get_f64(&self, key: &str) -> Option<f64> {
-        self.get(key)?.parse().ok()
+        self.get(key)?.parse().ok().filter(|v: &f64| v.is_finite())
     }
 
     /// Vertical FOV in degrees. Minecraft (1.8 through current releases) stores the slider position
@@ -59,5 +60,12 @@ mod tests {
         assert_eq!(Options::parse("fov:110").fov_degrees(), Some(110.0));
         assert_eq!(Options::parse("fov:abc").fov_degrees(), None);
         assert_eq!(Options::parse("").fov_degrees(), None);
+    }
+
+    #[test]
+    fn non_finite_numbers_are_not_values() {
+        for text in ["fov:NaN", "fov:nan", "fov:inf", "fov:-infinity", "fov:1e999"] {
+            assert_eq!(Options::parse(text).fov_degrees(), None, "{text}");
+        }
     }
 }
