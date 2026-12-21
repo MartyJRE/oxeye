@@ -231,10 +231,14 @@ impl Worker {
                 self.next_id += 1;
             }
             let rejection = self.calibrator.last_rejection();
+            let can_type = self.typer.is_ok();
             self.update(
                 |s| {
                     if measured {
                         s.last_rejection = rejection;
+                        if can_type {
+                            s.typing_error = None;
+                        }
                         if let Some(rejection) = rejection {
                             s.rejections.push(rejection);
                             let excess = s.rejections.len().saturating_sub(MAX_LOGGED_REJECTIONS);

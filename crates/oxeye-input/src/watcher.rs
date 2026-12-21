@@ -23,16 +23,40 @@ pub trait ClipboardTextSource {
 pub struct ArboardClipboard {
     clipboard: arboard::Clipboard,
     failing: bool,
+    last_read: Option<(u32, Option<String>)>,
+}
+
+/// Counts clipboard changes without opening the clipboard, which only one program can do at a time: polling that opened
+/// it every time could make Minecraft's own F3+C fail.
+#[cfg(windows)]
+fn change_count() -> Option<u32> {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetClipboardSequenceNumber() -> u32;
+    }
+    // SAFETY: takes no arguments; 0 means no access.
+    Some(unsafe { GetClipboardSequenceNumber() }).filter(|n| *n != 0)
+}
+
+#[cfg(not(windows))]
+fn change_count() -> Option<u32> {
+    None
 }
 
 impl ArboardClipboard {
     pub fn new() -> Result<Self, arboard::Error> {
-        arboard::Clipboard::new().map(|clipboard| Self { clipboard, failing: false })
+        arboard::Clipboard::new().map(|clipboard| Self { clipboard, failing: false, last_read: None })
     }
 }
 
 impl ClipboardTextSource for ArboardClipboard {
     fn get_text(&mut self) -> Option<String> {
+        let count = change_count();
+        if let (Some(count), Some((last_count, text))) = (count, &self.last_read) {
+            if count == *last_count {
+                return text.clone();
+            }
+        }
         let result = self.clipboard.get_text();
         let failing = matches!(&result, Err(e) if !matches!(e, arboard::Error::ContentNotAvailable));
         if failing != self.failing {
@@ -42,7 +66,9 @@ impl ClipboardTextSource for ArboardClipboard {
             }
             self.failing = failing;
         }
-        result.ok()
+        let text = result.ok();
+        self.last_read = count.filter(|_| !failing).map(|count| (count, text.clone()));
+        text
     }
 }
 

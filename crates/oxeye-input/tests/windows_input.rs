@@ -6,6 +6,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use oxeye_input::hotkey::HotkeyBinding;
+use oxeye_input::presser::set_clipboard_text;
 use oxeye_input::windows_hook::spawn_windows_hook;
 use oxeye_input::{ClipboardInput, ClipboardReader, HotkeyAction, KeyboardListener, Platform};
 
@@ -14,9 +15,8 @@ fn f3c_text_reaches_the_reader_through_the_system_clipboard() {
     let (_reader, inputs) = ClipboardReader::spawn_system(false);
     let mut clipboard = arboard::Clipboard::new().unwrap();
     for x in [1477.68, 1478.10] {
-        clipboard
-            .set_text(format!("/execute in minecraft:overworld run tp @s {x:.2} 70.00 -211.29 -103.76 -31.31"))
-            .unwrap();
+        let text = format!("/execute in minecraft:overworld run tp @s {x:.2} 70.00 -211.29 -103.76 -31.31");
+        set_clipboard_text(&mut clipboard, &text).unwrap();
         match inputs.recv_timeout(Duration::from_secs(10)).expect("an input within 10 s") {
             ClipboardInput::Detailed(position) => assert_eq!(position.x_in_player_dimension, x),
             other => panic!("unexpected {other:?}"),

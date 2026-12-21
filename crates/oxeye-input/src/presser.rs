@@ -75,6 +75,21 @@ fn send(key: GameKey, pressed: bool) -> Result<(), String> {
     }
 }
 
+/// Another program may have the clipboard open at any moment, so this tries for up to a second.
+pub fn set_clipboard_text(clipboard: &mut arboard::Clipboard, text: &str) -> Result<(), String> {
+    let mut result = Ok(());
+    for attempt in 0..20 {
+        if attempt > 0 {
+            sleep(Duration::from_millis(50));
+        }
+        result = clipboard.set_text(text);
+        if result.is_ok() {
+            break;
+        }
+    }
+    result.map_err(|e| format!("Could not set the clipboard: {e}"))
+}
+
 /// Presses and releases a key.
 pub fn tap(key: GameKey) -> Result<(), String> {
     send(key, true)?;
@@ -90,7 +105,7 @@ impl KeyPresser {
 
     /// Puts `text` on the clipboard and pastes it.
     pub fn paste(&mut self, text: &str) -> Result<(), String> {
-        self.clipboard.set_text(text).map_err(|e| format!("Could not set the clipboard: {e}"))?;
+        set_clipboard_text(&mut self.clipboard, text)?;
         send(GameKey::PASTE_MODIFIER, true)?;
         sleep(Duration::from_millis(50));
         send(GameKey::V, true)?;
