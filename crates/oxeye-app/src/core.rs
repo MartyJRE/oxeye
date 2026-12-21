@@ -81,13 +81,14 @@ fn system_language_tag() -> String {
     raw.split('.').next().unwrap_or_default().replace('_', "-")
 }
 
-pub fn world_from_file(file: &WorldFile) -> Option<MinecraftWorld> {
-    Some(MinecraftWorld {
+/// A world whose name is not known yet is still a world, as Java's nameless `MinecraftWorldFile` is.
+pub fn world_from_file(file: &WorldFile) -> MinecraftWorld {
+    MinecraftWorld {
         instance_name: file.instance.minecraft_dir.display().to_string(),
-        name: file.name.clone()?,
+        name: file.name.clone().unwrap_or_default(),
         mc_version: file.instance.mc_version,
         has_entered_end: file.has_entered_end,
-    })
+    }
 }
 
 impl Core {
@@ -373,11 +374,11 @@ impl Core {
                 self.model.set_active_instance_mc_version(instance.mc_version);
             }
             InstanceEvent::ActiveWorldChanged(file) => {
-                self.instance_handler.on_new_active_world(&mut self.model, world_from_file(&file));
+                self.instance_handler.on_new_active_world(&mut self.model, Some(world_from_file(&file)));
             }
             InstanceEvent::ActiveWorldModified(file) => {
                 let world = world_from_file(&file);
-                self.instance_handler.on_active_minecraft_world_modified(&mut self.model, world.as_ref());
+                self.instance_handler.on_active_minecraft_world_modified(&mut self.model, Some(&world));
             }
         }
         self.after_change();
@@ -390,8 +391,13 @@ impl Core {
 
     /// Entry point for the options window: applies new preferences with all their consequences and saves them.
     pub fn update_preferences(&mut self, preferences: Preferences) {
+        let old = self.model.preferences();
+        let auto_reset_before = (old.auto_reset, old.auto_reset_minutes);
         self.model.update_preferences(preferences);
         let prefs = self.model.preferences().clone();
+        if (prefs.auto_reset, prefs.auto_reset_minutes) != auto_reset_before {
+            self.last_change = Instant::now();
+        }
         let now = self.now_ms();
         let (model, i18n, themes) = (&self.model, &self.i18n, &self.themes);
         self.overlay.set_settings(overlay_settings(&prefs), now, &mut || overlay_view(model, i18n, themes));
@@ -639,6 +645,61 @@ mod tests {
         assert_eq!(auto_reset_delay(&prefs), Duration::from_secs(90 * 60));
         let prefs = Preferences { auto_reset_minutes: 0, ..Preferences::default() };
         assert_eq!(auto_reset_delay(&prefs).as_secs(), 60);
+    }
+
+    fn instance(dir: &str, version: oxeye_core::version::McVersion) -> oxeye_platform::mcinstance::MinecraftInstance {
+        oxeye_platform::mcinstance::MinecraftInstance {
+            mc_version: Some(version),
+            ..oxeye_platform::mcinstance::MinecraftInstance::new(dir.into())
+        }
+    }
+
+    #[test]
+    fn the_first_new_world_after_an_instance_is_detected_resets() {
+        use oxeye_core::version::McVersion;
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.update_preferences(Preferences { auto_reset_when_changing_instance: true, ..Preferences::default() });
+        let a = instance("/nonexistent/a", McVersion::Pre119);
+        core.on_instance_event(InstanceEvent::ActiveInstanceChanged(a.clone()));
+        core.on_instance_event(InstanceEvent::ActiveWorldChanged(WorldFile::new(a.clone(), None)));
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        assert_eq!(core.model().throws().len(), 1, "detecting the instance is not a world change");
+        // The first world's name is filled in silently, so this is the first event since the instance.
+        core.on_instance_event(InstanceEvent::ActiveWorldChanged(WorldFile::new(a, Some("New World".into()))));
+        assert!(core.model().throws().is_empty());
+    }
+
+    #[test]
+    fn switching_instances_keeps_the_version_warning() {
+        use oxeye_core::model::information::InformationMessageKind;
+        use oxeye_core::version::McVersion;
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        let a = instance("/nonexistent/a", McVersion::Pre119);
+        core.on_instance_event(InstanceEvent::ActiveInstanceChanged(a.clone()));
+        core.on_instance_event(InstanceEvent::ActiveWorldChanged(WorldFile::new(a.clone(), None)));
+        core.on_instance_event(InstanceEvent::ActiveWorldChanged(WorldFile::new(a, Some("World".into()))));
+        let b = instance("/nonexistent/b", McVersion::Post119);
+        core.on_instance_event(InstanceEvent::ActiveInstanceChanged(b.clone()));
+        core.on_instance_event(InstanceEvent::ActiveWorldChanged(WorldFile::new(b, None)));
+        let wrong_version =
+            |core: &Core| core.model().information_messages().any(|m| m.kind == InformationMessageKind::WrongMcVersion);
+        assert!(wrong_version(&core));
+    }
+
+    #[test]
+    fn switching_auto_reset_on_restarts_its_timer() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
+        core.last_change = Instant::now().checked_sub(Duration::from_secs(120)).expect("uptime over two minutes");
+        core.update_preferences(Preferences { auto_reset: true, auto_reset_minutes: 1, ..Preferences::default() });
+        core.tick();
+        assert_eq!(core.model().throws().len(), 1, "the idle time before the setting was on does not count");
+        core.last_change = Instant::now().checked_sub(Duration::from_secs(120)).unwrap();
+        core.tick();
+        assert!(core.model().throws().is_empty());
     }
 
     #[test]

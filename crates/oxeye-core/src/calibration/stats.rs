@@ -1,5 +1,7 @@
 //! Distribution functions and estimators behind the standard deviation calibration.
 
+use crate::math;
+
 /// The regularised lower incomplete gamma function P(a, x).
 pub fn gamma_p(a: f64, x: f64) -> f64 {
     if x <= 0.0 {
@@ -16,7 +18,7 @@ pub fn gamma_p(a: f64, x: f64) -> f64 {
                 break;
             }
         }
-        sum * (-x + a * x.ln() - ln_gamma_a).exp()
+        sum * math::exp(-x + a * math::ln(x) - ln_gamma_a)
     } else {
         let tiny = 1e-300;
         let (mut b, mut c, mut d) = (x + 1.0 - a, 1.0 / tiny, 1.0 / (x + 1.0 - a));
@@ -39,7 +41,7 @@ pub fn gamma_p(a: f64, x: f64) -> f64 {
                 break;
             }
         }
-        1.0 - (-x + a * x.ln() - ln_gamma_a).exp() * h
+        1.0 - math::exp(-x + a * math::ln(x) - ln_gamma_a) * h
     }
 }
 
@@ -53,13 +55,13 @@ pub fn ln_gamma(x: f64) -> f64 {
         -0.539_523_938_495_3e-5,
     ];
     let mut y = x;
-    let tmp = x + 5.5 - (x + 0.5) * (x + 5.5).ln();
+    let tmp = x + 5.5 - (x + 0.5) * math::ln(x + 5.5);
     let mut series = 1.000_000_000_190_015;
     for c in COEFFICIENTS {
         y += 1.0;
         series += c / y;
     }
-    -tmp + (2.506_628_274_631_000_5 * series / x).ln()
+    -tmp + math::ln(2.506_628_274_631_000_5 * series / x)
 }
 
 /// `ChiSquaredDistribution.of(degrees_of_freedom).inverseCumulativeProbability(p)`.
@@ -131,7 +133,7 @@ pub fn incomplete_beta(a: f64, b: f64, x: f64) -> f64 {
     if x >= 1.0 {
         return 1.0;
     }
-    let front = (ln_gamma(a + b) - ln_gamma(a) - ln_gamma(b) + a * x.ln() + b * (1.0 - x).ln()).exp();
+    let front = math::exp(ln_gamma(a + b) - ln_gamma(a) - ln_gamma(b) + a * math::ln(x) + b * math::ln(1.0 - x));
     if x < (a + 1.0) / (a + b + 2.0) {
         front * beta_continued_fraction(a, b, x) / a
     } else {

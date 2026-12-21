@@ -13,6 +13,13 @@ pub enum MacEventKind {
     FlagsChanged,
 }
 
+/// macOS switches a tap off when its callback is slow or secure input ends, and tells the callback so.
+pub fn is_tap_disabled_event(raw_event_type: u32) -> bool {
+    const TAP_DISABLED_BY_TIMEOUT: u32 = 0xFFFF_FFFE;
+    const TAP_DISABLED_BY_USER_INPUT: u32 = 0xFFFF_FFFF;
+    matches!(raw_event_type, TAP_DISABLED_BY_TIMEOUT | TAP_DISABLED_BY_USER_INPUT)
+}
+
 // Device-dependent bits of `CGEventFlags`, which tell the left and right modifier keys apart.
 const DEVICE_LCTRL: u64 = 0x1;
 const DEVICE_LSHIFT: u64 = 0x2;
@@ -22,6 +29,25 @@ const DEVICE_RCMD: u64 = 0x10;
 const DEVICE_LALT: u64 = 0x20;
 const DEVICE_RALT: u64 = 0x40;
 const DEVICE_RCTRL: u64 = 0x2000;
+
+// Device-independent bits, set while either key of the pair is held.
+const FLAG_SHIFT: u64 = 0x2_0000;
+const FLAG_CONTROL: u64 = 0x4_0000;
+const FLAG_ALTERNATE: u64 = 0x8_0000;
+const FLAG_COMMAND: u64 = 0x10_0000;
+
+/// Held modifiers that `flags` still allows; a release missed while the tap was off would otherwise stick.
+fn still_held(held: i32, flags: u64) -> i32 {
+    let mut allowed = 0;
+    for (flag, pair) in
+        [(FLAG_SHIFT, mask::SHIFT), (FLAG_CONTROL, mask::CTRL), (FLAG_ALTERNATE, mask::ALT), (FLAG_COMMAND, mask::META)]
+    {
+        if flags & flag != 0 {
+            allowed |= pair;
+        }
+    }
+    held & allowed
+}
 
 /// Modifier virtual key codes: the key, the held-modifier bit it sets and its device flag.
 const MODIFIER_KEYS: [(i32, i32, u64, Key); 8] = [
@@ -48,6 +74,7 @@ impl MacKeyTranslator {
                 return None;
             }
             let pressed = flags & device_flag != 0;
+            self.held = still_held(self.held, flags);
             if pressed {
                 self.held |= bit;
             } else {
@@ -60,6 +87,7 @@ impl MacKeyTranslator {
             MacEventKind::KeyUp => false,
             MacEventKind::FlagsChanged => return None,
         };
+        self.held = still_held(self.held, flags);
         Some(KeyEvent { pressed, key: key_from_mac_code(key_code), modifiers: self.held })
     }
 }
@@ -78,18 +106,26 @@ pub use tap::spawn_mac_hook;
 
 #[cfg(target_os = "macos")]
 mod tap {
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
     use std::sync::{Arc, Mutex};
     use std::thread::{self, JoinHandle};
 
+    use core_foundation::base::TCFType;
+    use core_foundation::mach_port::CFMachPortRef;
     use core_foundation::runloop::{kCFRunLoopCommonModes, CFRunLoop};
     use core_graphics::event::{
         CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType, CallbackResult, EventField,
     };
 
-    use super::{MacEventKind, MacKeyTranslator};
+    use super::{is_tap_disabled_event, MacEventKind, MacKeyTranslator};
     use crate::hotkey::HotkeyAction;
     use crate::listener::KeyboardListener;
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGEventTapEnable(tap: CFMachPortRef, enable: bool);
+    }
 
     /// Same contract as [`spawn_rdev_hook`](crate::listener::spawn_rdev_hook). Needs the Input Monitoring permission;
     /// without it the tap cannot be created and `on_error` runs.
@@ -112,7 +148,17 @@ mod tap {
             .name("keyboard-hook".into())
             .spawn(move || {
                 let translator = Mutex::new(MacKeyTranslator::default());
+                let tap_port = Arc::new(AtomicUsize::new(0));
+                let port_for_callback = tap_port.clone();
                 let callback = move |_proxy, event_type: CGEventType, event: &core_graphics::event::CGEvent| {
+                    if is_tap_disabled_event(event_type as u32) {
+                        let port = port_for_callback.load(Ordering::SeqCst) as CFMachPortRef;
+                        if !port.is_null() {
+                            // SAFETY: the port belongs to the tap, which lives as long as this run loop.
+                            unsafe { CGEventTapEnable(port, true) };
+                        }
+                        return CallbackResult::Keep;
+                    }
                     let kind = match event_type {
                         CGEventType::KeyDown => MacEventKind::KeyDown,
                         CGEventType::KeyUp => MacEventKind::KeyUp,
@@ -146,6 +192,7 @@ mod tap {
                     return;
                 };
                 CFRunLoop::get_current().add_source(&source, unsafe { kCFRunLoopCommonModes });
+                tap_port.store(tap.mach_port().as_concrete_TypeRef() as usize, Ordering::SeqCst);
                 tap.enable();
                 CFRunLoop::run_current();
             })
@@ -160,15 +207,37 @@ mod tests {
     #[test]
     fn modifiers_are_tracked_per_side() {
         let mut t = MacKeyTranslator::default();
-        let e = t.translate(MacEventKind::FlagsChanged, 59, DEVICE_LCTRL).unwrap();
+        let ctrl = FLAG_CONTROL | DEVICE_LCTRL;
+        let shift = FLAG_SHIFT | DEVICE_RSHIFT;
+        let e = t.translate(MacEventKind::FlagsChanged, 59, ctrl).unwrap();
         assert_eq!((e.pressed, e.key, e.modifiers), (true, Key::Control, mask::CTRL_L));
-        let e = t.translate(MacEventKind::FlagsChanged, 60, DEVICE_LCTRL | DEVICE_RSHIFT).unwrap();
+        let e = t.translate(MacEventKind::FlagsChanged, 60, ctrl | shift).unwrap();
         assert_eq!(e.modifiers, mask::CTRL_L | mask::SHIFT_R);
-        let e = t.translate(MacEventKind::KeyDown, 0x0F, 0).unwrap();
+        let e = t.translate(MacEventKind::KeyDown, 0x0F, ctrl | shift).unwrap();
         assert_eq!((e.pressed, e.key), (true, Key::KeyR));
         assert_eq!(e.modifiers, mask::CTRL_L | mask::SHIFT_R);
-        let e = t.translate(MacEventKind::FlagsChanged, 59, DEVICE_RSHIFT).unwrap();
+        let e = t.translate(MacEventKind::FlagsChanged, 59, shift).unwrap();
         assert_eq!((e.pressed, e.modifiers), (false, mask::SHIFT_R));
+    }
+
+    #[test]
+    fn a_modifier_release_missed_while_the_tap_was_off_does_not_stick() {
+        let mut t = MacKeyTranslator::default();
+        t.translate(MacEventKind::FlagsChanged, 59, FLAG_CONTROL | DEVICE_LCTRL).unwrap();
+        let e = t.translate(MacEventKind::KeyDown, 0x0F, 0).unwrap();
+        assert_eq!(e.modifiers, 0);
+        t.translate(MacEventKind::FlagsChanged, 59, FLAG_CONTROL | DEVICE_LCTRL).unwrap();
+        let e = t.translate(MacEventKind::FlagsChanged, 60, FLAG_SHIFT | DEVICE_RSHIFT).unwrap();
+        assert_eq!(e.modifiers, mask::SHIFT_R);
+    }
+
+    #[test]
+    fn tap_disabled_notifications_are_recognised() {
+        assert!(is_tap_disabled_event(0xFFFF_FFFE));
+        assert!(is_tap_disabled_event(0xFFFF_FFFF));
+        for key_event in [10, 11, 12] {
+            assert!(!is_tap_disabled_event(key_event));
+        }
     }
 
     #[test]
