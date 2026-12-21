@@ -201,8 +201,10 @@ fn a_removed_throw_is_measured_again() {
     session.remove_throw(1, &Preferences::default());
     let snapshot = wait_until(&session, |s| s.throws.len() == 2);
     assert_eq!(snapshot.ids, [0, 2]);
-    recorder.wait_for_commands(before + 3);
+    assert_eq!(recorder.commands().len(), before, "the click left Minecraft, so nothing may be typed");
+    sender.send(CalibrationInput::Increment(Box::default())).unwrap();
     measure(&sender, &recorder, &session, 3);
+    assert!(session.snapshot().throws.iter().all(|t| t.correction_increments == 0));
     assert_eq!(session.snapshot().ids, [0, 2, 3]);
 }
 

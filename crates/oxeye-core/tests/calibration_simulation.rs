@@ -227,19 +227,17 @@ fn a_removed_throw_is_measured_again_where_it_was() {
     let mut at =
         last_teleport(&calibrator.on_new_detailed_player_position_inputted(&f3c(0.0, 0.0, 0.0, -31.2), &preferences))
             .unwrap();
-    let mut positions = Vec::new();
     for _ in 0..3 {
-        positions.push(at);
         let steps = calibrator
             .on_new_detailed_player_position_inputted(&f3c(at.0, at.1, bearing(at.0, at.1), -31.2), &preferences);
         at = last_teleport(&steps).unwrap();
     }
-    let steps = calibrator.remove_throw(1, &preferences);
+    calibrator.remove_throw(1);
     assert_eq!(calibrator.num_throws(), 2);
-    assert_eq!(last_teleport(&steps).unwrap(), positions[1]);
-    let (x, z) = positions[1];
+    let (x, z) = at;
     calibrator.on_new_detailed_player_position_inputted(&f3c(x, z, bearing(x, z), -31.2), &preferences);
-    assert_eq!(calibrator.last_rejection(), None, "measuring at the old spot is not a move");
+    assert_eq!(calibrator.last_rejection(), None, "the player still stands where the last teleport went");
     assert_eq!(calibrator.num_throws(), 3);
-    assert!(calibrator.remove_throw(9, &preferences).is_empty());
+    calibrator.remove_throw(9);
+    assert_eq!(calibrator.num_throws(), 3);
 }

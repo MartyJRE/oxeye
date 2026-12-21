@@ -306,23 +306,13 @@ impl Calibrator {
         self.calculator.calculator_settings.mc_version
     }
 
-    /// Removes a measured throw and teleports the player back to where it was measured, to measure it again.
-    pub fn remove_throw(&mut self, index: usize, preferences: &Preferences) -> Vec<CalibratorStep> {
-        let mut steps = Vec::new();
-        if index >= self.throw_list.len() || !self.ready_to_read_clipboard {
-            return steps;
+    /// Removes a measured throw. The player keeps standing at the last teleport's target, which is as good a place as
+    /// any to measure a replacement; typing a teleport here would reach oxeye's window, where the button was clicked.
+    pub fn remove_throw(&mut self, index: usize) {
+        if index < self.throw_list.len() {
+            self.throw_list.remove_at(index);
+            self.last_rejection = None;
         }
-        let removed = self.throw_list.remove_at(index);
-        self.last_rejection = None;
-        let target = self.stronghold.unwrap_or_else(|| {
-            let toward = removed.horizontal_angle().to_radians();
-            // A point 1000 blocks along the old measurement stands in for an undetermined stronghold.
-            let x = removed.x_in_overworld() - 1000.0 * math::sin(toward);
-            let z = removed.z_in_overworld() + 1000.0 * math::cos(toward);
-            Chunk::new((x / 16.0).floor() as i32, (z / 16.0).floor() as i32)
-        });
-        self.teleport_facing(&mut steps, &target, removed.x_in_overworld(), removed.z_in_overworld(), preferences);
-        steps
     }
 
     fn distance_from_intended_position(&self, t: &EnderEyeThrow) -> f64 {

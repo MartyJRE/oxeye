@@ -2,9 +2,30 @@
 //! thread, which resets that thread's key state and disturbs dead keys, and it hooks the mouse as well. This hook reads
 //! just the virtual-key code.
 
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
 use crate::hotkey::mask;
 use crate::keys::Key;
 use crate::listener::KeyEvent;
+
+/// Longest time the keyboard is held, in case nobody lets go of it. Typing the teleport commands takes about 2 s.
+const MAX_HOLD: Duration = Duration::from_secs(5);
+
+static HELD_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// While the calibration types commands, keys the player presses would end up in the chat and break the command, so the
+/// Windows hook keeps them from the game. oxeye's own hotkeys still work. Without effect on other systems.
+pub fn hold_keyboard(hold: bool) {
+    *HELD_UNTIL.lock().unwrap_or_else(PoisonError::into_inner) = hold.then(|| Instant::now() + MAX_HOLD);
+}
+
+/// Releases always pass, so that no key gets stuck, and so do the keys oxeye itself presses.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn swallows(pressed: bool, injected: bool) -> bool {
+    let held_until = *HELD_UNTIL.lock().unwrap_or_else(PoisonError::into_inner);
+    pressed && !injected && held_until.is_some_and(|until| Instant::now() < until)
+}
 
 /// Modifier virtual-key codes with the held-modifier bit they set.
 const MODIFIER_KEYS: [(u32, i32, Key); 8] = [
@@ -49,7 +70,7 @@ mod hook {
     use std::sync::{Arc, Mutex, OnceLock, PoisonError};
     use std::thread::{self, JoinHandle};
 
-    use super::WindowsKeyTranslator;
+    use super::{swallows, WindowsKeyTranslator};
     use crate::hotkey::HotkeyAction;
     use crate::listener::KeyboardListener;
 
@@ -85,6 +106,7 @@ mod hook {
     }
 
     const WH_KEYBOARD_LL: i32 = 13;
+    const LLKHF_INJECTED: u32 = 0x10;
     const WM_KEYDOWN: usize = 0x100;
     const WM_KEYUP: usize = 0x101;
     const WM_SYSKEYDOWN: usize = 0x104;
@@ -116,10 +138,16 @@ mod hook {
         };
         if let (0, Some(pressed), Some(state)) = (code, pressed, STATE.get()) {
             // SAFETY: for these messages Windows passes a valid KBDLLHOOKSTRUCT.
-            let vk = unsafe { (*(lparam as *const KeyboardHookEvent)).vk_code };
+            let (vk, flags) = unsafe {
+                let event = &*(lparam as *const KeyboardHookEvent);
+                (event.vk_code, event.flags)
+            };
             state.on_key(vk, pressed);
+            if swallows(pressed, flags & LLKHF_INJECTED != 0) {
+                return 1;
+            }
         }
-        // SAFETY: always passes the event on; the hook handle is ignored since Windows NT.
+        // SAFETY: passes the event on; the hook handle is ignored since Windows NT.
         unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
     }
 
@@ -165,6 +193,17 @@ mod hook {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_players_key_presses_are_held_back_while_typing() {
+        assert!(!swallows(true, false));
+        hold_keyboard(true);
+        assert!(swallows(true, false));
+        assert!(!swallows(true, true), "oxeye's own keys");
+        assert!(!swallows(false, false), "releases");
+        hold_keyboard(false);
+        assert!(!swallows(true, false));
+    }
 
     #[test]
     fn keys_and_modifiers_translate_per_side() {

@@ -21,6 +21,7 @@ use oxeye_core::model::datastate::calibrator::{
 };
 use oxeye_core::preferences::Preferences;
 use oxeye_core::settings::CalculatorSettings;
+use oxeye_input::windows_hook::hold_keyboard;
 use oxeye_input::{ClipboardInput, GameKey, KeyPresser};
 use oxeye_services::theme::Theme;
 
@@ -35,6 +36,9 @@ const MAX_LOGGED_REJECTIONS: usize = 20;
 /// Performs the keystrokes of a [`CalibratorStep`].
 pub trait KeyTyper: Send {
     fn perform(&mut self, step: &CalibratorStep) -> Result<(), String>;
+
+    /// Called before and after a series of steps.
+    fn set_typing(&mut self, _typing: bool) {}
 }
 
 pub struct SystemTyper(KeyPresser);
@@ -47,6 +51,10 @@ impl SystemTyper {
 }
 
 impl KeyTyper for SystemTyper {
+    fn set_typing(&mut self, typing: bool) {
+        hold_keyboard(typing);
+    }
+
     fn perform(&mut self, step: &CalibratorStep) -> Result<(), String> {
         match step {
             CalibratorStep::PressEnter => self.0.enter(),
@@ -147,6 +155,7 @@ impl CalibrationSession {
                     wake,
                     ids: Vec::new(),
                     next_id: 0,
+                    corrects_last: false,
                 };
                 worker.run(receiver);
             })
@@ -162,7 +171,6 @@ impl CalibrationSession {
         self.snapshot.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
-    /// Removes a throw and teleports the player back to measure it again.
     pub fn remove_throw(&self, index: usize, preferences: &Preferences) {
         let _ = self.sender.send(CalibrationInput::RemoveThrow(index, Box::new(preferences.clone())));
     }
@@ -182,6 +190,9 @@ struct Worker {
     wake: Box<dyn Fn() + Send>,
     ids: Vec<u64>,
     next_id: u64,
+    /// Whether the latest measurement is the last throw. After a rejected or removed one, a correction would hit an
+    /// earlier throw.
+    corrects_last: bool,
 }
 
 impl Worker {
@@ -210,25 +221,25 @@ impl Worker {
                     };
                     (steps, preferences)
                 }
-                // A rejected throw isn't in the list, so a correction meant for it would hit the one before.
                 CalibrationInput::Increment(preferences) => {
-                    if self.calibrator.last_rejection().is_none() {
+                    if self.corrects_last {
                         self.calibrator.on_increment_hotkey(&preferences);
                     }
                     (Vec::new(), preferences)
                 }
                 CalibrationInput::Decrement(preferences) => {
-                    if self.calibrator.last_rejection().is_none() {
+                    if self.corrects_last {
                         self.calibrator.on_decrement_hotkey(&preferences);
                     }
                     (Vec::new(), preferences)
                 }
                 CalibrationInput::RemoveThrow(index, preferences) => {
-                    let steps = self.calibrator.remove_throw(index, &preferences);
+                    self.calibrator.remove_throw(index);
                     if index < self.ids.len() && self.calibrator.num_throws() < before {
                         self.ids.remove(index);
                     }
-                    (steps, preferences)
+                    self.corrects_last = false;
+                    (Vec::new(), preferences)
                 }
             };
             if self.calibrator.num_throws() > before {
@@ -236,6 +247,9 @@ impl Worker {
                 self.next_id += 1;
             }
             let rejection = self.calibrator.last_rejection();
+            if measured {
+                self.corrects_last = self.calibrator.num_throws() > before;
+            }
             let can_type = self.typer.is_ok();
             self.update(
                 |s| {
@@ -259,14 +273,23 @@ impl Worker {
 
     fn type_steps(&mut self, steps: &[CalibratorStep]) {
         let Ok(typer) = &mut self.typer else { return };
+        if steps.is_empty() {
+            return;
+        }
+        typer.set_typing(true);
+        let mut result = Ok(());
         for step in steps {
             if self.cancelled.load(Ordering::SeqCst) {
-                return;
+                break;
             }
-            if let Err(error) = typer.perform(step) {
-                self.update(|s| s.typing_error = Some(error), None);
-                return;
+            result = typer.perform(step);
+            if result.is_err() {
+                break;
             }
+        }
+        typer.set_typing(false);
+        if let Err(error) = result {
+            self.update(|s| s.typing_error = Some(error), None);
         }
     }
 
