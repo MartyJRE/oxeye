@@ -11,7 +11,7 @@ use oxeye_core::calibration::{
 };
 use oxeye_core::model::datastate::calibrator::{ThrowRejection, ThrowValidation};
 use oxeye_core::position::OverworldRay;
-use oxeye_core::preferences::Preferences;
+use oxeye_core::preferences::{AngleAdjustmentType, Preferences};
 use oxeye_services::i18n::{Arg, I18n};
 use oxeye_services::theme::Theme;
 
@@ -314,11 +314,22 @@ impl CalibrationWizard {
             return WizardOutcome::Open;
         };
         let analysis = self.analysis(&snapshot);
-        let throw_key = if self.manual { "calibrator.throw_label_manual" } else { "calibrator.throw_label" };
+        let zoomed = self.method == CalibrationMethod::Zoomed
+            || (self.method == CalibrationMethod::Boat
+                && !self.manual
+                && env.preferences.angle_adjustment_type == AngleAdjustmentType::Tall);
+        let throw_key = match (self.manual, zoomed) {
+            (true, _) => "calibrator.throw_label_manual",
+            (_, true) => "calibrator.throw_label_zoomed",
+            _ => "calibrator.throw_label",
+        };
         let stage = snapshot.stage();
         for (i, key) in [start_key(self.manual), throw_key, "calibrator.measure_hint"].into_iter().enumerate() {
-            let (c, size) =
-                if i == stage { (env.theme.text_slightly_strong, 14.0) } else { (env.theme.text_weak, 11.5) };
+            let (c, size) = if i == stage || (zoomed && (i, stage) == (1, 2)) {
+                (env.theme.text_slightly_strong, 14.0)
+            } else {
+                (env.theme.text_weak, 11.5)
+            };
             ui.add(egui::Label::new(RichText::new(env.t(key)).size(size).color(color(c))).wrap());
         }
         if let Some(error) = &snapshot.typing_error {
@@ -404,7 +415,11 @@ impl CalibrationWizard {
                             None => RichText::new(s),
                         };
                         ui.label(text(format!("{}", i + 1)));
-                        ui.label(text(format!("{:.3}", throw.horizontal_angle())));
+                        let mut angle = format!("{:.3}", throw.horizontal_angle());
+                        if throw.correction_increments != 0 {
+                            angle += &format!(" ({:+})", throw.correction_increments);
+                        }
+                        ui.label(text(angle));
                         let error = snapshot.errors.get(i).map_or_else(|| "-".to_owned(), |e| format!("{e:+.4}"));
                         ui.label(text(error));
                         let status_key = match status {

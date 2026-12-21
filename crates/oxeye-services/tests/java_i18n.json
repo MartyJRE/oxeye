@@ -12302,7 +12302,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -12459,7 +12459,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12648,7 +12649,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -12805,7 +12806,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12993,7 +12995,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -13150,7 +13152,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13338,7 +13341,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -13495,7 +13498,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13683,7 +13687,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -13840,7 +13844,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14028,7 +14033,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -14185,7 +14190,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14376,7 +14382,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -14533,7 +14539,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14721,7 +14728,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -14878,7 +14885,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15066,7 +15074,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -15223,7 +15231,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15411,7 +15420,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -15568,7 +15577,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15756,7 +15766,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -15913,7 +15923,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16101,7 +16112,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -16258,7 +16269,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16446,7 +16458,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -16603,7 +16615,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16791,7 +16804,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -16948,7 +16961,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -17136,7 +17150,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -17293,7 +17307,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -17481,7 +17496,7 @@
       "calibrator.method.zoomed": "Zoomed (EyeZoom)",
       "calibrator.method.zoomed_explanation": "You measure in a zoom such as Toolscreen's EyeZoom and correct the angle with the one-pixel adjustment hotkeys.",
       "calibrator.method.boat": "Boat eye",
-      "calibrator.method.boat_explanation": "You measure from a boat, so the angle snaps to your sensitivity. Needs boat measurements enabled and the exact sensitivity.",
+      "calibrator.method.boat_explanation": "Boat eye: the angle snaps to your sensitivity steps, so it is known almost exactly. Needs boat measurements enabled and the exact sensitivity. Can be combined with a zoom and the pixel hotkeys. You don't need a boat while calibrating.",
       "calibrator.detected.boat_angle": "Detected: boat measurements are on and a boat angle is registered, so boat eye.",
       "calibrator.detected.boat_mode": "Detected: boat measurements are on, so boat eye.",
       "calibrator.detected.tall": "Detected: game window height %s px, so zoomed measuring.",
@@ -17638,7 +17653,8 @@
       "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
       "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
       "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
-      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again.",
+      "calibrator.throw_label_zoomed": "Throw an ender eye, zoom in, aim at the middle of the eye and count how many pixels the crosshair is off. Press F3+C and wait until you have been teleported. Then press your angle hotkey once per pixel: + if the eye was to the right of the crosshair, - if it was to the left. This corrects the last throw in the list."
     }
   }
 }

@@ -121,7 +121,9 @@ pub fn preflight(
     let class = detection.view_class(p);
     let height = reading.view.height.unwrap_or(0.0);
     match (method, class) {
-        (CalibrationMethod::Zoomed, ViewClass::Normal) => {
+        (CalibrationMethod::Zoomed, ViewClass::Normal) | (CalibrationMethod::Boat, ViewClass::Normal)
+            if method == CalibrationMethod::Zoomed || tall =>
+        {
             let setting = f64::from(p.resolution_height);
             checks.push(if setting < FALLBACK_TALL_HEIGHT {
                 check(Fail, "calibrator.check.height_setting_not_tall", &[px(setting), px(height)])
@@ -307,6 +309,18 @@ mod tests {
         assert!(warnings.contains(&"calibrator.check.boat_mode_off"));
         assert!(warnings.contains(&"calibrator.check.sensitivity_unknown"));
         assert!(warnings.contains(&"calibrator.check.nothing_detected"));
+    }
+
+    #[test]
+    fn boat_measuring_with_a_zoom_needs_the_zoom_height() {
+        let detection = detection(Some(1300.0), Some(30.0), Some(0.5));
+        let failed = |height| {
+            let p = Preferences { use_precise_angle: true, resolution_height: height, ..eyezoom() };
+            keys(&preflight(CalibrationMethod::Boat, false, &p, &detection), CheckLevel::Fail)
+                .contains(&"calibrator.check.height_setting_not_tall")
+        };
+        assert!(failed(1300.0));
+        assert!(!failed(16384.0));
     }
 
     #[test]

@@ -210,12 +210,17 @@ impl Worker {
                     };
                     (steps, preferences)
                 }
+                // A rejected throw isn't in the list, so a correction meant for it would hit the one before.
                 CalibrationInput::Increment(preferences) => {
-                    self.calibrator.on_increment_hotkey(&preferences);
+                    if self.calibrator.last_rejection().is_none() {
+                        self.calibrator.on_increment_hotkey(&preferences);
+                    }
                     (Vec::new(), preferences)
                 }
                 CalibrationInput::Decrement(preferences) => {
-                    self.calibrator.on_decrement_hotkey(&preferences);
+                    if self.calibrator.last_rejection().is_none() {
+                        self.calibrator.on_decrement_hotkey(&preferences);
+                    }
                     (Vec::new(), preferences)
                 }
                 CalibrationInput::RemoveThrow(index, preferences) => {

@@ -45,6 +45,8 @@ impl Recorder {
 
 const TALL: DetectedGameView = DetectedGameView { height: Some(16384.0), fov: Some(30.0) };
 const NORMAL: DetectedGameView = DetectedGameView { height: Some(1080.0), fov: Some(70.0) };
+/// The game window during Toolscreen's EyeZoom.
+const EYEZOOM: DetectedGameView = DetectedGameView { height: Some(1080.0), fov: Some(30.0) };
 const STRONGHOLD: (f64, f64) = (92.0 * 16.0 + 8.0, -13.0 * 16.0 + 8.0);
 
 fn f3c(x: f64, z: f64, angle: f64) -> ClipboardInput {
@@ -357,4 +359,25 @@ fn the_method_can_be_changed_and_selects_the_boat_sigma() {
     harness.run();
     assert_eq!(harness.state().wizard.method(), CalibrationMethod::Boat);
     harness.get_by_label("The result will be saved as: Standard deviation for boat throws");
+}
+
+#[test]
+fn pixel_corrections_change_the_last_throw_but_never_one_before_a_rejected_throw() {
+    let preferences = Preferences { angle_adjustment_type: AngleAdjustmentType::Tall, ..Default::default() };
+    let increment = || CalibrationInput::Increment(Box::new(preferences.clone()));
+    let (session, sender, recorder) = started(validated(CalibrationMethod::Zoomed));
+    sender.send(input(0.0, 0.0, 0.0, &preferences, EYEZOOM)).unwrap();
+    let (x, z, _) = last_teleport(&recorder.wait_for_commands(5));
+    sender.send(input(x, z, toward_stronghold(x, z), &preferences, EYEZOOM)).unwrap();
+    sender.send(increment()).unwrap();
+    sender.send(increment()).unwrap();
+    let corrected = wait_until(&session, |s| s.throws.first().is_some_and(|t| t.correction_increments == 2));
+    assert!((corrected.throws[0].correction - 0.0044).abs() < 0.0001, "{}", corrected.throws[0].correction);
+
+    sender.send(input(x + 5000.0, z, 0.0, &preferences, EYEZOOM)).unwrap();
+    sender.send(increment()).unwrap();
+    let (x, z, _) = last_teleport(&recorder.wait_for_commands(12));
+    sender.send(input(x, z, toward_stronghold(x, z), &preferences, EYEZOOM)).unwrap();
+    let snapshot = wait_until(&session, |s| s.throws.len() == 2);
+    assert_eq!(snapshot.throws[0].correction_increments, 2);
 }
