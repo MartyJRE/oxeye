@@ -183,7 +183,8 @@ impl Posterior {
                 let b = ln_eps + ln_broad(&robust.broad, delta, sigma);
                 let ln_likelihood = log_add_exp(a, b);
                 log_weights[k] += ln_likelihood;
-                outlier_given_chunk[k * n + i] = math::exp(b - ln_likelihood);
+                let outlier = math::exp(b - ln_likelihood);
+                outlier_given_chunk[k * n + i] = if outlier.is_nan() { 0.0 } else { outlier };
             }
         }
         let max_log_weight = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
