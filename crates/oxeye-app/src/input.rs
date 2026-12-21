@@ -14,8 +14,8 @@ use oxeye_input::listener::spawn_rdev_hook as spawn_hook;
 use oxeye_input::mac_hook::spawn_mac_hook as spawn_hook;
 #[cfg(windows)]
 use oxeye_input::windows_hook::spawn_windows_hook as spawn_hook;
-use oxeye_input::{ClipboardReader, HotkeyAction, KeyboardListener, Platform};
-use oxeye_platform::mcinstance::{create_platform_provider, ActiveInstanceMonitor, POLL_INTERVAL};
+use oxeye_input::{ClipboardReader, GameKey, HotkeyAction, KeyboardListener, Platform};
+use oxeye_platform::mcinstance::{create_platform_provider, ActiveInstanceMonitor, Options, POLL_INTERVAL};
 
 use crate::core::{Core, WindowRequest};
 
@@ -41,6 +41,34 @@ pub struct GameViewReading {
     pub exact: bool,
     /// `mouseSensitivity` from `options.txt`, which boat measurements depend on.
     pub mouse_sensitivity: Option<f64>,
+    /// The "Open Command" binding from `options.txt`, which the calibration presses to teleport the player.
+    pub open_command: CommandBinding,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CommandBinding {
+    #[default]
+    Unknown,
+    /// Unbound, or bound to something oxeye can't press.
+    Unusable,
+    Key(GameKey),
+}
+
+impl CommandBinding {
+    fn read(options: &Options) -> Self {
+        match options.get("key_key.command") {
+            None => Self::Unknown,
+            Some(value) => GameKey::from_minecraft(value).map_or(Self::Unusable, Self::Key),
+        }
+    }
+
+    pub fn key(self) -> GameKey {
+        if let Self::Key(key) = self {
+            key
+        } else {
+            GameKey::K
+        }
+    }
 }
 
 /// How long an F3+C may wait for the game view before it is handled with the previous one.
@@ -57,7 +85,8 @@ pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> Option<GameViewReadi
             fov: options.as_ref().and_then(|o| o.fov_degrees()).filter(|fov| (1.0..180.0).contains(fov)),
         },
         exact: area.is_none_or(|a| a.exact),
-        mouse_sensitivity: options.and_then(|o| o.get_f64("mouseSensitivity")),
+        mouse_sensitivity: options.as_ref().and_then(|o| o.get_f64("mouseSensitivity")),
+        open_command: options.as_ref().map(CommandBinding::read).unwrap_or_default(),
     })
 }
 
@@ -310,5 +339,14 @@ mod tests {
         assert!(store_game_view(&core, reading));
         assert!(!store_game_view(&core, reading));
         assert!(core.try_lock().is_ok());
+    }
+
+    #[test]
+    fn the_open_command_key_comes_from_options_txt() {
+        let read = |text| CommandBinding::read(&Options::parse(text));
+        assert_eq!(read("key_key.command:key.keyboard.k\n"), CommandBinding::Key(GameKey::K));
+        assert_eq!(read("key_key.command:key.keyboard.slash\n").key().label(), "/");
+        assert_eq!(read("key_key.command:key.keyboard.unknown\n"), CommandBinding::Unusable);
+        assert_eq!(read("fov:0.0\n"), CommandBinding::Unknown);
     }
 }

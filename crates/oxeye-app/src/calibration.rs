@@ -21,7 +21,7 @@ use oxeye_core::model::datastate::calibrator::{
 };
 use oxeye_core::preferences::Preferences;
 use oxeye_core::settings::CalculatorSettings;
-use oxeye_input::{ClipboardInput, KeyPresser};
+use oxeye_input::{ClipboardInput, GameKey, KeyPresser};
 use oxeye_services::theme::Theme;
 
 use crate::core::CalibrationInput;
@@ -40,8 +40,9 @@ pub trait KeyTyper: Send {
 pub struct SystemTyper(KeyPresser);
 
 impl SystemTyper {
-    pub fn new() -> Result<Self, String> {
-        KeyPresser::new().map(Self)
+    /// `open_command` is the key bound to Minecraft's "Open Command".
+    pub fn new(open_command: GameKey) -> Result<Self, String> {
+        KeyPresser::new(open_command).map(Self)
     }
 }
 

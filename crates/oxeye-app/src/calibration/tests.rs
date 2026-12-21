@@ -225,7 +225,7 @@ struct WizardState {
 
 fn eyezoom_detection() -> Detection {
     Detection {
-        reading: GameViewReading { view: TALL, exact: true, mouse_sensitivity: None },
+        reading: GameViewReading { view: TALL, exact: true, mouse_sensitivity: None, ..Default::default() },
         display_height: Some(1080.0),
         boat_angle_registered: false,
     }
@@ -282,7 +282,17 @@ fn the_wizard_walks_from_detection_to_a_saved_sigma() {
         std::thread::sleep(Duration::from_millis(2));
     }
     harness.run();
-    harness.get_by_label_contains("Last throw rejected: ");
+    harness.get_by_label_contains("Last throw rejected: you moved");
+
+    sender.send(input(x + 87.45, z, toward_stronghold(x, z), &preferences, TALL)).unwrap();
+    let start = Instant::now();
+    while session(&harness).rejections.len() < 2 {
+        assert!(start.elapsed() < Duration::from_secs(60));
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    harness.run();
+    harness.get_by_label_contains("so the teleport probably failed");
+    recorder.wait_for_commands(13);
 
     measure(&sender, &recorder, harness.state().wizard.session().unwrap(), 10);
     harness.run();

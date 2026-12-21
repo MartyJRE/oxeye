@@ -12320,7 +12320,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -12453,7 +12453,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12660,7 +12666,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -12793,7 +12799,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12999,7 +13011,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -13132,7 +13144,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13338,7 +13356,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -13471,7 +13489,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13677,7 +13701,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -13810,7 +13834,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14016,7 +14046,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -14149,7 +14179,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14358,7 +14394,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -14491,7 +14527,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14697,7 +14739,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -14830,7 +14872,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15036,7 +15084,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -15169,7 +15217,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15375,7 +15429,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -15508,7 +15562,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15714,7 +15774,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -15847,7 +15907,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16053,7 +16119,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -16186,7 +16252,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16392,7 +16464,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -16525,7 +16597,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16731,7 +16809,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -16864,7 +16942,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -17070,7 +17154,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -17203,7 +17287,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -17409,7 +17499,7 @@
       "calibrator.check.adjustment_tall": "Angle adjustment type is \"Tall resolution\".",
       "calibrator.check.adjustment_tall_in_normal": "Angle adjustment type is \"Tall resolution\", but you measure in the normal view. Adjustments would be scaled for a tall window.",
       "calibrator.check.adjustment_ok": "Angle adjustment type suits normal measuring.",
-      "calibrator.check.window_not_tall": "The game window is %s px tall. That is normal with Toolscreen's EyeZoom; the resolution height setting (%s) is used, so it has to match the EyeZoom height. Remember to zoom in for every throw.",
+      "calibrator.check.window_not_tall": "The zoom height is %s px (the resolution height setting). The window itself is %s px, which is normal with Toolscreen's EyeZoom, so leave the setting as it is. Remember to zoom in for every throw.",
       "calibrator.check.height_unknown": "The game window height could not be detected, so it cannot be checked.",
       "calibrator.check.height_mismatch": "The game window is %s px tall, but the resolution height setting is %s and auto-detect is off.",
       "calibrator.check.height_ok": "The game window is %s px tall.",
@@ -17542,7 +17632,13 @@
       "boat.measuring": "Waiting for the boat angle: sit in the boat and press F3+C.",
       "boat.valid": "Boat angle registered: throws count as boat throws.",
       "boat.error": "The boat angle was not valid. Get into the boat again without moving the mouse, then press the boat hotkey and F3+C.",
-      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring."
+      "calibrator.detected.tall_adjustment": "Your angle adjustment type is \"Tall resolution\", so zoomed measuring.",
+      "calibrator.start_label": "Open a creative world with cheats on, click into the game and press F3+C. oxeye then types teleport commands into the chat by itself, so keep your hands off the keyboard for a few seconds each time.",
+      "calibrator.check.command_key": "Minecraft's \"Open Command\" key is %s. oxeye presses it to teleport you.",
+      "calibrator.check.command_key_unknown": "Minecraft's \"Open Command\" key could not be read. oxeye presses K to teleport you, so set it to K in Minecraft's controls.",
+      "calibrator.check.command_key_unusable": "Minecraft's \"Open Command\" key is not set, or is one oxeye can't press. Set it to a letter or / in Minecraft's controls.",
+      "calibrator.check.height_setting_not_tall": "The resolution height setting is %s, but it must be the height of the zoom, not of the window (%s px). With Toolscreen's EyeZoom, set it back to 16384.",
+      "calibrator.rejected.not_teleported": "Last throw rejected: you are %s blocks from where oxeye teleported you, so the teleport probably failed. Check that cheats are on and that \"Open Command\" is set to %s in Minecraft's controls. Throw eyes of ender only: ender pearls move you. oxeye now tries the teleport again."
     }
   }
 }

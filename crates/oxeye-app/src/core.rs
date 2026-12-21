@@ -707,6 +707,7 @@ mod tests {
             view: DetectedGameView { height: Some(16384.0), fov: Some(70.0) },
             exact: true,
             mouse_sensitivity: Some(0.5),
+            ..GameViewReading::default()
         };
         core.set_game_view(reading);
         core.update_preferences(on);

@@ -24,6 +24,8 @@ use crate::widgets::format_number;
 
 const RED: Color32 = Color32::from_rgb(0xCC, 0x6E, 0x72);
 const ORANGE: Color32 = Color32::from_rgb(0xD9, 0xA4, 0x41);
+/// Nobody walks this far between a teleport and the measurement by accident.
+const MISSED_TELEPORT_BLOCKS: f64 = 10.0;
 const GREEN: Color32 = Color32::from_rgb(0x7F, 0xB0, 0x69);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -274,7 +276,7 @@ impl CalibrationWizard {
             });
         }
         ui.add_space(6.0);
-        ui.add(egui::Label::new(RichText::new(env.t(command_key(self.manual))).size(11.5)).wrap());
+        ui.add(egui::Label::new(env.t(start_key(self.manual))).wrap());
         let blocked = blocking(&checks);
         if blocked {
             ui.add_space(6.0);
@@ -314,9 +316,10 @@ impl CalibrationWizard {
         let analysis = self.analysis(&snapshot);
         let throw_key = if self.manual { "calibrator.throw_label_manual" } else { "calibrator.throw_label" };
         let stage = snapshot.stage();
-        for (i, key) in [command_key(self.manual), throw_key, "calibrator.measure_hint"].into_iter().enumerate() {
-            let c = if i == stage { env.theme.text_slightly_strong } else { env.theme.text_weak };
-            ui.add(egui::Label::new(RichText::new(env.t(key)).size(11.5).color(color(c))).wrap());
+        for (i, key) in [start_key(self.manual), throw_key, "calibrator.measure_hint"].into_iter().enumerate() {
+            let (c, size) =
+                if i == stage { (env.theme.text_slightly_strong, 14.0) } else { (env.theme.text_weak, 11.5) };
+            ui.add(egui::Label::new(RichText::new(env.t(key)).size(size).color(color(c))).wrap());
         }
         if let Some(error) = &snapshot.typing_error {
             ui.colored_label(RED, error);
@@ -573,11 +576,11 @@ impl CalibrationWizard {
     }
 }
 
-fn command_key(manual: bool) -> &'static str {
+fn start_key(manual: bool) -> &'static str {
     if manual {
         "calibrator.command_label_manual"
     } else {
-        "calibrator.command_label"
+        "calibrator.start_label"
     }
 }
 
@@ -598,6 +601,10 @@ fn percent(value: f64) -> String {
 
 pub fn rejection_text(env: &WizardEnv, rejection: ThrowRejection) -> String {
     match rejection {
+        ThrowRejection::Moved { distance } if distance > MISSED_TELEPORT_BLOCKS => {
+            let key = env.detection.reading.open_command.key().label().to_owned();
+            env.t_with("calibrator.rejected.not_teleported", &[format_number(distance, 0), key])
+        }
         ThrowRejection::Moved { distance } => env.t_with("calibrator.rejected.moved", &[format_number(distance, 2)]),
         ThrowRejection::BelowHorizon { pitch } => {
             env.t_with("calibrator.rejected.below_horizon", &[format_number(pitch, 1)])

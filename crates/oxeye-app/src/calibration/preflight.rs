@@ -1,10 +1,10 @@
 //! The method preselection and the checklist run before measuring: settings that don't match how the player
 //! measures make every throw wrong in the same way, which no amount of throws averages out.
 
-use oxeye_core::calibration::{classify_game_height, CalibrationMethod, ViewClass};
+use oxeye_core::calibration::{classify_game_height, CalibrationMethod, ViewClass, FALLBACK_TALL_HEIGHT};
 use oxeye_core::preferences::{AngleAdjustmentType, Preferences};
 
-use crate::input::GameViewReading;
+use crate::input::{CommandBinding, GameViewReading};
 use crate::widgets::format_number;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -101,6 +101,12 @@ pub fn preflight(
     };
     checks.push(detected);
 
+    checks.push(match reading.open_command {
+        CommandBinding::Key(key) => check(Ok, "calibrator.check.command_key", &[key.label().to_owned()]),
+        CommandBinding::Unknown => check(Warn, "calibrator.check.command_key_unknown", &[]),
+        CommandBinding::Unusable => check(Fail, "calibrator.check.command_key_unusable", &[]),
+    });
+
     let tall = p.angle_adjustment_type == AngleAdjustmentType::Tall;
     match method {
         CalibrationMethod::Zoomed if !tall => checks.push(check(Fail, "calibrator.check.adjustment_not_tall", &[])),
@@ -117,7 +123,11 @@ pub fn preflight(
     match (method, class) {
         (CalibrationMethod::Zoomed, ViewClass::Normal) => {
             let setting = f64::from(p.resolution_height);
-            checks.push(check(Warn, "calibrator.check.window_not_tall", &[px(height), px(setting)]));
+            checks.push(if setting < FALLBACK_TALL_HEIGHT {
+                check(Fail, "calibrator.check.height_setting_not_tall", &[px(setting), px(height)])
+            } else {
+                check(Ok, "calibrator.check.window_not_tall", &[px(setting), px(height)])
+            });
         }
         (CalibrationMethod::Zoomed, ViewClass::Unknown) => {
             checks.push(check(Warn, "calibrator.check.height_unknown", &[]))
@@ -189,6 +199,7 @@ mod tests {
                 view: DetectedGameView { height, fov },
                 exact: true,
                 mouse_sensitivity: sensitivity,
+                open_command: CommandBinding::Key(oxeye_input::GameKey::K),
             },
             display_height: Some(1440.0),
             boat_angle_registered: false,
@@ -220,7 +231,24 @@ mod tests {
     fn toolscreen_eyezoom_can_be_calibrated_in_a_window_that_stays_normal() {
         let detection = detection(Some(1440.0), Some(30.0), None);
         assert_eq!(suggest_method(&eyezoom(), &detection).0, CalibrationMethod::Zoomed);
-        assert!(!blocking(&preflight(CalibrationMethod::Zoomed, false, &eyezoom(), &detection)));
+        let checks = preflight(CalibrationMethod::Zoomed, false, &eyezoom(), &detection);
+        assert!(checks.iter().all(|c| c.level == CheckLevel::Ok), "{checks:?}");
+
+        let window_height = Preferences { resolution_height: 1440.0, ..eyezoom() };
+        let checks = preflight(CalibrationMethod::Zoomed, false, &window_height, &detection);
+        assert_eq!(keys(&checks, CheckLevel::Fail), ["calibrator.check.height_setting_not_tall"]);
+    }
+
+    #[test]
+    fn an_unusable_open_command_key_is_blocked() {
+        let mut detection = detection(Some(1080.0), None, None);
+        let failed = |d: &Detection| {
+            let checks = preflight(CalibrationMethod::Normal, false, &Preferences::default(), d);
+            keys(&checks, CheckLevel::Fail).contains(&"calibrator.check.command_key_unusable")
+        };
+        assert!(!failed(&detection));
+        detection.reading.open_command = CommandBinding::Unusable;
+        assert!(failed(&detection));
     }
 
     #[test]
@@ -241,7 +269,7 @@ mod tests {
         );
         let fails = keys(&checks, CheckLevel::Fail);
         assert!(fails.contains(&"calibrator.check.adjustment_not_tall"));
-        assert!(keys(&checks, CheckLevel::Warn).contains(&"calibrator.check.window_not_tall"));
+        assert!(keys(&checks, CheckLevel::Ok).contains(&"calibrator.check.window_not_tall"));
         assert!(keys(&checks, CheckLevel::Warn).contains(&"calibrator.check.fov_not_30"));
 
         let matching_fov = Preferences { game_fov: 70.0, ..eyezoom() };

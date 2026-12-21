@@ -45,7 +45,7 @@ fn calibrating_saves_the_result_and_gives_the_clipboard_back() {
     let typed = Arc::new(Mutex::new(Vec::new()));
     let mut windows = ChildWindows::new(core.clone());
     let factory_typed = typed.clone();
-    windows.set_typer_factory(Box::new(move || Ok(Box::new(Recorder(factory_typed.clone())) as Box<dyn KeyTyper>)));
+    windows.set_typer_factory(Box::new(move |_| Ok(Box::new(Recorder(factory_typed.clone())) as Box<dyn KeyTyper>)));
     windows.open_calibration(&egui::Context::default(), false);
     assert!(lock(&core).is_calibrating());
 

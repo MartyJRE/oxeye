@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use eframe::egui::{self, Context, Ui, ViewportBuilder, ViewportClass, ViewportCommand, ViewportId};
-use oxeye_input::Platform;
+use oxeye_input::{GameKey, Platform};
 use oxeye_services::overlay::PngFileWriter;
 use oxeye_services::theme::Theme;
 use oxeye_services::update_checker::VersionUrl;
@@ -25,7 +25,7 @@ pub const LICENSE_NOTICE: &str =
 the GNU General Public License version 3 as published by the Free Software Foundation. It is distributed without any \
 warranty, see the LICENSE file for details.";
 
-pub type TyperFactory = Box<dyn Fn() -> Result<Box<dyn KeyTyper>, String>>;
+pub type TyperFactory = Box<dyn Fn(GameKey) -> Result<Box<dyn KeyTyper>, String>>;
 
 /// The context for eframe. eframe only allows separate windows on a context it creates itself; on any other, egui draws
 /// every window inside the main one.
@@ -74,7 +74,8 @@ pub fn run_settings(ui: &mut Ui, window: &mut SettingsWindow, core: &SharedCore)
 
 impl ChildWindows {
     pub fn new(core: SharedCore) -> Self {
-        let typer_factory: TyperFactory = Box::new(|| SystemTyper::new().map(|t| Box::new(t) as Box<dyn KeyTyper>));
+        let typer_factory: TyperFactory =
+            Box::new(|key| SystemTyper::new(key).map(|t| Box::new(t) as Box<dyn KeyTyper>));
         Self {
             core,
             typer_factory,
@@ -286,7 +287,7 @@ impl ChildWindows {
             let core = lock(&core);
             let preferences = core.model().preferences().clone();
             let env = WizardEnv { i18n: core.i18n(), theme: core.theme(), preferences: &preferences, detection };
-            outcome = wizard.show(ui, &env);
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| outcome = wizard.show(ui, &env));
         });
         let wake = ctx.clone();
         self.handle_calibration(outcome, closed, Box::new(move || wake.request_repaint()));
@@ -298,7 +299,8 @@ impl ChildWindows {
         match outcome {
             WizardOutcome::Open => {}
             WizardOutcome::StartMeasuring => {
-                let typer = (self.typer_factory)();
+                let open_command = lock(&self.core).game_view().open_command.key();
+                let typer = (self.typer_factory)(open_command);
                 let mut core = lock(&self.core);
                 let preferences = core.model().preferences().clone();
                 let sender = wizard.start_session(&preferences, typer, wake);
@@ -381,7 +383,11 @@ fn show_window(
         if class == ViewportClass::EmbeddedWindow {
             content(ui);
         } else {
-            egui::Frame::central_panel(ui.style()).show(ui, |ui| content(ui));
+            egui::Frame::central_panel(ui.style()).show(ui, |ui| {
+                // Fills the window; what the content leaves free would show the bare background.
+                ui.set_min_size(ui.available_size());
+                content(ui);
+            });
         }
         closed = ui.ctx().input(|i| i.viewport().close_requested());
     });
