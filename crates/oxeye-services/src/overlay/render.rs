@@ -9,7 +9,6 @@ use crate::assets::{EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, SETTINGS_ICO
 use crate::i18n::{Arg, I18n};
 use crate::theme::{ColorMap, Rgba, Theme};
 
-
 const NUM_DETAILED_ROWS: usize = 5;
 const BUTTON_PANEL_HEIGHT: i32 = 24;
 const COORDS_PLACEHOLDER: &str = "\u{1}";

@@ -10,9 +10,7 @@ macro_rules! icon {
     };
 }
 
-use oxeye_services::assets::{
-    EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, OPEN_SANS, SETTINGS_ICON, WARNING_ICON,
-};
+use oxeye_services::assets::{EXIT_ICON, INFO_ICON, LOCK_ICON, MINIMIZE_ICON, OPEN_SANS, SETTINGS_ICON, WARNING_ICON};
 pub const APP_ICON: &[u8] = include_bytes!("../assets/icon/png/oxeye-256.png");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

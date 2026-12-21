@@ -79,7 +79,7 @@ fn nether_position_scales_to_overworld() {
     assert!(p.looking_below_horizon());
 }
 
-/// Expects `rust/fixtures/input/clipboard_inputs.json` from the Java golden-fixture generator:
+/// Expects `fixtures/input/clipboard_inputs.json` from the Java golden-fixture generator:
 /// `[{"input": str, "kind": "detailed"|"limited"|"f3i"|null, "x": f64, "y": f64, "z": f64,
 ///    "horizontal_angle": f64, "vertical_angle": f64, "dimension": "overworld"|"nether"|"end"|null,
 ///    "correction_increments": i32}]` where unused fields are omitted.

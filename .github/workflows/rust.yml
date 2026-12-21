@@ -3,9 +3,9 @@ name: Rust
 on:
   push:
     branches: [ "main", "rust-port" ]
-    paths: [ "rust/**", ".github/workflows/rust.yml" ]
+    paths: [ "Cargo.*", "crates/**", "fixtures/**", "rustfmt.toml", ".github/workflows/rust.yml" ]
   pull_request:
-    paths: [ "rust/**", ".github/workflows/rust.yml" ]
+    paths: [ "Cargo.*", "crates/**", "fixtures/**", "rustfmt.toml", ".github/workflows/rust.yml" ]
 
 env:
   CARGO_TERM_COLOR: always
@@ -18,9 +18,6 @@ jobs:
       matrix:
         os: [ windows-latest, macos-latest, ubuntu-latest ]
     runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: rust
     steps:
       - uses: actions/checkout@v7
 
@@ -29,8 +26,6 @@ jobs:
           components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
 
       - name: Install Linux system libraries
         if: runner.os == 'Linux'
