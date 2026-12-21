@@ -139,7 +139,9 @@ The displayed certainty is an estimated probability produced by this model. Its 
 <details>
 <summary><strong>Is this legal to use in speedruns?</strong></summary>
 
-Stronghold calculators were unbanned for Minecraft speedruns on December 9, 2021, and Ninjabrain Bot is listed as a community speedrunning resource. **oxeye is a separate, unofficial port and is not listed itself**, so check with the moderators before using it in verified runs.
+Stronghold calculators were unbanned for Minecraft speedruns on December 9, 2021. The current [rules](https://github.com/Minecraft-Java-Edition-Speedrunning/rules) (v9) whitelist Ninjabrain Bot up to v1.5.2 by name (A.11.7.a) and forbid other external tools (A.11.8).
+
+**oxeye is not on that list, so don't use it in verified runs yet.** Unlisted tools can be approved by the moderators through a speedrun.com forum thread (A.11.9); oxeye hasn't been approved. Use it for practice, or use the original Ninjabrain Bot for runs you submit. MCSR Ranked has its own rules; check those separately.
 
 Check the current category rules before submitting a run.
 
