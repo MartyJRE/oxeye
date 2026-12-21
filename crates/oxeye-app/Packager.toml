@@ -1,4 +1,4 @@
-# cargo-packager config. Run from this directory: `cargo packager --release -c Packager.toml`.
+# cargo-packager config. Build with `cargo build --profile dist -p oxeye-app`, copy target/dist/oxeye into target/release, then run `cargo packager --release -c Packager.toml` from this directory.
 name = "oxeye"
 product-name = "oxeye"
 identifier = "io.github.martyjre.oxeye"

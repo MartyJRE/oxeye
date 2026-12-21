@@ -167,6 +167,19 @@ mod tests {
     }
 
     #[test]
+    fn coordinates_survive_the_save_file_exactly() {
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        for _ in 0..200_000 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let value = (state >> 11) as f64 / (1u64 << 53) as f64 * 60_000.0 - 30_000.0;
+            let back: f64 = serde_json::from_str(&serde_json::to_string(&value).unwrap()).unwrap();
+            assert_eq!(back.to_bits(), value.to_bits(), "{value}");
+        }
+    }
+
+    #[test]
     fn detected_view_survives_a_round_trip_and_old_files_still_load() {
         let throw = EnderEyeThrow::new(1.0, 2.0, 30.0, -31.6, 0.0, 0, EnderEyeThrowType::Normal);
         let detected =

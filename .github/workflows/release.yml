@@ -53,7 +53,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libx11-dev libxtst-dev libxi-dev libxdo-dev libxkbcommon-dev \
             libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgtk-3-dev \
-            libwayland-dev libgl1-mesa-dev libfuse2 file
+            libwayland-dev libgl1-mesa-dev libegl1-mesa-dev libfuse2 file
 
       - name: Install cargo-packager
         run: cargo install --locked cargo-packager --version 0.11.8
@@ -68,16 +68,21 @@ jobs:
       - name: Build (macOS universal)
         if: matrix.name == 'macos'
         run: |
-          cargo build --release -p oxeye-app --target aarch64-apple-darwin
-          cargo build --release -p oxeye-app --target x86_64-apple-darwin
+          cargo build --profile dist -p oxeye-app --target aarch64-apple-darwin
+          cargo build --profile dist -p oxeye-app --target x86_64-apple-darwin
           mkdir -p target/release
           lipo -create -output target/release/oxeye \
-            target/aarch64-apple-darwin/release/oxeye target/x86_64-apple-darwin/release/oxeye
+            target/aarch64-apple-darwin/dist/oxeye target/x86_64-apple-darwin/dist/oxeye
           lipo -info target/release/oxeye
 
       - name: Build
         if: matrix.name != 'macos'
-        run: cargo build --release -p oxeye-app
+        # cargo-packager packages from target/release, so copy the dist binary there.
+        run: |
+          cargo build --profile dist -p oxeye-app
+          mkdir -p target/release
+          exe=oxeye; [[ "$RUNNER_OS" == "Windows" ]] && exe=oxeye.exe
+          cp "target/dist/$exe" "target/release/$exe"
 
       # To sign for real later, set signing-identity in Packager.toml's [macos] section and import the
       # certificate here (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, plus APPLE_ID, APPLE_PASSWORD and

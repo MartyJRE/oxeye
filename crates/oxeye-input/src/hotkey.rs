@@ -155,6 +155,10 @@ pub fn decode_key(code: i32, platform: Platform) -> Key {
         Platform::Windows => Key::from_windows_vk(code),
         _ => {
             let location = (code >> 16) & 0xFFFF;
+            // Table keys always carry a location, so a code without one is a raw platform code.
+            if location == 0 {
+                return Key::Raw(code);
+            }
             match Key::from_native(code & 0xFFFF, location == KEY_LOCATION_NUMPAD) {
                 Key::Raw(_) => Key::Raw(code),
                 k => k,
@@ -399,6 +403,16 @@ mod tests {
         let n = HotkeyBinding { code: encode_key(Key::Numpad1, Platform::Linux), modifier: 0 };
         assert_eq!(n.display_text(Platform::Linux).as_deref(), Some("Num 1"));
         assert_eq!(HotkeyBinding::UNBOUND.display_text(Platform::Linux), None);
+    }
+
+    #[test]
+    fn raw_codes_are_not_shown_as_the_table_key_with_the_same_number() {
+        // 69 is the raw macOS code of numpad plus and also the JNativeHook code of Num Lock.
+        let raw = HotkeyBinding::from_press(KeyPress { key: Key::Raw(69), modifiers: 0 }, Platform::Mac);
+        assert_eq!(raw.key(Platform::Mac), Some(Key::Raw(69)));
+        assert_eq!(raw.display_text(Platform::Mac).as_deref(), Some("Unknown keyCode: 0x45"));
+        let num_lock = HotkeyBinding::from_press(KeyPress { key: Key::NumLock, modifiers: 0 }, Platform::Mac);
+        assert_eq!(num_lock.display_text(Platform::Mac).as_deref(), Some("Num Lock"));
     }
 
     #[test]

@@ -778,9 +778,9 @@ mod control {
         parse_response(&raw, false)
     }
 
-    type Received = Arc<Mutex<Vec<ApiCommand>>>;
+    pub(super) type Received = Arc<Mutex<Vec<ApiCommand>>>;
 
-    fn controlled(allow: bool) -> (Harness, ApiService, SocketAddr, Received) {
+    pub(super) fn controlled(allow: bool) -> (Harness, ApiService, SocketAddr, Received) {
         let received: Received = Arc::default();
         let sink = received.clone();
         let mut h = Harness::new();
@@ -931,5 +931,65 @@ mod control {
         api.sync(&h.model);
         assert!(api.is_running());
         assert!(api.error().is_none());
+    }
+}
+
+mod robustness {
+    use super::*;
+
+    fn ping_answers(addr: SocketAddr) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            let mut stream = TcpStream::connect(addr).unwrap();
+            stream.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+            write!(stream, "GET /api/v1/ping HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n").unwrap();
+            let mut raw = Vec::new();
+            let _ = stream.read_to_end(&mut raw);
+            let _ = sender.send(raw.starts_with(b"HTTP/1.1 200"));
+        });
+        receiver.recv_timeout(Duration::from_secs(4)).unwrap_or(false)
+    }
+
+    fn stops_in_time(api: ApiService) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            drop(api);
+            let _ = sender.send(());
+        });
+        receiver.recv_timeout(Duration::from_secs(5)).is_ok()
+    }
+
+    /// Sends the head of a request that announces a body and never delivers it.
+    fn stall(addr: SocketAddr, method: &str, path: &str, body_header: &str) -> TcpStream {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        write!(stream, "{method} {path} HTTP/1.1\r\nHost: localhost\r\n{body_header}\r\n\r\n").unwrap();
+        thread::sleep(Duration::from_millis(200));
+        stream
+    }
+
+    #[test]
+    fn a_stalled_body_on_a_query_does_not_block_other_requests_or_shutdown() {
+        for body_header in ["Content-Length: 5000", "Transfer-Encoding: chunked"] {
+            let (_h, api, addr) = serving(Harness::new());
+            let _stalled = stall(addr, "GET", "/api/v1/ping", body_header);
+            assert!(ping_answers(addr), "{body_header}");
+            assert!(stops_in_time(api), "{body_header}: shutdown hangs");
+        }
+    }
+
+    #[test]
+    fn a_stalled_body_on_a_control_request_does_not_block_other_requests_or_shutdown() {
+        let (_h, api, addr, _received) = super::control::controlled(true);
+        let _stalled = stall(addr, "POST", "/api/v1/input-clipboard", "Content-Length: 5000");
+        assert!(ping_answers(addr));
+        assert!(stops_in_time(api), "shutdown hangs");
+    }
+
+    #[test]
+    fn an_idle_connection_does_not_block_shutdown() {
+        let (_h, api, addr) = serving(Harness::new());
+        let _idle = TcpStream::connect(addr).unwrap();
+        assert!(stops_in_time(api), "shutdown hangs");
+        assert!(TcpStream::connect(addr).is_err(), "the port is closed");
     }
 }

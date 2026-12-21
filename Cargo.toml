@@ -33,3 +33,15 @@ tiny_http = "0.12"
 # The prior and posterior loops are too slow unoptimized for interactive use and the fixture tests.
 [profile.dev.package.oxeye-core]
 opt-level = 2
+
+# Shipping builds only (release workflow): smallest binary, slow to compile. Plain `--release` stays fast for local
+# simulations and the seed test harness.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+strip = true
+opt-level = "s"
+
+[profile.dist.package.oxeye-core]
+opt-level = 3

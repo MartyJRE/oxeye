@@ -15,13 +15,14 @@ oxeye-core.workspace = true
 oxeye-input = { path = "../oxeye-input" }
 oxeye-platform = { path = "../oxeye-platform" }
 oxeye-services = { path = "../oxeye-services" }
-eframe = "0.38"
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links", "wayland", "x11"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde.workspace = true
+# Coordinates and sensitivities must read back bit for bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 arboard.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile.workspace = true
 egui_kittest = "0.38"
 egui = { package = "egui", version = "0.38" }

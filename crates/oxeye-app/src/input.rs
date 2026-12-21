@@ -52,6 +52,16 @@ pub fn sample_game_view(monitor: &ActiveInstanceMonitor) -> GameViewReading {
     }
 }
 
+/// Records a new reading and returns whether it differed. The core is unlocked again before returning.
+pub fn store_game_view(core: &SharedCore, reading: GameViewReading) -> bool {
+    let mut core = lock(core);
+    let changed = core.game_view() != reading;
+    if changed {
+        core.set_game_view(reading);
+    }
+    changed
+}
+
 /// The stored code and modifier of a hotkey.
 pub fn hotkey_fields(preferences: &mut Preferences, action: HotkeyAction) -> (&mut i32, &mut i32) {
     let p = preferences;
@@ -164,10 +174,7 @@ pub fn start(
             while let Some(monitor) = monitor.upgrade() {
                 let reading = sample_game_view(&monitor);
                 drop(monitor);
-                let mut core = lock(&core);
-                if core.game_view() != reading {
-                    core.set_game_view(reading);
-                    drop(core);
+                if store_game_view(&core, reading) {
                     wake();
                 }
                 thread::sleep(POLL_INTERVAL);
@@ -234,4 +241,22 @@ fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {
 
 pub fn lock(core: &SharedCore) -> std::sync::MutexGuard<'_, Core> {
     core.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests {
+    use oxeye_platform::savestate::SaveStateFile;
+
+    use super::*;
+
+    #[test]
+    fn an_unchanged_game_view_leaves_the_core_unlocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = SaveStateFile::at(dir.path().join("state.json"));
+        let core: SharedCore = Arc::new(Mutex::new(Core::new(Preferences::default(), None, state, Box::new(|| {}))));
+        let reading = GameViewReading { exact: true, ..GameViewReading::default() };
+        assert!(store_game_view(&core, reading));
+        assert!(!store_game_view(&core, reading));
+        assert!(core.try_lock().is_ok());
+    }
 }

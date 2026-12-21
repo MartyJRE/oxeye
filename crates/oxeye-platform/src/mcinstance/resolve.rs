@@ -45,12 +45,12 @@ fn minecraft_dir_from_natives_arg(arg: &str, is_dir: impl Fn(&Path) -> bool) -> 
     if let Some(idx) = path.rfind(".minecraft") {
         return Some(PathBuf::from(&path[..idx + ".minecraft".len()]));
     }
-    if arg.ends_with("natives") {
-        let dot = PathBuf::from(path.replace("natives", ".minecraft"));
+    if let Some(parent) = path.strip_suffix("natives") {
+        let dot = PathBuf::from(format!("{parent}.minecraft"));
         if is_dir(&dot) {
             return Some(dot);
         }
-        let plain = PathBuf::from(path.replace("natives", "minecraft"));
+        let plain = PathBuf::from(format!("{parent}minecraft"));
         if is_dir(&plain) {
             return Some(plain);
         }
@@ -162,6 +162,16 @@ mod tests {
         );
         assert_eq!(minecraft_dir_from_jcmd("jvm_args: -Xmx1G", |_| true), None);
         assert_eq!(minecraft_dir_from_jcmd("jvm_args: -Djava.library.path=C:\\x\\libs", |_| true), None);
+    }
+
+    #[test]
+    fn jcmd_only_the_last_natives_component_is_replaced() {
+        let out = "jvm_args: -Djava.library.path=D:\\natives-test\\instances\\RSG\\natives -Xmx1G";
+        let present = |p: &Path| p == Path::new("D:\\natives-test\\instances\\RSG\\minecraft");
+        assert_eq!(
+            minecraft_dir_from_jcmd(out, present),
+            Some(PathBuf::from("D:\\natives-test\\instances\\RSG\\minecraft"))
+        );
     }
 
     #[test]

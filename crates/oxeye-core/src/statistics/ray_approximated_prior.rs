@@ -16,7 +16,19 @@ pub struct RayApproximatedPrior {
 impl RayApproximatedPrior {
     /// `tolerance` is the half-width of the cone around the ray, in radians.
     pub fn new(ray: &impl OverworldRay, tolerance: f64, divine_context: &DivineContext, version: McVersion) -> Self {
-        Self { chunks: construct(ray, tolerance, divine_context, version) }
+        Self { chunks: construct(ray, tolerance, divine_context, version, 2) }
+    }
+
+    /// With `samples` density points per chunk side instead of 2.
+    #[doc(hidden)]
+    pub fn with_samples(
+        ray: &impl OverworldRay,
+        tolerance: f64,
+        divine_context: &DivineContext,
+        version: McVersion,
+        samples: i32,
+    ) -> Self {
+        Self { chunks: construct(ray, tolerance, divine_context, version, samples) }
     }
 
     /// One degree tolerance.
@@ -33,7 +45,13 @@ impl RayApproximatedPrior {
     }
 }
 
-fn construct(r: &impl OverworldRay, tolerance: f64, divine_context: &DivineContext, version: McVersion) -> Vec<Chunk> {
+fn construct(
+    r: &impl OverworldRay,
+    tolerance: f64,
+    divine_context: &DivineContext,
+    version: McVersion,
+    n: i32,
+) -> Vec<Chunk> {
     let range = 5000.0 / 16.0;
     let mut chunks = Vec::new();
     let phi = r.horizontal_angle() / 180.0 * std::f64::consts::PI;
@@ -71,7 +89,6 @@ fn construct(r: &impl OverworldRay, tolerance: f64, divine_context: &DivineConte
             && j >= -max_chunk
         {
             let (cx, cz) = if major_x { (i, j) } else { (j, i) };
-            let n = 2;
             let mut weight = 0.0;
             for k in 0..n {
                 let x = f64::from(cx) - 0.5 + f64::from(k) / (f64::from(n) - 1.0);
