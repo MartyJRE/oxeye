@@ -2,7 +2,7 @@
 //! changes. It is shared as `Arc<Mutex<Core>>`, so the clipboard, hotkey and instance threads change the model
 //! without waiting for a frame, like Java's listener threads do.
 
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -11,10 +11,11 @@ use oxeye_core::model::input::{on_clipboard_input, ActiveInstanceInputHandler, H
 use oxeye_core::model::input_data::MinecraftWorld;
 use oxeye_core::model::ModelState;
 use oxeye_core::preferences::Preferences;
-use oxeye_input::{model_hotkey, ClipboardInput, HotkeyAction, KeyboardListener};
+use oxeye_input::{hotkey_action, model_hotkey, parse_clipboard, ClipboardInput, HotkeyAction, KeyboardListener};
 use oxeye_platform::mcinstance::{InstanceEvent, WorldFile};
 use oxeye_platform::prefs::PrefsStore;
 use oxeye_platform::savestate::SaveStateFile;
+use oxeye_services::api::{ApiCommand, CommandHandler};
 use oxeye_services::i18n::{I18n, Language};
 use oxeye_services::overlay::{OverlayController, OverlaySettings, PngFileWriter, Renderer};
 use oxeye_services::theme::{CustomTheme, Theme, ThemeRegistry, DARK_THEME_UID};
@@ -71,6 +72,7 @@ pub struct Core {
     language_revision: u64,
     game_view: GameViewReading,
     calibration_history: CalibrationHistory,
+    api_commands: Option<Receiver<ApiCommand>>,
 }
 
 /// `Locale.getDefault()` as a tag, from the environment.
@@ -136,6 +138,7 @@ impl Core {
             language_revision: 0,
             game_view: GameViewReading::default(),
             calibration_history: CalibrationHistory::load(history_file),
+            api_commands: None,
         };
         if restore {
             core.restore_saved_state();
@@ -225,7 +228,7 @@ impl Core {
 
     /// What the publishers want the user to see, such as the API port being taken.
     pub fn publisher_errors(&self) -> Vec<String> {
-        self.publishers.iter().filter_map(|p| p.error()).collect()
+        self.publishers.iter().filter_map(|p| p.error(&self.i18n)).collect()
     }
 
     /// Redirects clipboard input and the angle hotkeys to the calibration dialog and freezes the model, like
@@ -302,6 +305,32 @@ impl Core {
 
     pub fn game_view(&self) -> GameViewReading {
         self.game_view
+    }
+
+    /// The handler for the HTTP API's control endpoints. It only queues the command, because it runs on a server
+    /// thread that must not wait for this core; [`tick`](Self::tick) carries the commands out.
+    pub fn api_command_handler(&mut self) -> CommandHandler {
+        let (sender, receiver) = mpsc::channel();
+        self.api_commands = Some(receiver);
+        let sender = Mutex::new(sender);
+        Arc::new(move |command| {
+            if let Ok(sender) = sender.lock() {
+                let _ = sender.send(command);
+            }
+        })
+    }
+
+    fn on_api_command(&mut self, command: ApiCommand) {
+        match command {
+            ApiCommand::Hotkey(hotkey) => {
+                self.on_hotkey(hotkey_action(hotkey));
+            }
+            ApiCommand::Clipboard(text) => {
+                if let Some(input) = parse_clipboard(&text) {
+                    self.on_clipboard(input);
+                }
+            }
+        }
     }
 
     pub fn on_hotkey(&mut self, action: HotkeyAction) -> Option<WindowRequest> {
@@ -428,6 +457,10 @@ impl Core {
 
     /// Fires due timers: the overlay's throttled redraws and the auto reset.
     pub fn tick(&mut self) {
+        let commands: Vec<ApiCommand> = self.api_commands.iter().flat_map(|r| r.try_iter()).collect();
+        for command in commands {
+            self.on_api_command(command);
+        }
         let now = self.now_ms();
         let (model, i18n, themes) = (&self.model, &self.i18n, &self.themes);
         self.overlay.tick(now, &mut || overlay_view(model, i18n, themes));
@@ -540,6 +573,45 @@ mod tests {
         core.stop_calibration();
         core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
         assert_eq!(core.model().throws().len(), 1);
+    }
+
+    #[test]
+    fn api_commands_are_queued_and_carried_out_on_the_next_tick() {
+        use oxeye_core::model::input_data::Hotkey;
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        let handler = core.api_command_handler();
+        handler(ApiCommand::Clipboard(THROWS[0].to_owned()));
+        handler(ApiCommand::Clipboard("not a position".to_owned()));
+        assert!(core.model().throws().is_empty(), "nothing happens on the server thread");
+        core.tick();
+        assert_eq!(core.model().throws().len(), 1);
+        handler(ApiCommand::Hotkey(Hotkey::Increment));
+        core.tick();
+        assert_eq!(core.model().throws()[0].correction_increments, 1);
+        handler(ApiCommand::Hotkey(Hotkey::Reset));
+        core.tick();
+        assert!(core.model().throws().is_empty());
+    }
+
+    #[test]
+    fn a_port_that_cannot_be_bound_gives_an_actionable_message() {
+        use crate::api::ApiPublisher;
+        let taken = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+        let port = taken.local_addr().unwrap().port();
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.add_publisher(Box::new(ApiPublisher::new("test")));
+        assert!(core.publisher_errors().is_empty());
+        core.update_preferences(Preferences {
+            enable_http_server: true,
+            http_port: i32::from(port),
+            ..core.model().preferences().clone()
+        });
+        let errors = core.publisher_errors();
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].starts_with(&format!("Port {port} is unavailable")), "{errors:?}");
+        assert!(errors[0].contains("Hyper-V") && errors[0].ends_with("Choose another port."), "{errors:?}");
     }
 
     #[test]

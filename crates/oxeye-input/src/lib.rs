@@ -19,6 +19,6 @@ pub use clipboard::{
 pub use hotkey::{HotkeyAction, HotkeyBinding, KeyPress, Platform};
 pub use keys::Key;
 pub use listener::{CaptureResult, GlobalHotkeyBackend, KeyboardListener};
-pub use model_glue::model_hotkey;
+pub use model_glue::{hotkey_action, model_hotkey};
 pub use presser::KeyPresser;
 pub use watcher::ClipboardReader;

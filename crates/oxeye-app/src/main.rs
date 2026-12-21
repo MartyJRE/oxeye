@@ -58,7 +58,8 @@ fn main() -> eframe::Result {
             let icons = Icons::load(&cc.egui_ctx);
             let handles = input::start(&core, &preferences, &requests, wake);
             lock(&core).set_input(handles);
-            lock(&core).add_publisher(Box::new(ApiPublisher::new(oxeye_app::view::VERSION)));
+            let handler = lock(&core).api_command_handler();
+            lock(&core).add_publisher(Box::new(ApiPublisher::with_control(oxeye_app::view::VERSION, handler)));
             Ok(Box::new(NinjabrainApp::new(core, icons, requests, initial_size)))
         }),
     )

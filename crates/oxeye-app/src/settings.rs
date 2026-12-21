@@ -9,7 +9,7 @@ use eframe::egui::{self, Color32, ScrollArea, Sense, Stroke, Ui};
 use oxeye_core::calibration::{CalibrationMethod, SigmaTarget};
 use oxeye_core::preferences::{
     AllAdvancementsToggleType, AngleAdjustmentDisplayType, AngleAdjustmentType, DefaultBoatType, MainViewType,
-    Preferences, SizeSetting, StrongholdDisplayType, StrongholdModelType,
+    Preferences, SizeSetting, StrongholdDisplayType, StrongholdModelType, MAX_HTTP_PORT, MIN_HTTP_PORT,
 };
 use oxeye_core::version::McVersion;
 use oxeye_input::{CaptureResult, HotkeyAction, KeyboardListener, Platform};
@@ -355,9 +355,12 @@ impl SettingsWindow {
                 true,
                 Some(&format!("{WIKI}/API")),
             );
+            let api_enabled = p.enable_http_server;
+            int_row(ui, &env.t("settings.api_port"), &mut p.http_port, MIN_HTTP_PORT, MAX_HTTP_PORT, api_enabled);
             if let Some(error) = &env.api_error {
                 ui.colored_label(Color32::from_rgb(0xCC, 0x6E, 0x72), error);
             }
+            checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, api_enabled, None);
             checkbox_row(ui, &env.t("settings.save_state"), &mut p.save_state, true, None);
         });
         if let Some(manual) = calibrate {

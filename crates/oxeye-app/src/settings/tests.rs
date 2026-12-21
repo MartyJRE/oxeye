@@ -260,7 +260,7 @@ fn api_errors_are_shown_next_to_the_option() {
     struct Failing;
     impl crate::publish::StatePublisher for Failing {
         fn publish(&mut self, _: &oxeye_core::model::ModelState) {}
-        fn error(&self) -> Option<String> {
+        fn error(&self, _: &oxeye_services::i18n::I18n) -> Option<String> {
             Some("The HTTP API could not start: address in use".into())
         }
     }

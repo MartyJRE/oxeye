@@ -12394,7 +12394,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12675,7 +12678,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12955,7 +12961,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13235,7 +13244,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13515,7 +13527,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13795,7 +13810,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14078,7 +14096,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14358,7 +14379,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14638,7 +14662,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14918,7 +14945,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15198,7 +15228,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15478,7 +15511,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15758,7 +15794,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16038,7 +16077,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16318,7 +16360,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16598,7 +16643,10 @@
       "settings.up_half_to_last_angle": "+0.5 steps to last angle:",
       "settings.down_half_to_last_angle": "-0.5 steps to last angle:",
       "settings.auto_reset_minutes": "Auto reset after this many minutes without changes:",
-      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again."
+      "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
+      "settings.api_port": "HTTP API port:",
+      "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
     }
   }
 }

@@ -139,7 +139,10 @@ mod tests {
         assert_eq!(world.end_region_dir(), Some(dir.path().join("saves/w/dimensions/minecraft/the_end/region")));
     }
 
-    fn world_with_end_files(names: &[&str], modified_after_creation: Option<Duration>) -> (tempfile::TempDir, WorldFile) {
+    fn world_with_end_files(
+        names: &[&str],
+        modified_after_creation: Option<Duration>,
+    ) -> (tempfile::TempDir, WorldFile) {
         let dir = tempfile::tempdir().unwrap();
         let region = dir.path().join("saves/w/DIM1/region");
         fs::create_dir_all(&region).unwrap();

@@ -1,22 +1,30 @@
 //! The HTTP API as a [`StatePublisher`].
 
 use oxeye_core::model::ModelState;
-use oxeye_services::api::ApiService;
+use oxeye_services::api::{ApiService, CommandHandler};
+use oxeye_services::i18n::{Arg, I18n};
 
 use crate::publish::StatePublisher;
 
 pub struct ApiPublisher {
     service: ApiService,
-    reported: Option<String>,
+    /// The port that could not be bound and why.
+    failure: Option<(u16, String)>,
+    logged: Option<(u16, String)>,
 }
 
 impl ApiPublisher {
     pub fn new(version: &str) -> Self {
-        Self { service: ApiService::new(version), reported: None }
+        Self::with_service(ApiService::new(version))
+    }
+
+    /// With the control endpoints, which hand their commands to `handler`.
+    pub fn with_control(version: &str, handler: CommandHandler) -> Self {
+        Self::with_service(ApiService::new(version).with_control(handler))
     }
 
     pub fn with_service(service: ApiService) -> Self {
-        Self { service, reported: None }
+        Self { service, failure: None, logged: None }
     }
 
     pub fn is_running(&self) -> bool {
@@ -27,22 +35,23 @@ impl ApiPublisher {
 impl StatePublisher for ApiPublisher {
     fn publish(&mut self, model: &ModelState) {
         self.service.sync(model);
-        let message = self
+        self.failure = self
             .service
             .error()
             .filter(|_| model.preferences().enable_http_server)
-            .map(|e| format!("The HTTP API could not start: {e}"));
-        // Java only logs it, so do the same once per failure.
-        if message != self.reported {
-            if let Some(message) = &message {
-                eprintln!("{message}");
+            .map(|e| (e.port, e.source.to_string()));
+        // Once per failure on the console, as Java did.
+        if self.failure != self.logged {
+            if let Some((port, reason)) = &self.failure {
+                eprintln!("The HTTP API could not start on port {port}: {reason}");
             }
-            self.reported = message;
+            self.logged = self.failure.clone();
         }
     }
 
-    fn error(&self) -> Option<String> {
-        self.reported.clone()
+    fn error(&self, i18n: &I18n) -> Option<String> {
+        let (port, reason) = self.failure.as_ref()?;
+        i18n.get("settings.api_port_unavailable", &[Arg::Int(i64::from(*port)), Arg::from(reason.as_str())]).ok()
     }
 
     fn shutdown(&mut self) {

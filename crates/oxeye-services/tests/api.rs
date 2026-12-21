@@ -752,3 +752,184 @@ fn event_streams_match_java() {
         }
     }
 }
+
+// ---- the control endpoints and the configurable port -----------------------------------------------------------------
+
+mod control {
+    use std::sync::{Arc, Mutex};
+
+    use oxeye_services::api::ApiCommand;
+
+    use super::*;
+
+    fn send(addr: SocketAddr, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> Response {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let mut head = format!("{method} {path} HTTP/1.1\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
+        if !headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("host")) {
+            head.push_str("Host: localhost\r\n");
+        }
+        for (k, v) in headers {
+            head.push_str(&format!("{k}: {v}\r\n"));
+        }
+        write!(stream, "{head}\r\n{body}").unwrap();
+        let mut raw = Vec::new();
+        stream.read_to_end(&mut raw).unwrap();
+        parse_response(&raw, false)
+    }
+
+    type Received = Arc<Mutex<Vec<ApiCommand>>>;
+
+    fn controlled(allow: bool) -> (Harness, ApiService, SocketAddr, Received) {
+        let received: Received = Arc::default();
+        let sink = received.clone();
+        let mut h = Harness::new();
+        h.update_preferences(|p| {
+            p.enable_http_server = true;
+            p.api_allow_control = allow;
+        });
+        let mut api =
+            ApiService::with_port(VERSION, 0).with_control(Arc::new(move |command| sink.lock().unwrap().push(command)));
+        api.sync(&h.model);
+        let port = api.server().expect("server started").local_addr().port();
+        (h, api, SocketAddr::from(([127, 0, 0, 1], port)), received)
+    }
+
+    #[test]
+    fn control_is_off_by_default_and_changes_nothing() {
+        let (_h, _api, addr, received) = controlled(false);
+        for (method, path, body) in [
+            ("GET", "/api/v1/action/reset", ""),
+            ("POST", "/api/v1/action/undo", ""),
+            ("POST", "/api/v1/input-keys", r#"["hotkey_reset"]"#),
+            ("POST", "/api/v1/input-clipboard", "1 2 3"),
+        ] {
+            let response = send(addr, method, path, &[], body);
+            assert_eq!(response.status, 403, "{method} {path}");
+        }
+        assert!(received.lock().unwrap().is_empty());
+        assert_eq!(get(addr, "/api/v1/ping").status, 200, "queries are unaffected");
+    }
+
+    #[test]
+    fn actions_run_on_get_and_post_when_allowed() {
+        use oxeye_core::model::input_data::Hotkey::*;
+        let (_h, _api, addr, received) = controlled(true);
+        let names = [
+            ("reset", Reset),
+            ("undo", Undo),
+            ("redo", Redo),
+            ("increment", Increment),
+            ("decrement", Decrement),
+            ("toggle-alt-std", AltStd),
+            ("toggle-boat", Boat),
+            ("toggle-mod360", Mod360),
+            ("toggle-lock", Lock),
+            ("ignore-last", ToggleIgnoreLastThrow),
+            ("keep-last", KeepOnlyMostRecentThrow),
+        ];
+        for (i, (name, _)) in names.iter().enumerate() {
+            let method = if i % 2 == 0 { "GET" } else { "POST" };
+            let response = send(addr, method, &format!("/api/v1/action/{name}"), &[], "");
+            assert_eq!((response.status, response.text().as_str()), (200, "success"), "{name}");
+        }
+        let expected: Vec<_> = names.iter().map(|(_, hotkey)| ApiCommand::Hotkey(*hotkey)).collect();
+        assert_eq!(*received.lock().unwrap(), expected);
+        assert_eq!(send(addr, "GET", "/api/v1/action/explode", &[], "").status, 400);
+        assert_eq!(send(addr, "DELETE", "/api/v1/action/reset", &[], "").status, 400);
+        assert_eq!(received.lock().unwrap().len(), names.len());
+    }
+
+    #[test]
+    fn requests_that_look_like_a_web_page_or_rebinding_are_refused() {
+        let (_h, _api, addr, received) = controlled(true);
+        for headers in [
+            vec![("Origin", "https://evil.example")],
+            vec![("Sec-Fetch-Site", "cross-site")],
+            vec![("Host", "evil.example:52533")],
+        ] {
+            let response = send(addr, "GET", "/api/v1/action/reset", &headers, "");
+            assert_eq!(response.status, 403, "{headers:?}");
+        }
+        let response = send(addr, "GET", "/api/v1/action/reset", &[("Host", "127.0.0.1:52533")], "");
+        assert_eq!(response.status, 200);
+        assert_eq!(received.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn input_keys_and_clipboard_follow_upstreams_input_api() {
+        use oxeye_core::model::input_data::Hotkey;
+        let (_h, _api, addr, received) = controlled(true);
+        let keys = r#"[["hotkey_increment", 3], "hotkey_reset"]"#;
+        assert_eq!(send(addr, "POST", "/api/v1/input-keys", &[], keys).text(), "success");
+        assert_eq!(send(addr, "POST", "/api/v1/input-keys", &[], r#"["hotkey_nope"]"#).status, 400);
+        assert_eq!(send(addr, "GET", "/api/v1/input-keys", &[], "").status, 400);
+        let clipboard = "/execute in minecraft:overworld run tp @s 1 2 3 4 5";
+        assert_eq!(send(addr, "POST", "/api/v1/input-clipboard", &[], clipboard).text(), "copied");
+        let received = received.lock().unwrap();
+        assert_eq!(
+            *received,
+            vec![
+                ApiCommand::Hotkey(Hotkey::Increment),
+                ApiCommand::Hotkey(Hotkey::Increment),
+                ApiCommand::Hotkey(Hotkey::Increment),
+                ApiCommand::Hotkey(Hotkey::Reset),
+                ApiCommand::Clipboard(clipboard.to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn switching_control_off_takes_effect_without_a_restart() {
+        let (mut h, mut api, addr, received) = controlled(true);
+        assert_eq!(send(addr, "GET", "/api/v1/action/reset", &[], "").status, 200);
+        h.update_preferences(|p| p.api_allow_control = false);
+        api.sync(&h.model);
+        assert_eq!(send(addr, "GET", "/api/v1/action/reset", &[], "").status, 403);
+        assert_eq!(received.lock().unwrap().len(), 1);
+    }
+
+    fn free_port() -> u16 {
+        std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    }
+
+    #[test]
+    fn changing_the_port_restarts_the_server() {
+        let (first, second) = (free_port(), free_port());
+        assert_ne!(first, second);
+        let mut h = Harness::new();
+        h.update_preferences(|p| {
+            p.enable_http_server = true;
+            p.http_port = i32::from(first);
+        });
+        let mut api = ApiService::new(VERSION);
+        api.sync(&h.model);
+        assert_eq!(get(SocketAddr::from(([127, 0, 0, 1], first)), "/api/v1/ping").status, 200);
+
+        h.update_preferences(|p| p.http_port = i32::from(second));
+        api.sync(&h.model);
+        assert_eq!(get(SocketAddr::from(([127, 0, 0, 1], second)), "/api/v1/ping").status, 200);
+        assert!(TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], first))).is_err(), "the old port is closed");
+    }
+
+    #[test]
+    fn a_taken_configured_port_is_reported_with_its_number_and_fixed_by_choosing_another() {
+        let taken = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+        let port = taken.local_addr().unwrap().port();
+        let mut h = Harness::new();
+        h.update_preferences(|p| {
+            p.enable_http_server = true;
+            p.http_port = i32::from(port);
+        });
+        let mut api = ApiService::new(VERSION);
+        api.sync(&h.model);
+        assert!(!api.is_running());
+        assert_eq!(api.error().map(|e| e.port), Some(port));
+
+        let free = free_port();
+        h.update_preferences(|p| p.http_port = i32::from(free));
+        api.sync(&h.model);
+        assert!(api.is_running());
+        assert!(api.error().is_none());
+    }
+}
