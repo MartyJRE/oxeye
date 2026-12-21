@@ -18,6 +18,9 @@
   - Learning σ online from the player's own throw history (hierarchical/Bayesian), instead of a fixed setting.
   - Removing approximations: the K=7 closest-stronghold integral, the low-weight average, and the radial-only snapping.
   - Log-space weights.
+  - Offset throws (beesnation's fork, based on Java 1.3.2, idea only): measuring the eye after moving from the throw position. Intersect the measured ray with the eye's ~12-block travel circle to recover the true throw angle. Its constants are unvalidated; check them against real data.
+  - Cross-check test vectors against Timer-u/ninjabrain-fabricated, the only independent re-port of the math (GPL-3.0).
+  - UI ideas from joshmarketingnl/ninjabrain-dark: a compact mode and an angle colour gradient.
   - Staircase block: check in Minecraft's stronghold code (StartPiece/StairsDown orientBox offsets per facing) which block is inside the starting staircase for every facing. Display that instead of a fixed (4,4), or show "±1 block", since users see the shown block as one off for some facings.
   - A σ per throw, chosen automatically from the detected measuring method (boat state, a tall window at F3+C time meaning zoomed, FOV from options.txt), so quick unzoomed throws and careful zoomed throws are weighted correctly in the same session.
 
@@ -25,6 +28,7 @@
   - Bugs: #213, a configurable API port with a clear error when the bind fails (52533 can be in a Windows Hyper-V excluded range). #71 and #194, all-advancements end detection with pre-generated worlds (MCSR Ranked) and Prism on Windows. #62 and #70, say "too far from the stronghold" instead of "you probably misread". #195 and #115, a restored save state must not leave the boat icon stuck. #198, add the `10000000 10000000 10000000 10000000` repro as a test.
   - Features: #207, a "keep only the most recent eye" hotkey. #122 and #206, adjust by N pixels or half a step. #210, custom world names (`*_nether`), guarded against arbitrary text. #200, a configurable auto-reset timer.
   - Recovery: in Settings, show calibration history per σ with "Restore" on any entry. The history must also store the previous σ and crosshair correction, so a restore reverts both. Add "Reset section to defaults" per Settings tab, and a global "Reset all settings" with confirmation, keeping hotkeys unless the user opts in.
+  - From forks: an HTTP action API (`GET /api/v1/action/{reset|undo|...}`, as in Ktrompfl's fork) for waywall and Wayland, where global hotkeys don't work; align it with upstream's Input API. A Wayland clipboard listener via `wl-paste --watch` (Ktrompfl). Auto-lock once the prediction is certain (FishDuper's idea; the robust model makes it safer). An "overlay hide when idle" toggle (isacubes) and a force-update hotkey (Jackzombie). Nudge by 4 steps (CellyOrDead; overlaps #122). A test that MC `26.x` resolves to POST_119.
   - Later: the Input API (#179, #209, `POST /api/v1/send-command`), once upstream stabilises it. Mouse buttons and chord hotkeys (#189, #173). A uniform 1.9–1.12 angle error model (#130), on the robust-model track. Calibration typing on Wayland: copy the command instead of typing it (#180, #113).
 
 ## Later ideas (not planned)
