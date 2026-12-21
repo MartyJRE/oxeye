@@ -15,6 +15,24 @@ use super::ray_approximated_prior::RayApproximatedPrior;
 /// Number of discretisation steps on each side in the closest-stronghold integral.
 const K: i32 = 7;
 
+/// Knobs for measuring the model's approximations; the default is what the app uses.
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Approximations {
+    /// Steps on each side in the closest-stronghold integral.
+    pub integral_steps: i32,
+    /// Chunks below this probability (and past the first 100) get the average closest-stronghold factor.
+    pub probability_threshold: f64,
+    /// Prior sample points per chunk side.
+    pub prior_samples: i32,
+}
+
+impl Default for Approximations {
+    fn default() -> Self {
+        Self { integral_steps: K, probability_threshold: 0.001, prior_samples: 2 }
+    }
+}
+
 /// Probability that a throw is botched, from the robust model.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ThrowOutlier {
@@ -92,7 +110,7 @@ impl Posterior {
             posterior.condition(t);
         }
         if use_adv_statistics {
-            posterior.closest_stronghold_condition(first, 0.001);
+            posterior.closest_stronghold_condition(first, 0.001, K);
         }
         posterior
     }
@@ -106,6 +124,28 @@ impl Posterior {
         use_adv_statistics: bool,
         version: McVersion,
         robust: &RobustSettings,
+    ) -> Self {
+        let approximations = Approximations::default();
+        Self::new_robust_with(
+            eye_throws,
+            divine_context,
+            standard_deviation_settings,
+            use_adv_statistics,
+            version,
+            robust,
+            &approximations,
+        )
+    }
+
+    #[doc(hidden)]
+    pub fn new_robust_with(
+        eye_throws: &[EnderEyeThrow],
+        divine_context: &DivineContext,
+        standard_deviation_settings: &StandardDeviationSettings,
+        use_adv_statistics: bool,
+        version: McVersion,
+        robust: &RobustSettings,
+        approximations: &Approximations,
     ) -> Self {
         let mut posterior = Self {
             standard_deviation_settings: *standard_deviation_settings,
@@ -131,7 +171,9 @@ impl Posterior {
         let mut chunks = Vec::new();
         for t in eye_throws {
             let sigma = t.standard_deviation(standard_deviation_settings);
-            let prior = RayApproximatedPrior::new(t, java_min(1.0, 30.0 * sigma) / 180.0 * PI, divine_context, version);
+            let tolerance = java_min(1.0, 30.0 * sigma) / 180.0 * PI;
+            let prior =
+                RayApproximatedPrior::with_samples(t, tolerance, divine_context, version, approximations.prior_samples);
             for chunk in prior.into_chunks() {
                 if seen.insert((chunk.x, chunk.z)) {
                     chunks.push(chunk);
@@ -204,7 +246,11 @@ impl Posterior {
         posterior.chunks = order.iter().map(|&k| chunks[k]).collect();
         posterior.normalize();
         if use_adv_statistics {
-            posterior.closest_stronghold_condition(first, 0.001);
+            posterior.closest_stronghold_condition(
+                first,
+                approximations.probability_threshold,
+                approximations.integral_steps,
+            );
         }
 
         let top = posterior.most_probable_index();
@@ -330,9 +376,9 @@ impl Posterior {
 
     /// Conditions all chunk weights on the stronghold being closer than any other stronghold.
     /// Costly, so it is approximated for chunks below the given threshold.
-    fn closest_stronghold_condition(&mut self, t: &EnderEyeThrow, probability_threshold: f64) {
+    fn closest_stronghold_condition(&mut self, t: &EnderEyeThrow, probability_threshold: f64, steps: i32) {
         self.chunks.sort_by(|c1, c2| java_double_compare(c2.weight, c1.weight));
-        let ctx = ClosestStrongholdContext::new(t, self.version);
+        let ctx = ClosestStrongholdContext::new(t, self.version, steps);
         let mut total_closest_stronghold_probability = 0.0;
         let mut samples = 0;
         for (i, c) in self.chunks.iter_mut().enumerate() {
@@ -405,10 +451,11 @@ struct ClosestStrongholdContext {
     phi_p: f64,
     stronghold_r_min: f64,
     stronghold_r_max: f64,
+    steps: i32,
 }
 
 impl ClosestStrongholdContext {
-    fn new(t: &EnderEyeThrow, version: McVersion) -> Self {
+    fn new(t: &EnderEyeThrow, version: McVersion, steps: i32) -> Self {
         let tx = t.x_in_overworld();
         let tz = t.z_in_overworld();
         let r_p = (tx * tx + tz * tz).sqrt() / 16.0;
@@ -421,10 +468,12 @@ impl ClosestStrongholdContext {
             phi_p: get_phi(tx, tz),
             stronghold_r_min: r_p - max_dist,
             stronghold_r_max: r_p + max_dist,
+            steps,
         }
     }
 
     fn condition(&self, chunk: &mut Chunk) -> f64 {
+        let steps = self.steps;
         let mut closest_stronghold_probability = 1.0;
         let deltax = f64::from(chunk.x) + (self.coord - self.tx) / 16.0;
         let deltaz = f64::from(chunk.z) + (self.coord - self.tz) / 16.0;
@@ -442,9 +491,9 @@ impl ClosestStrongholdContext {
             let same_ring = ring_chunk.ring == ring.ring;
             let ak = ring_chunk.inner_radius;
             let dphi = if same_ring {
-                2.0 / (2.0 * f64::from(K) + 1.0) * 15.0 * 2f64.sqrt() / ak
+                2.0 / (2.0 * f64::from(steps) + 1.0) * 15.0 * 2f64.sqrt() / ak
             } else {
-                2.0 / (2.0 * f64::from(K) + 1.0) * PI / f64::from(ring.num_strongholds)
+                2.0 / (2.0 * f64::from(steps) + 1.0) * PI / f64::from(ring.num_strongholds)
             };
             for l in 0..ring.num_strongholds {
                 if same_ring && l == 0 {
@@ -464,7 +513,7 @@ impl ClosestStrongholdContext {
         let snapping_scale = 15.0 * 2f64.sqrt();
         let mut pdfint = 0.0;
         let mut integral = 0.0;
-        for k in -K..=K {
+        for k in -self.steps..=self.steps {
             let delta_phi = f64::from(k) * dphi;
             let pdf = if same_ring_as_chunk {
                 math::pow(1.0 + delta_phi * ring.inner_radius / snapping_scale, 4.5)
