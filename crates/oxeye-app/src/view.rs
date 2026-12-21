@@ -209,7 +209,9 @@ fn blind_evaluation_is_excellent(evaluation: BlindEvaluation) -> bool {
 fn main_content(model: &ModelState, aa_rows: &[AaRowView], i18n: &I18n) -> ov::MainContent {
     match model.result_type() {
         ResultType::None => ov::MainContent::Idle,
-        ResultType::Failed => ov::MainContent::Failed,
+        ResultType::Failed => ov::MainContent::Failed {
+            too_far: model.failure_reason() == Some(oxeye_core::calculator::FailureReason::TooFar),
+        },
         ResultType::Triangulation => {
             let player = model.player_position();
             let predictions = model.calculator_result().map(|r| r.top_predictions()).unwrap_or_default();

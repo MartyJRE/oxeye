@@ -32,6 +32,15 @@ pub struct Posterior {
     chunks: Vec<Chunk>,
     /// One per throw for the robust model, empty for the classic one.
     outliers: Vec<ThrowOutlier>,
+    /// The first throw cannot point at any stronghold that could be the closest one from where it was thrown.
+    first_throw_too_far: bool,
+}
+
+/// Whether a throw from this position is beyond the outermost ring, so no ray from it can be told apart from a
+/// misread by the rings alone.
+fn is_beyond_reach_of_the_rings(x: f64, z: f64) -> bool {
+    let outermost = Ring::all()[NUM_RINGS - 1].outer_radius_post_snapping * 16.0;
+    (x * x + z * z).sqrt() > outermost
 }
 
 impl Posterior {
@@ -48,6 +57,7 @@ impl Posterior {
             version,
             chunks: Vec::new(),
             outliers: Vec::new(),
+            first_throw_too_far: false,
         };
         let Some(first) = eye_throws.first() else {
             return posterior;
@@ -60,12 +70,14 @@ impl Posterior {
 
         // Exit early if the number of candidate strongholds is too large, as the calculation would be too slow and result in a failure anyway
         if max_dist * sigma0 > 1000.0 {
+            posterior.first_throw_too_far = true;
             return posterior;
         }
 
         let prior =
             RayApproximatedPrior::new(first, java_min(1.0, 30.0 * sigma0) / 180.0 * PI, divine_context, version);
         let mut chunks = prior.into_chunks();
+        let had_candidates = chunks.iter().any(|c| c.weight > 0.0);
         for chunk in &mut chunks {
             let dx = f64::from(chunk.x) - px / 16.0;
             let dz = f64::from(chunk.z) - pz / 16.0;
@@ -73,6 +85,8 @@ impl Posterior {
                 chunk.weight = 0.0;
             }
         }
+        posterior.first_throw_too_far =
+            if had_candidates { !chunks.iter().any(|c| c.weight > 0.0) } else { is_beyond_reach_of_the_rings(px, pz) };
         posterior.chunks = chunks;
         for t in eye_throws {
             posterior.condition(t);
@@ -98,6 +112,7 @@ impl Posterior {
             version,
             chunks: Vec::new(),
             outliers: Vec::new(),
+            first_throw_too_far: false,
         };
         let Some(first) = eye_throws.first() else {
             return posterior;
@@ -108,6 +123,7 @@ impl Posterior {
         let max_dist = max_distance(px, pz) / 16.0;
         let max_dist2 = max_dist * max_dist;
         if max_dist * sigma0 > 1000.0 {
+            posterior.first_throw_too_far = true;
             return posterior;
         }
 
@@ -171,6 +187,12 @@ impl Posterior {
             }
         }
         let max_log_weight = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        posterior.first_throw_too_far = if chunks.iter().any(|c| c.weight > 0.0) {
+            // Candidates exist along the throws' rays, but none is within reach of the first throw.
+            !log_weights.iter().any(|w| *w > f64::NEG_INFINITY)
+        } else {
+            is_beyond_reach_of_the_rings(px, pz)
+        };
         for (chunk, log_weight) in chunks.iter_mut().zip(&log_weights) {
             chunk.weight = if max_log_weight.is_finite() { math::exp(log_weight - max_log_weight) } else { 0.0 };
         }
@@ -273,6 +295,12 @@ impl Posterior {
 
     pub fn into_chunks(self) -> Vec<Chunk> {
         self.chunks
+    }
+
+    /// The first throw is so far from the rings that no stronghold is within reach of it. Only meaningful when the
+    /// posterior has no probable chunk.
+    pub fn first_throw_too_far(&self) -> bool {
+        self.first_throw_too_far
     }
 
     pub fn version(&self) -> McVersion {

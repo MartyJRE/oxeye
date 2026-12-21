@@ -1,6 +1,7 @@
 use oxeye_core::model::input::on_clipboard_input;
+use oxeye_core::model::input_data::Hotkey;
 use oxeye_core::model::ModelState;
-use oxeye_core::preferences::{AngleAdjustmentDisplayType, MainViewType, Preferences};
+use oxeye_core::preferences::{AngleAdjustmentDisplayType, MainViewType, Preferences, StrongholdModelType};
 use oxeye_input::parse_clipboard;
 use oxeye_services::i18n::I18n;
 use oxeye_services::overlay::{Correction, MainContent, ThrowKind};
@@ -176,4 +177,31 @@ fn a_botched_throw_is_marked_and_explained() {
 
     ButtonInputHandler::on_toggle_ignore_throw_button_pressed(&mut model, 0);
     assert_eq!(view_of(&model).overlay.throws[0].status, ThrowStatus::Ignored);
+}
+
+#[test]
+fn a_far_away_first_throw_says_so_instead_of_blaming_a_misread() {
+    let far = "/execute in minecraft:overworld run tp @s 200000.50 70.00 10000.50 76.00 -31.00";
+    for model in [StrongholdModelType::Classic, StrongholdModelType::Robust] {
+        let preferences = Preferences { stronghold_model: model, ..Preferences::default() };
+        let view = view_of(&model_with(preferences, &[far]));
+        assert_eq!(view.overlay.main, MainContent::Failed { too_far: true }, "{model:?}");
+    }
+}
+
+#[test]
+fn half_steps_show_as_halves() {
+    let preferences = Preferences {
+        angle_adjustment_display_type: AngleAdjustmentDisplayType::Increments,
+        half_step_hotkeys: true,
+        ..Preferences::default()
+    };
+    let mut model = model_with(preferences, &[THROW_1]);
+    for hotkey in [Hotkey::Increment, Hotkey::Increment, Hotkey::HalfIncrement] {
+        oxeye_core::model::input::HotkeyInputHandler::on_hotkey(&mut model, hotkey);
+    }
+    let view = view_of(&model);
+    assert_eq!(view.overlay.throws[0].correction, Correction::HalfIncrements(5));
+    assert_eq!(correction_text(Correction::HalfIncrements(5)), Some(("+2.5".into(), true)));
+    assert_eq!(correction_text(Correction::HalfIncrements(-1)), Some(("-0.5".into(), false)));
 }

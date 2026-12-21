@@ -26,7 +26,7 @@ pub mod input;
 pub mod input_data;
 
 use crate::blind::{BlindPosition, BlindResult};
-use crate::calculator::CalculatorResult;
+use crate::calculator::{self, CalculatorResult};
 use crate::divine::{DivineContext, DivineResult, Fossil};
 use crate::endereye::{DetectedGameView, EnderEyeThrow};
 use crate::position::{PlayerPosition, Position};
@@ -141,6 +141,11 @@ impl ModelState {
 
     pub fn top_prediction(&self) -> Option<&ChunkPrediction> {
         self.derived.top_prediction.as_ref()
+    }
+
+    /// Why the triangulation failed, when it did.
+    pub fn failure_reason(&self) -> Option<calculator::FailureReason> {
+        self.calculator_result().and_then(CalculatorResult::failure_reason)
     }
 
     pub fn blind_result(&self) -> Option<&BlindResult> {

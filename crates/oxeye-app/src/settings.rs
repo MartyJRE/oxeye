@@ -21,7 +21,8 @@ use crate::input::GameViewReading;
 use crate::input::{hotkey_binding, hotkey_fields};
 use crate::ui::color;
 use crate::widgets::{
-    checkbox_row, double_row, explanation, float_row, format_number, int_row, labeled, radio_row, titled_divider, NumberSpec,
+    checkbox_row, double_row, explanation, float_row, format_number, int_row, labeled, radio_row, titled_divider,
+    NumberSpec,
 };
 
 const WIKI: &str = "https://github.com/Ninjabrain1/Ninjabrain-Bot/wiki";

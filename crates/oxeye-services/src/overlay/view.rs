@@ -151,8 +151,11 @@ pub struct AllAdvancementsRow {
 pub enum MainContent {
     /// Nothing measured yet (`ResultType.NONE`): the overlay is empty.
     Idle,
-    /// Triangulation failed (`ResultType.FAILED`).
-    Failed,
+    /// Triangulation failed (`ResultType.FAILED`); `too_far` when the first throw is too far from any stronghold
+    /// rather than misread.
+    Failed {
+        too_far: bool,
+    },
     /// Best first; the detailed view shows five.
     Triangulation(Vec<PredictionView>),
     Blind(BlindView),

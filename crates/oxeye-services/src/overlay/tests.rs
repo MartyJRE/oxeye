@@ -150,7 +150,7 @@ fn every_main_content_renders_text() {
     let r = renderer();
     let contents = vec![
         triangulation(),
-        MainContent::Failed,
+        MainContent::Failed { too_far: false },
         MainContent::Blind(BlindView {
             x: 1200.0,
             z: -300.0,

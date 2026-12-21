@@ -29,6 +29,18 @@ pub struct CalculatorResult {
     top_predictions: Vec<ChunkPrediction>,
     /// Robust model only: one entry per throw of the throw list, `None` for ignored throws.
     throw_outliers: Vec<Option<ThrowOutlier>>,
+    /// Whether the first throw is too far from every stronghold; only read when the result failed.
+    first_throw_too_far: bool,
+}
+
+/// Why a calculation found no stronghold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureReason {
+    /// The first throw was made too far away for any stronghold to be the closest one (or for the rings to be seen
+    /// at all), so the throws can be fine and the player only needs to move closer.
+    TooFar,
+    /// The throws contradict each other or every stronghold position.
+    Misread,
 }
 
 /// A throw is flagged as botched above this probability.
@@ -44,18 +56,20 @@ impl CalculatorResult {
             top_chunks: Vec::new(),
             top_predictions: Vec::new(),
             throw_outliers: Vec::new(),
+            first_throw_too_far: false,
         }
     }
 
     pub fn new(posterior: Posterior, num_predictions: usize) -> Self {
         let version = posterior.version();
         let throw_outliers = posterior.outliers().iter().copied().map(Some).collect();
+        let first_throw_too_far = posterior.first_throw_too_far();
         let best_prediction = ChunkPrediction::new(posterior.most_probable_chunk(), version);
         let mut top_chunks = posterior.into_chunks();
         top_chunks.sort_by(|a, b| java_double_compare(b.weight, a.weight));
         let top_predictions =
             top_chunks.iter().take(num_predictions.max(1)).map(|c| ChunkPrediction::new(*c, version)).collect();
-        Self { best_prediction, top_chunks, top_predictions, throw_outliers }
+        Self { best_prediction, top_chunks, top_predictions, throw_outliers, first_throw_too_far }
     }
 
     /// Spreads the outlier probabilities of the active throws over the whole throw list.
@@ -102,6 +116,17 @@ impl CalculatorResult {
 
     pub fn success(&self) -> bool {
         self.best_prediction.success
+    }
+
+    /// `None` for a successful result.
+    pub fn failure_reason(&self) -> Option<FailureReason> {
+        if self.success() {
+            None
+        } else if self.first_throw_too_far {
+            Some(FailureReason::TooFar)
+        } else {
+            Some(FailureReason::Misread)
+        }
     }
 }
 

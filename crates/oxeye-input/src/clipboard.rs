@@ -105,8 +105,7 @@ fn parse_dimension(world: &str) -> Option<Dimension> {
         Some(Dimension::Nether)
     } else if world.ends_with("the_end") {
         Some(Dimension::End)
-    } else if world.ends_with("overworld") || world.strip_prefix("minecraft:").is_some_and(|name| !name.contains(':'))
-    {
+    } else if world.ends_with("overworld") || world.strip_prefix("minecraft:").is_some_and(|name| !name.contains(':')) {
         Some(Dimension::Overworld)
     } else {
         None

@@ -431,7 +431,9 @@ impl Core {
         let now = self.now_ms();
         let (model, i18n, themes) = (&self.model, &self.i18n, &self.themes);
         self.overlay.tick(now, &mut || overlay_view(model, i18n, themes));
-        if self.model.preferences().auto_reset && self.last_change.elapsed() >= auto_reset_delay(self.model.preferences()) {
+        if self.model.preferences().auto_reset
+            && self.last_change.elapsed() >= auto_reset_delay(self.model.preferences())
+        {
             self.last_change = Instant::now();
             if !self.model.locked() {
                 self.model.reset();
