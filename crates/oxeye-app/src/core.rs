@@ -500,6 +500,7 @@ fn overlay_settings(preferences: &Preferences) -> OverlaySettings {
         auto_hide: preferences.overlay_auto_hide,
         hide_delay_secs: preferences.overlay_hide_delay,
         hide_when_locked: preferences.overlay_hide_when_locked,
+        hide_when_idle: preferences.overlay_hide_when_idle,
         min_update_delay_ms: 100,
     }
 }

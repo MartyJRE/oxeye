@@ -12397,7 +12397,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "es_ES": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12681,7 +12682,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "it_IT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -12964,7 +12966,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "ja_JP": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13247,7 +13250,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "ja_Ryukyuan": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13530,7 +13534,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "ko_KR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -13813,7 +13818,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "pl_PL": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14099,7 +14105,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "pt_PT": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14382,7 +14389,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "pt_BR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14665,7 +14673,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "ru_RU": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -14948,7 +14957,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "zh_CN": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15231,7 +15241,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "zh_TW": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15514,7 +15525,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "fr_FR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -15797,7 +15809,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "uk_UA": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16080,7 +16093,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "cs_CZ": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16363,7 +16377,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     },
     "tr_TR": {
       "settings.auto_detect_game_view": "Auto-detect game resolution and FOV",
@@ -16646,7 +16661,8 @@
       "too_far_from_stronghold": "You are too far from the strongholds for this measurement: the first eye points farther than a closest stronghold can be. Move closer or measure the first eye again.",
       "settings.api_port": "HTTP API port:",
       "settings.api_port_unavailable": "Port %d is unavailable (%s). It may be used by another program or reserved by Windows (possibly by Hyper-V). Choose another port.",
-      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer"
+      "settings.api_allow_control": "Allow control through the API (reset, undo, ...) from this computer",
+      "settings.overlay_hide_idle": "Hide overlay when nothing is being shown"
     }
   }
 }

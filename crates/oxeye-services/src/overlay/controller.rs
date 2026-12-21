@@ -67,6 +67,8 @@ pub struct OverlaySettings {
     pub hide_delay_secs: f32,
     /// `overlay_lock_hide`.
     pub hide_when_locked: bool,
+    /// Show a blank image while there is nothing to display (Java always did).
+    pub hide_when_idle: bool,
     /// Java passes 100 ms.
     pub min_update_delay_ms: u64,
 }
@@ -78,6 +80,7 @@ impl Default for OverlaySettings {
             auto_hide: false,
             hide_delay_secs: 30.0,
             hide_when_locked: false,
+            hide_when_idle: true,
             min_update_delay_ms: 100,
         }
     }
@@ -144,7 +147,8 @@ impl<W: ImageWriter> OverlayController<W> {
         let was_enabled = self.settings.enabled;
         let display_changed = self.settings.hide_delay_secs != settings.hide_delay_secs
             || self.settings.auto_hide != settings.auto_hide
-            || self.settings.hide_when_locked != settings.hide_when_locked;
+            || self.settings.hide_when_locked != settings.hide_when_locked
+            || self.settings.hide_when_idle != settings.hide_when_idle;
         self.settings = settings;
         if self.settings.enabled != was_enabled {
             if self.settings.enabled {
@@ -191,7 +195,8 @@ impl<W: ImageWriter> OverlayController<W> {
         }
         let view = view();
         let hide_because_locked = self.settings.hide_when_locked && view.locked;
-        if !view.is_idle() && !hide_because_locked {
+        let hide_because_idle = self.settings.hide_when_idle && view.is_idle();
+        if !hide_because_idle && !hide_because_locked {
             let image = self.renderer.render(&view);
             self.reset_clear_timer(now_ms);
             self.writer.write(&image);

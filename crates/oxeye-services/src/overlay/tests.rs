@@ -308,6 +308,16 @@ fn idle_and_locked_views_write_a_blank_image() {
 }
 
 #[test]
+fn an_idle_view_is_drawn_when_hiding_when_idle_is_off() {
+    let recorder = Recorder::default();
+    let off = OverlaySettings { hide_when_idle: false, ..settings() };
+    let mut c = OverlayController::new(recorder.clone(), renderer(), off, 0, &mut idle);
+    assert_eq!(recorder.take(), [Event::Write { blank: false }]);
+    c.set_settings(settings(), 1000, &mut idle);
+    assert_eq!(recorder.take(), [Event::Write { blank: true }], "turning it on redraws");
+}
+
+#[test]
 fn auto_hide_clears_after_the_delay_once() {
     let recorder = Recorder::default();
     let s = OverlaySettings { auto_hide: true, hide_delay_secs: 5.0, ..settings() };

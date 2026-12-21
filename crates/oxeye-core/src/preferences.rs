@@ -178,7 +178,7 @@ pub struct Preferences {
     pub api_allow_control: bool,
     /// Turns the half-step hotkeys on.
     pub half_step_hotkeys: bool,
-    /// Hides the overlay while there is nothing to show (no throws, no result).
+    /// Writes a blank overlay image while there is nothing to show (no throws, no result). Off draws the idle text.
     pub overlay_hide_when_idle: bool,
     pub overlay_auto_hide: bool,
     #[serde(rename = "overlay_lock_hide")]
@@ -288,7 +288,7 @@ impl Default for Preferences {
             enable_http_server: false,
             api_allow_control: false,
             half_step_hotkeys: false,
-            overlay_hide_when_idle: false,
+            overlay_hide_when_idle: true,
             overlay_auto_hide: false,
             overlay_hide_when_locked: false,
             all_advancements: false,

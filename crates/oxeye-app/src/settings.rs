@@ -492,6 +492,7 @@ impl SettingsWindow {
         ui.add(egui::TextEdit::singleline(&mut path).desired_width(f32::INFINITY)).labelled_by(overlay_label.id);
         ui.add_space(6.0);
         checkbox_row(ui, &env.t("settings.overlay_enable"), &mut p.use_overlay, true, None);
+        checkbox_row(ui, &env.t("settings.overlay_hide_idle"), &mut p.overlay_hide_when_idle, true, None);
         checkbox_row(ui, &env.t("settings.overlay_hide_locked"), &mut p.overlay_hide_when_locked, true, None);
         checkbox_row(ui, &env.t("settings.overlay_auto_hide"), &mut p.overlay_auto_hide, true, None);
         let auto_hide = p.overlay_auto_hide;
