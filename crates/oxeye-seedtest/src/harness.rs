@@ -229,6 +229,7 @@ fn run_java(results: &mut Results, java_config: &JavaConfig) -> Result<(), Strin
                 version: java::version_name(s.key.version.mc()),
                 sigma: s.key.sigma,
                 throws: &s.throws[..e.eyes],
+                corrections: &[],
             }
         })
         .collect();

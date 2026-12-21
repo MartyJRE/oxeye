@@ -5,6 +5,7 @@ pub mod cubiomes;
 pub mod harness;
 pub mod java;
 pub mod oxeye;
+pub mod player;
 pub mod report;
 pub mod rng;
 pub mod scenario;

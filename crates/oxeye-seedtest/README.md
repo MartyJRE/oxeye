@@ -70,6 +70,18 @@ model (classic and robust). Java goes through `tools/java-runner` (see its READM
 pinned `java-reference` commit under the output directory, `mvn compile`, the runner compiled against it, and the
 requests batched over a few JVMs. The worktree is removed afterwards unless `--keep-java` is given.
 
+## A real player's setup
+
+`tests/player_setup.rs` pins one real setup: Minecraft 1.16.1, seed −3933725785919125789, and the stronghold the player
+walked to at (1988, −492), which cubiomes reproduces exactly. The 150 runs (`src/player.rs`) are simulated: the player
+starts 300 to 1800 blocks away, steps 15 to 50 blocks sideways between eyes, aims within EyeZoom's 12 pixels, presses
+F3+C and corrects with the angle hotkeys, at FOV 30 and with the calibrated σ of 0.003. oxeye gets them through the
+app's own input path.
+
+Ninjabrain Bot's answers to the same inputs are recorded in `tests/data/player_setup.json`, so the test needs no Java.
+Regenerate them with `cargo run --release -p oxeye-seedtest -- --player-setup`. The classic model must give the same
+chunk and certainty as Ninjabrain Bot; the robust model must find the stronghold in every run after two eyes.
+
 ## Metrics
 
 Per tool, version, σ, eye count and kind: **hit** (best prediction is the chunk of the stronghold the first eye flies

@@ -16,6 +16,9 @@ Throws go through the app's clipboard path: `F3CData.tryParseF3CString`, `Detail
 version)` and `StandardDeviationSettings(sigma, sigma, 0.03, 0.001)`, sigma rounded to `float` like the preference,
 and an empty `DivineContext`: the same setup as `src/test/java/ninjabrainbot/golden/` on that branch.
 
+An optional `"corrections": [7, -2]` presses the angle hotkeys after each throw (`ChangeLastAngleAction`, tall resolution
+adjustment at 16384).
+
 Running it by hand, from a checkout of `java-reference`:
 
 ```sh

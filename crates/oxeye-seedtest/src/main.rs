@@ -3,7 +3,8 @@ use std::process::ExitCode;
 
 use oxeye_seedtest::cubiomes::{self, GameVersion};
 use oxeye_seedtest::harness::{self, Config, JavaConfig};
-use oxeye_seedtest::java;
+use oxeye_seedtest::java::{self, JavaRunner};
+use oxeye_seedtest::player;
 use oxeye_seedtest::report;
 use oxeye_seedtest::scenario::{Kind, Start};
 
@@ -24,6 +25,7 @@ Options:
   --java               also run the original Java Ninjabrain Bot (needs git, mvn and a JDK)
   --java-ref REF       commit to check out (default the pinned java-reference commit)
   --java-processes N   JVMs to split the Java batch over (default: threads / 2)
+  --player-setup       only regenerate tests/data/player_setup.json, the real EyeZoom setup, with Java's answers
   --keep-java          keep the temporary checkout in OUT/java-reference for the next run
 ";
 
@@ -76,7 +78,25 @@ fn parse_args() -> Result<(Config, PathBuf, String), String> {
     Ok((config, out, title))
 }
 
+fn write_player_setup() -> Result<(), String> {
+    let repo = std::env::current_dir().map_err(|e| e.to_string())?;
+    let runner = JavaRunner::prepare(&repo, &repo.join("target/seedtest"), java::DEFAULT_REFERENCE, false)?;
+    let mut setup = player::generate().ok_or("cubiomes is not available in this build")?;
+    player::ask_java(&mut setup, &runner)?;
+    let path = repo.join("crates/oxeye-seedtest/tests/data/player_setup.json");
+    std::fs::write(&path, player::to_json(&setup)).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 fn main() -> ExitCode {
+    if std::env::args().skip(1).eq(["--player-setup"]) {
+        return match write_player_setup() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let (config, out, title) = match parse_args() {
         Ok(v) => v,
         Err(e) => {

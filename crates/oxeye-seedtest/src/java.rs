@@ -26,6 +26,9 @@ pub struct Request<'a> {
     pub version: &'static str,
     pub sigma: f64,
     pub throws: &'a [String],
+    /// Presses of the angle hotkeys after each throw, with the tall resolution adjustment.
+    #[serde(skip_serializing_if = "<[i32]>::is_empty")]
+    pub corrections: &'a [i32],
 }
 
 #[derive(Deserialize)]

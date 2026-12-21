@@ -10,7 +10,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import ninjabrainbot.event.ObservableField;
+import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
+import ninjabrainbot.io.preferences.UnsavedPreferences;
+import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
 import ninjabrainbot.io.preferences.enums.McVersion;
+import ninjabrainbot.model.actions.endereye.ChangeLastAngleAction;
 import ninjabrainbot.model.datastate.calculator.Calculator;
 import ninjabrainbot.model.datastate.calculator.CalculatorResult;
 import ninjabrainbot.model.datastate.common.DetachedDomainModel;
@@ -32,7 +36,8 @@ import ninjabrainbot.util.Logger;
  * {"id": 7, "version": "PRE_119", "sigma": 0.01, "throws": ["/execute in minecraft:overworld run tp @s ...", ...]}
  * and writes one JSON line per request to stdout: {"id": 7, "success": true, "x": 12, "z": -130, "weight": 0.93}.
  * Throws are built exactly like the clipboard path of the app (CoordinateInputSource, then NormalEnderEyeThrow
- * with the default crosshair correction of 0).
+ * with the default crosshair correction of 0). An optional "corrections" array has one number per throw: how often
+ * the +1 (or, if negative, -1) angle hotkey is pressed after it, with the tall resolution adjustment at 16384.
  */
 public class SeedtestRunner {
 
@@ -60,12 +65,18 @@ public class SeedtestRunner {
 		ListComponent<IEnderEyeThrow> throwList = new ListComponent<>("throws", new DetachedDomainModel(), 100);
 		DetailedPlayerPosition last = null;
 		JSONArray throwStrings = request.getJSONArray("throws");
+		JSONArray corrections = request.optJSONArray("corrections");
+		NinjabrainBotPreferences preferences = new NinjabrainBotPreferences(new UnsavedPreferences());
+		preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
 		for (int i = 0; i < throwStrings.length(); i++) {
 			F3CData f3c = F3CData.tryParseF3CString(throwStrings.getString(i));
 			if (f3c == null)
 				return response.put("error", "unparsable F3+C: " + throwStrings.getString(i));
 			last = new DetailedPlayerPosition(f3c.x, f3c.y, f3c.z, f3c.horizontalAngle, f3c.verticalAngle, f3c.dimension);
 			throwList.add(new NormalEnderEyeThrow(last, 0));
+			int correction = corrections == null ? 0 : corrections.getInt(i);
+			for (int press = 0; press < Math.abs(correction); press++)
+				new ChangeLastAngleAction(throwList, new ObservableField<>(false), preferences, Integer.signum(correction)).execute();
 		}
 		Calculator calculator = new Calculator(new CalculatorSettings(true, version), sds);
 		Posterior posterior = calculator.getPosterior(throwList.get(), new DivineContext(new DetachedDomainModel()));
