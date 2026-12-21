@@ -116,14 +116,25 @@ pub fn check_for_updates(
     let latest = latest_release(releases)?.ok_or(UpdateError::NoStableRelease)?;
     let tag = string_field(latest, "tag_name")?;
     let assets = latest.get("assets").and_then(Value::as_array).ok_or(UpdateError::MissingField("assets"))?;
-    if compare_versions(semantic_version(tag).as_deref(), semantic_version(current_version).as_deref()) == 1 {
+    let order = compare_versions(semantic_version(tag).as_deref(), semantic_version(current_version).as_deref());
+    // Java ignores pre-release suffixes; a pre-release build is older than the stable release of its version.
+    if order == 1 || (order == 0 && is_prerelease(current_version) && !is_prerelease(tag)) {
         return Ok(Some(VersionUrl {
-            url: download_url(assets, &config.asset_suffix)?,
-            html_url: string_field(latest, "html_url")?.to_owned(),
+            url: https_url(download_url(assets, &config.asset_suffix)?, "browser_download_url")?,
+            html_url: https_url(string_field(latest, "html_url")?.to_owned(), "html_url")?,
             tag: tag.to_owned(),
         }));
     }
     Ok(None)
+}
+
+/// The app opens these links, so anything but a web address is refused.
+fn https_url(url: String, name: &'static str) -> Result<String, UpdateError> {
+    if url.starts_with("https://") {
+        Ok(url)
+    } else {
+        Err(UpdateError::MissingField(name))
+    }
 }
 
 fn string_field<'a>(object: &'a Value, name: &'static str) -> Result<&'a str, UpdateError> {
@@ -160,6 +171,16 @@ fn download_url(assets: &[Value], suffix: &str) -> Result<String, UpdateError> {
 /// First `\d+\.\d+\.\d+` in the text as integers. `None` if there is none or a part overflows `i32`
 /// (Java's `Integer.parseInt` fails there and the checker treats it as no version).
 pub fn semantic_version(s: &str) -> Option<Vec<i32>> {
+    version_match(s)?.0.iter().map(|p| p.parse::<i32>().ok()).collect()
+}
+
+/// Whether the version carries a pre-release suffix, as in `0.1.0-alpha.1`.
+pub fn is_prerelease(s: &str) -> bool {
+    version_match(s).is_some_and(|(_, end)| s.as_bytes().get(end) == Some(&b'-'))
+}
+
+/// The parts of the first `\d+\.\d+\.\d+` and where it ends.
+fn version_match(s: &str) -> Option<(Vec<&str>, usize)> {
     let bytes = s.as_bytes();
     let digits_from = |start: usize| bytes[start..].iter().take_while(|b| b.is_ascii_digit()).count();
     for start in 0..bytes.len() {
@@ -183,7 +204,7 @@ pub fn semantic_version(s: &str) -> Option<Vec<i32>> {
             }
         }
         if parts.len() == 3 {
-            return parts.iter().map(|p| p.parse::<i32>().ok()).collect();
+            return Some((parts, pos));
         }
     }
     None
@@ -469,6 +490,31 @@ mod tests {
             r#"[{"tag_name":"1.0.0","prerelease":false,"published_at":"2024-01-01T00:00:00Z","html_url":"x"}]"#,
         );
         assert_eq!(check(&no_assets, "1.0.0"), Err(UpdateError::MissingField("assets")));
+    }
+
+    #[test]
+    fn a_prerelease_build_is_offered_the_stable_release_of_its_version() {
+        let source = releases(&[release("v0.1.0", false, "2024-05-01T00:00:00Z", &["a.jar"])]);
+        assert_eq!(check(&source, "0.1.0-alpha.1").unwrap().unwrap().tag, "v0.1.0");
+        assert_eq!(check(&source, "0.1.0"), Ok(None));
+        assert_eq!(check(&source, "0.1.1-alpha.1"), Ok(None));
+        let prerelease_tag = releases(&[release("v0.1.0-rc.1", false, "2024-05-01T00:00:00Z", &["a.jar"])]);
+        assert_eq!(check(&prerelease_tag, "0.1.0-alpha.1"), Ok(None));
+    }
+
+    #[test]
+    fn links_that_are_not_https_are_refused() {
+        for (asset_url, html_url) in [
+            ("file:///Applications/Calculator.app", "https://example.com/r"),
+            ("https://example.com/a.jar", "javascript:alert(1)"),
+            ("http://example.com/a.jar", "https://example.com/r"),
+        ] {
+            let source = Canned::new(&format!(
+                r#"[{{"tag_name":"2.0.0","prerelease":false,"published_at":"2024-01-01T00:00:00Z","html_url":"{html_url}",
+                "assets":[{{"name":"a.jar","browser_download_url":"{asset_url}"}}]}}]"#
+            ));
+            assert!(matches!(check(&source, "1.0.0"), Err(UpdateError::MissingField(_))), "{asset_url} {html_url}");
+        }
     }
 
     #[test]
