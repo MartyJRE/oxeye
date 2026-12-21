@@ -3,10 +3,12 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use oxeye_app::calibration::{CalibrationOutcome, KeyTyper};
+use oxeye_app::calibration::history::CalibrationRecord;
+use oxeye_app::calibration::{KeyTyper, SaveRequest, WizardOutcome, WizardStep};
 use oxeye_app::core::Core;
 use oxeye_app::input::lock;
 use oxeye_app::windows::ChildWindows;
+use oxeye_core::calibration::SigmaTarget;
 use oxeye_core::model::datastate::calibrator::CalibratorStep;
 use oxeye_core::preferences::Preferences;
 use oxeye_input::parse_clipboard;
@@ -36,7 +38,7 @@ fn wait_for(commands: &Arc<Mutex<Vec<String>>>, count: usize) -> Vec<String> {
 }
 
 #[test]
-fn calibrating_applies_the_measured_std_and_gives_the_clipboard_back() {
+fn calibrating_saves_the_result_and_gives_the_clipboard_back() {
     let dir = tempfile::tempdir().unwrap();
     let core = Core::new(Preferences::default(), None, SaveStateFile::at(dir.path().join("s.json")), Box::new(|| {}));
     let core = Arc::new(Mutex::new(core));
@@ -52,6 +54,12 @@ fn calibrating_applies_the_measured_std_and_gives_the_clipboard_back() {
         let text = format!("/execute in minecraft:overworld run tp @s {x:.2} 251.00 {z:.2} {angle:.2} -31.20");
         parse_clipboard(&text).unwrap()
     };
+    lock(&core).on_clipboard(f3c(5.0, 5.0, 0.0));
+    assert!(lock(&core).model().throws().is_empty(), "inputs before measuring are dropped");
+    assert!(typed.lock().unwrap().is_empty());
+
+    windows.handle_calibration(WizardOutcome::StartMeasuring, false, Box::new(|| {}));
+    assert_eq!(windows.calibration.as_ref().unwrap().step(), WizardStep::Measure);
     lock(&core).on_clipboard(f3c(0.0, 0.0, 0.0));
     let mut count = wait_for(&typed, 5).len();
     for i in 0..25 {
@@ -61,20 +69,33 @@ fn calibrating_applies_the_measured_std_and_gives_the_clipboard_back() {
         let toward = -180.0 / std::f64::consts::PI * f64::atan2(stronghold.0 - x, stronghold.1 - z);
         lock(&core).on_clipboard(f3c(x, z, toward + if i % 2 == 0 { 0.02 } else { -0.015 }));
         count = wait_for(&typed, count + 3).len();
-        let snapshot = windows.calibration.as_ref().unwrap().snapshot();
+        let snapshot = windows.calibration.as_ref().unwrap().session().unwrap().snapshot();
         if snapshot.stronghold_determined {
             break;
         }
     }
     assert!(lock(&core).model().throws().is_empty(), "the calibration inputs must not reach the model");
-    let std = windows.calibration.as_ref().unwrap().snapshot();
-    assert!(std.stronghold_determined);
+    assert!(windows.calibration.as_ref().unwrap().session().unwrap().snapshot().stronghold_determined);
 
-    windows.finish_calibration((CalibrationOutcome::Done, Some(std.std)), false);
+    let record = CalibrationRecord {
+        timestamp: 0,
+        method: "normal".into(),
+        manual: false,
+        target: "sigma".into(),
+        sigma: 0.05,
+        throws: 24,
+        ci_lower: 0.045,
+        ci_upper: 0.056,
+        crosshair_correction: Some(-0.01),
+    };
+    let request = SaveRequest { target: SigmaTarget::Sigma, sigma: 0.05, crosshair_correction: Some(-0.01), record };
+    windows.handle_calibration(WizardOutcome::Save(request), false, Box::new(|| {}));
     assert!(windows.calibration.is_none());
     let mut core = lock(&core);
     assert!(!core.is_calibrating());
-    assert_eq!(core.model().preferences().sigma, std.std as f32);
+    assert_eq!(core.model().preferences().sigma, 0.05);
+    assert_eq!(core.model().preferences().crosshair_correction, -0.01);
+    assert_eq!(core.calibration_history().last_for(SigmaTarget::Sigma).unwrap().throws, 24);
     core.on_clipboard(f3c(1477.68, -211.29, -103.76));
     assert_eq!(core.model().throws().len(), 1);
 }

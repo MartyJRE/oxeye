@@ -3,6 +3,7 @@
 
 pub mod blind;
 pub mod calculator;
+pub mod calibration;
 pub mod divine;
 pub mod endereye;
 pub mod math;

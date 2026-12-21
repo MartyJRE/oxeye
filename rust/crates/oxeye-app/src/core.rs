@@ -6,6 +6,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use oxeye_core::endereye::DetectedGameView;
 use oxeye_core::model::input::{on_clipboard_input, ActiveInstanceInputHandler, HotkeyInputHandler};
 use oxeye_core::model::input_data::MinecraftWorld;
 use oxeye_core::model::ModelState;
@@ -19,6 +20,8 @@ use oxeye_services::overlay::{OverlayController, OverlaySettings, PngFileWriter,
 use oxeye_services::theme::{CustomTheme, Theme, ThemeRegistry, DARK_THEME_UID};
 use oxeye_services::update_checker::VersionUrl;
 
+use crate::calibration::history::{CalibrationHistory, HISTORY_FILE_NAME};
+use crate::calibration::SaveRequest;
 use crate::input::{GameViewReading, InputHandles};
 use crate::publish::StatePublisher;
 use crate::save_state::{RestoreAction, SavedState};
@@ -35,9 +38,12 @@ pub enum WindowRequest {
 /// What the calibration dialog is fed with while it is open, with the preferences in effect at that moment.
 #[derive(Debug, Clone)]
 pub enum CalibrationInput {
-    Clipboard(ClipboardInput, Box<Preferences>),
+    /// With the game view read when the input arrived.
+    Clipboard(ClipboardInput, Box<Preferences>, DetectedGameView),
     Increment(Box<Preferences>),
     Decrement(Box<Preferences>),
+    /// From the dialog: remove a throw to measure it again.
+    RemoveThrow(usize, Box<Preferences>),
 }
 
 pub struct Core {
@@ -62,6 +68,7 @@ pub struct Core {
     calibration: Option<Sender<CalibrationInput>>,
     language_revision: u64,
     game_view: GameViewReading,
+    calibration_history: CalibrationHistory,
 }
 
 /// `Locale.getDefault()` as a tag, from the environment.
@@ -94,6 +101,7 @@ impl Core {
         let i18n = I18n::new(language);
         let themes = ThemeRegistry::load(&preferences.custom_themes_names, &preferences.custom_themes_string);
         let restore = preferences.save_state;
+        let history_file = store.as_ref().and_then(|s| s.path().parent()).map(|dir| dir.join(HISTORY_FILE_NAME));
         let model = ModelState::new(preferences);
         let start = Instant::now();
         let overlay = OverlayController::new(
@@ -125,6 +133,7 @@ impl Core {
             calibration: None,
             language_revision: 0,
             game_view: GameViewReading::default(),
+            calibration_history: CalibrationHistory::load(history_file),
         };
         if restore {
             core.restore_saved_state();
@@ -236,6 +245,21 @@ impl Core {
         self.calibration.is_some()
     }
 
+    pub fn calibration_history(&self) -> &CalibrationHistory {
+        &self.calibration_history
+    }
+
+    /// Applies a finished calibration: the σ, the crosshair correction if it was adjusted, and the history entry.
+    pub fn save_calibration(&mut self, request: SaveRequest) {
+        let mut preferences = self.model.preferences().clone();
+        request.target.set(&mut preferences, request.sigma);
+        if let Some(correction) = request.crosshair_correction {
+            preferences.crosshair_correction = correction;
+        }
+        self.update_preferences(preferences);
+        self.calibration_history.push(request.record);
+    }
+
     /// Called after every mutation: wakes the UI and updates what follows the model.
     fn after_change(&mut self) {
         let revision = self.model.revision();
@@ -260,7 +284,8 @@ impl Core {
 
     pub fn on_clipboard(&mut self, input: ClipboardInput) {
         if let Some(sink) = &self.calibration {
-            let _ = sink.send(CalibrationInput::Clipboard(input, Box::new(self.model.preferences().clone())));
+            let preferences = Box::new(self.model.preferences().clone());
+            let _ = sink.send(CalibrationInput::Clipboard(input, preferences, self.game_view.view));
             return;
         }
         on_clipboard_input(&mut self.model, input.into());
