@@ -126,7 +126,16 @@ impl ApiServer {
             let (shared, server) = (shared.clone(), server.clone());
             thread::Builder::new().name("api-http".into()).spawn(move || {
                 for request in server.incoming_requests() {
-                    handle(&shared, request);
+                    if has_body(&request) {
+                        // Reading or discarding a body blocks for as long as the client withholds it.
+                        let shared = shared.clone();
+                        let spawned = thread::Builder::new().name("api-body".into()).spawn(move || {
+                            handle(&shared, request);
+                        });
+                        drop(spawned);
+                    } else {
+                        handle(&shared, request);
+                    }
                 }
             })?
         };
@@ -220,6 +229,11 @@ fn percent_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+fn has_body(request: &Request) -> bool {
+    request.body_length().is_some_and(|length| length > 0)
+        || request.headers().iter().any(|h| h.field.equiv("Transfer-Encoding"))
 }
 
 fn header(name: &str, value: &str) -> Header {
