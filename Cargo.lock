@@ -2242,7 +2242,7 @@ dependencies = [
 
 [[package]]
 name = "oxeye-app"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "arboard",
  "eframe",
@@ -2261,7 +2261,7 @@ dependencies = [
 
 [[package]]
 name = "oxeye-core"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "libm",
  "proptest",
@@ -2271,7 +2271,7 @@ dependencies = [
 
 [[package]]
 name = "oxeye-input"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "arboard",
  "core-foundation 0.10.1",
@@ -2285,7 +2285,7 @@ dependencies = [
 
 [[package]]
 name = "oxeye-platform"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "core-foundation 0.10.1",
  "core-graphics 0.25.0",
@@ -2302,7 +2302,7 @@ dependencies = [
 
 [[package]]
 name = "oxeye-seedtest"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "cc",
  "oxeye-core",
@@ -2313,7 +2313,7 @@ dependencies = [
 
 [[package]]
 name = "oxeye-services"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "ab_glyph",
  "oxeye-core",
