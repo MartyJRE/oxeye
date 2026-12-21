@@ -5,7 +5,7 @@ on:
     tags: [ "v*" ]
     # Test builds without publishing; workflow_dispatch only works once this file is on the default branch.
     branches: [ "rust-port" ]
-    paths: [ ".github/workflows/release.yml", "rust/crates/oxeye-app/Packager.toml", "rust/crates/oxeye-app/packaging/**", "rust/crates/oxeye-app/build.rs" ]
+    paths: [ ".github/workflows/release.yml", "crates/oxeye-app/Packager.toml", "crates/oxeye-app/packaging/**", "crates/oxeye-app/build.rs" ]
   workflow_dispatch:
 
 env:
@@ -34,7 +34,7 @@ jobs:
       - name: Read version
         id: version
         run: |
-          version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p;}' rust/Cargo.toml)
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p;}' Cargo.toml)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "Tag $GITHUB_REF_NAME does not match workspace version $version" >&2
@@ -46,8 +46,6 @@ jobs:
           targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
 
       - name: Install Linux system libraries
         if: matrix.name == 'linux'
@@ -65,11 +63,10 @@ jobs:
         run: |
           numeric="${{ steps.version.outputs.version }}"
           numeric="${numeric%%-*}"
-          sed -i.bak "s/^version = \"0.0.0\"/version = \"$numeric\"/" rust/crates/oxeye-app/Packager.toml
+          sed -i.bak "s/^version = \"0.0.0\"/version = \"$numeric\"/" crates/oxeye-app/Packager.toml
 
       - name: Build (macOS universal)
         if: matrix.name == 'macos'
-        working-directory: rust
         run: |
           cargo build --release -p oxeye-app --target aarch64-apple-darwin
           cargo build --release -p oxeye-app --target x86_64-apple-darwin
@@ -80,7 +77,6 @@ jobs:
 
       - name: Build
         if: matrix.name != 'macos'
-        working-directory: rust
         run: cargo build --release -p oxeye-app
 
       # To sign for real later, set signing-identity in Packager.toml's [macos] section and import the
@@ -88,7 +84,7 @@ jobs:
       # APPLE_TEAM_ID for notarization). For Windows, sign the NSIS installer and oxeye.exe with
       # signtool or Azure Trusted Signing before the "Collect" step.
       - name: Package
-        working-directory: rust/crates/oxeye-app
+        working-directory: crates/oxeye-app
         run: |
           case "${{ matrix.name }}" in
             macos) cargo packager --release --formats app,dmg -c Packager.toml ;;
@@ -111,7 +107,7 @@ jobs:
         run: |
           out="dist"
           mkdir -p "$out"
-          pkg="rust/target/packager"
+          pkg="target/packager"
           ls -R "$pkg" | head -50
           case "${{ matrix.name }}" in
             macos)
@@ -119,7 +115,7 @@ jobs:
               ;;
             windows)
               cp "$pkg"/*-setup.exe "$out/oxeye-$VERSION-windows-x64-setup.exe"
-              mkdir zip && cp rust/target/release/oxeye.exe LICENSE zip/
+              mkdir zip && cp target/release/oxeye.exe LICENSE zip/
               (cd zip && 7z a -tzip "../$out/oxeye-$VERSION-windows-x64.zip" oxeye.exe LICENSE)
               ;;
             linux)

@@ -1,4 +1,4 @@
-<p align="center"><img src="rust/crates/oxeye-app/assets/icon/png/oxeye-256.png" width="128" alt="oxeye icon"></p>
+<p align="center"><img src="crates/oxeye-app/assets/icon/png/oxeye-256.png" width="128" alt="oxeye icon"></p>
 
 # oxeye
 
@@ -8,7 +8,7 @@ oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain
 
 ## Status
 
-**Work in progress, no release yet.** The port lives in [`rust/`](rust/). The original Java app stays in this repository for now as the numerical reference: the Rust code is tested against thousands of scenarios recorded from the Java implementation, and must match them to within 1e-9.
+**Work in progress, no release yet.** The Rust code was verified against thousands of scenarios recorded from the original Java implementation (kept on the [`java-reference`](https://github.com/MartyJRE/oxeye/tree/java-reference) branch), and matches them to within 1e-9.
 
 | Part | State |
 |---|---|
@@ -26,7 +26,6 @@ oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain
 oxeye needs a current stable Rust (1.95 or newer).
 
 ```sh
-cd rust
 cargo run -p oxeye-app
 ```
 
@@ -52,7 +51,7 @@ The builds are not code signed yet, so your OS warns you once on first start:
 
 ## Fixes made during the port
 
-Porting meant checking every calculation against the original, which turned up a few bugs. They're fixed in both the Rust port and the Java code in this fork:
+Porting meant checking every calculation against the original, which turned up a few bugs. They're fixed in the Rust port (and in the Java code on the `java-reference` branch):
 
 - **Blind mode:** the biome-snapping step read its probability grid mirrored across the diagonal, so blind highroll probabilities came from the wrong chunks. The fixed values match a 20-million-world simulation of Minecraft's stronghold generation.
 - **Blind highroll distance:** the chance of a stronghold within 400 blocks was measured from a point 16 blocks off per axis (8 from 1.19), and ignored the game version. It was off by up to 40%, and the corrected values match a 50-million-world simulation.
@@ -67,7 +66,7 @@ The certainty the calculator shows was also checked against a simulation of Mine
 - **Original project:** [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot) by Ninjabrain1 and contributors.
 - **Font:** Open Sans (Apache License 2.0).
 - **License:** oxeye is licensed under the [GNU General Public License v3.0](LICENSE), like the original.
-- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied to the Java code in this repository.
+- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied to the Java code, which is kept on the `java-reference` branch.
 
 ---
 
