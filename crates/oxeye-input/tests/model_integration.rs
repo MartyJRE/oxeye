@@ -584,3 +584,20 @@ fn changing_minecraft_world_in_aa_mode_does_not_reset() {
         assert_eq!(model.throws().is_empty(), !aa_mode);
     }
 }
+
+/// Upstream #198: this clipboard registers a manual throw at the coordinates 10000000, which made the Java
+/// calculator consider an enormous number of chunks and crash.
+#[test]
+fn absurd_manual_input_neither_hangs_nor_panics() {
+    use oxeye_core::preferences::StrongholdModelType;
+    for model in [StrongholdModelType::Classic, StrongholdModelType::Robust] {
+        let mut h = Harness::new();
+        h.update_preferences(|p| p.stronghold_model = model);
+        let started = std::time::Instant::now();
+        h.set_clipboard("10000000 10000000 10000000 10000000");
+        assert_eq!(h.model.throws().len(), 1);
+        let result = h.model.calculator_result();
+        assert!(result.is_none_or(|r| !r.success() || r.best_prediction().chunk.weight < 0.01));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{model:?} took {:?}", started.elapsed());
+    }
+}
