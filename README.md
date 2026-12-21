@@ -71,7 +71,7 @@ Porting meant checking every calculation against the original, which turned up a
 
 The certainty the calculator shows was also checked against a simulation of Minecraft's real stronghold generation, and it is **calibrated**: a 70% prediction is right about 70% of the time, as long as your standard deviation setting matches how precisely you actually measure. If your certainty seems low, run the standard deviation calibration (see the FAQ below).
 
-A full audit report will be published in `docs/audit-2026-12.md`.
+The full audit report is in [`docs/audit-2026-12.md`](docs/audit-2026-12.md).
 
 ## Building from source
 
