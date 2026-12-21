@@ -2,9 +2,9 @@ use crate::math;
 use std::f64::consts::PI;
 
 use crate::divine::DivineContext;
-use crate::endereye::EnderEyeThrow;
+use crate::endereye::{EnderEyeThrow, ThrowTrust};
 use crate::position::{OverworldPosition, OverworldRay};
-use crate::settings::StandardDeviationSettings;
+use crate::settings::{BroadComponent, RobustSettings, StandardDeviationSettings};
 use crate::stronghold::{max_distance, Chunk, Ring, NUM_RINGS};
 use crate::util::{get_phi, java_double_compare, java_min};
 use crate::version::McVersion;
@@ -15,12 +15,23 @@ use super::ray_approximated_prior::RayApproximatedPrior;
 /// Number of discretisation steps on each side in the closest-stronghold integral.
 const K: i32 = 7;
 
+/// Probability that a throw is botched, from the robust model.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ThrowOutlier {
+    /// Marginalised over every chunk.
+    pub overall: f64,
+    /// Given that the stronghold is in the most probable chunk.
+    pub top: f64,
+}
+
 /// Posterior stronghold distribution given the eye throws: port of `Posterior`.
 #[derive(Debug, Clone)]
 pub struct Posterior {
     standard_deviation_settings: StandardDeviationSettings,
     version: McVersion,
     chunks: Vec<Chunk>,
+    /// One per throw for the robust model, empty for the classic one.
+    outliers: Vec<ThrowOutlier>,
 }
 
 impl Posterior {
@@ -32,8 +43,12 @@ impl Posterior {
         use_adv_statistics: bool,
         version: McVersion,
     ) -> Self {
-        let mut posterior =
-            Self { standard_deviation_settings: *standard_deviation_settings, version, chunks: Vec::new() };
+        let mut posterior = Self {
+            standard_deviation_settings: *standard_deviation_settings,
+            version,
+            chunks: Vec::new(),
+            outliers: Vec::new(),
+        };
         let Some(first) = eye_throws.first() else {
             return posterior;
         };
@@ -66,6 +81,136 @@ impl Posterior {
             posterior.closest_stronghold_condition(first, 0.001);
         }
         posterior
+    }
+
+    /// Mismeasure-tolerant posterior: each throw's angle error is (1-ε)·N(0, σ²+v_pos) + ε·broad, evaluated in log
+    /// space. The prior is the union of every throw's cone, so a botched first throw cannot hide the stronghold.
+    pub fn new_robust(
+        eye_throws: &[EnderEyeThrow],
+        divine_context: &DivineContext,
+        standard_deviation_settings: &StandardDeviationSettings,
+        use_adv_statistics: bool,
+        version: McVersion,
+        robust: &RobustSettings,
+    ) -> Self {
+        let mut posterior = Self {
+            standard_deviation_settings: *standard_deviation_settings,
+            version,
+            chunks: Vec::new(),
+            outliers: Vec::new(),
+        };
+        let Some(first) = eye_throws.first() else {
+            return posterior;
+        };
+        let sigma0 = first.standard_deviation(standard_deviation_settings);
+        let px = first.x_in_overworld();
+        let pz = first.z_in_overworld();
+        let max_dist = max_distance(px, pz) / 16.0;
+        let max_dist2 = max_dist * max_dist;
+        if max_dist * sigma0 > 1000.0 {
+            return posterior;
+        }
+
+        let mut seen = std::collections::HashSet::new();
+        let mut chunks = Vec::new();
+        for t in eye_throws {
+            let sigma = t.standard_deviation(standard_deviation_settings);
+            let prior = RayApproximatedPrior::new(t, java_min(1.0, 30.0 * sigma) / 180.0 * PI, divine_context, version);
+            for chunk in prior.into_chunks() {
+                if seen.insert((chunk.x, chunk.z)) {
+                    chunks.push(chunk);
+                }
+            }
+        }
+        let n = eye_throws.len();
+        let mut log_weights: Vec<f64> = chunks
+            .iter()
+            .map(|c| {
+                let dx = f64::from(c.x) - px / 16.0;
+                let dz = f64::from(c.z) - pz / 16.0;
+                if dx * dx + dz * dz > max_dist2 || c.weight <= 0.0 {
+                    f64::NEG_INFINITY
+                } else {
+                    math::ln(c.weight)
+                }
+            })
+            .collect();
+        // P(throw i botched | stronghold in chunk k), row-major by chunk
+        let mut outlier_given_chunk = vec![0.0; chunks.len() * n];
+        let epsilon = robust.outlier_probability.clamp(0.0, 1.0);
+        let ln_eps = math::ln(epsilon);
+        let ln_not_eps = math::ln(1.0 - epsilon);
+        let coord = version.stronghold_chunk_coord();
+        for (i, t) in eye_throws.iter().enumerate() {
+            let sigma = t.standard_deviation(standard_deviation_settings);
+            let trusted = t.trust == ThrowTrust::Trusted || epsilon <= 0.0;
+            let (tx, tz) = (t.x_in_overworld(), t.z_in_overworld());
+            let angle = t.horizontal_angle();
+            let corner = throw_against_block_corner(tx, tz);
+            for (k, chunk) in chunks.iter().enumerate() {
+                if log_weights[k] == f64::NEG_INFINITY {
+                    continue;
+                }
+                let deltax = f64::from(chunk.x.wrapping_mul(16).wrapping_add(coord)) - tx;
+                let deltaz = f64::from(chunk.z.wrapping_mul(16).wrapping_add(coord)) - tz;
+                let gamma = -180.0 / PI * math::atan2(deltax, deltaz);
+                let delta = ((gamma - angle) % 360.0).abs();
+                let delta = java_min(delta, 360.0 - delta);
+                let v2 =
+                    if corner { 0.0 } else { variance_from_position_imprecision(deltax * deltax + deltaz * deltaz) };
+                let ln_good = ln_gaussian(delta, sigma * sigma + v2);
+                if trusted {
+                    log_weights[k] += ln_good;
+                    continue;
+                }
+                let a = ln_not_eps + ln_good;
+                let b = ln_eps + ln_broad(&robust.broad, delta, sigma);
+                let ln_likelihood = log_add_exp(a, b);
+                log_weights[k] += ln_likelihood;
+                outlier_given_chunk[k * n + i] = math::exp(b - ln_likelihood);
+            }
+        }
+        let max_log_weight = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        for (chunk, log_weight) in chunks.iter_mut().zip(&log_weights) {
+            chunk.weight = if max_log_weight.is_finite() { math::exp(log_weight - max_log_weight) } else { 0.0 };
+        }
+
+        // Sorted up front so the stable sort in the closest stronghold condition keeps the rows aligned
+        let mut order: Vec<usize> = (0..chunks.len()).collect();
+        order.sort_by(|&a, &b| java_double_compare(chunks[b].weight, chunks[a].weight));
+        posterior.chunks = order.iter().map(|&k| chunks[k]).collect();
+        posterior.normalize();
+        if use_adv_statistics {
+            posterior.closest_stronghold_condition(first, 0.001);
+        }
+
+        let top = posterior.most_probable_index();
+        posterior.outliers = (0..n)
+            .map(|i| {
+                let mut overall = 0.0;
+                for (chunk, &k) in posterior.chunks.iter().zip(&order) {
+                    overall += chunk.weight * outlier_given_chunk[k * n + i];
+                }
+                let top = top.map_or(0.0, |j| outlier_given_chunk[order[j] * n + i]);
+                ThrowOutlier { overall, top }
+            })
+            .collect();
+        posterior
+    }
+
+    /// Per-throw outlier probabilities of the robust model; empty for the classic model.
+    pub fn outliers(&self) -> &[ThrowOutlier] {
+        &self.outliers
+    }
+
+    fn most_probable_index(&self) -> Option<usize> {
+        let mut best: Option<usize> = None;
+        for (i, c) in self.chunks.iter().enumerate() {
+            if best.is_none_or(|b| java_double_compare(self.chunks[b].weight, c.weight).is_lt()) {
+                best = Some(i);
+            }
+        }
+        best
     }
 
     pub fn condition(&mut self, t: &EnderEyeThrow) {
@@ -189,6 +334,31 @@ fn ring_of(chunk: &Chunk) -> Option<&'static Ring> {
 fn throw_against_block_corner(throw_x: f64, throw_z: f64) -> bool {
     let near = |v: f64, frac: f64| (v - v.floor() - frac).abs() < 1e-6;
     (near(throw_x, 0.3) || near(throw_x, 0.7)) && (near(throw_z, 0.3) || near(throw_z, 0.7))
+}
+
+fn ln_gaussian(delta: f64, variance: f64) -> f64 {
+    -delta * delta / (2.0 * variance) - 0.5 * math::ln(2.0 * PI * variance)
+}
+
+fn ln_broad(broad: &BroadComponent, delta: f64, sigma: f64) -> f64 {
+    let ln_uniform = -math::ln(360.0);
+    if broad.gaussian_weight <= 0.0 {
+        return ln_uniform;
+    }
+    let wide = f64::max(broad.sigma_multiple * sigma, broad.min_degrees);
+    let ln_wide = ln_gaussian(delta, wide * wide);
+    if broad.gaussian_weight >= 1.0 {
+        return ln_wide;
+    }
+    log_add_exp(math::ln(broad.gaussian_weight) + ln_wide, math::ln(1.0 - broad.gaussian_weight) + ln_uniform)
+}
+
+fn log_add_exp(a: f64, b: f64) -> f64 {
+    let m = f64::max(a, b);
+    if m == f64::NEG_INFINITY {
+        return m;
+    }
+    m + math::ln(math::exp(a - m) + math::exp(b - m))
 }
 
 fn variance_from_position_imprecision(distance2: f64) -> f64 {

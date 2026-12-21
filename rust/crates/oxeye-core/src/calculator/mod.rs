@@ -7,8 +7,8 @@ use std::f64::consts::PI;
 use crate::blind::{BlindPosition, BlindResult};
 use crate::divine::{DivineContext, DivineResult};
 use crate::endereye::EnderEyeThrow;
-use crate::settings::{CalculatorSettings, StandardDeviationSettings};
-use crate::statistics::{Posterior, Prior};
+use crate::settings::{CalculatorSettings, StandardDeviationSettings, StrongholdModel};
+use crate::statistics::{Posterior, Prior, ThrowOutlier};
 use crate::stronghold::{Chunk, ChunkPrediction, Ring};
 use crate::util::{dist, get_phi, java_double_compare};
 use crate::version::McVersion;
@@ -27,22 +27,65 @@ pub struct CalculatorResult {
     /// Every posterior chunk, sorted by weight descending (stable).
     top_chunks: Vec<Chunk>,
     top_predictions: Vec<ChunkPrediction>,
+    /// Robust model only: one entry per throw of the throw list, `None` for ignored throws.
+    throw_outliers: Vec<Option<ThrowOutlier>>,
 }
+
+/// A throw is flagged as botched above this probability.
+pub const SUSPECTED_THROW_THRESHOLD: f64 = 0.5;
+/// With fewer active throws there is no majority to tell which throw is the odd one out.
+pub const MIN_THROWS_FOR_SUSPICION: usize = 3;
 
 impl CalculatorResult {
     /// A failed result (Java's no-argument constructor).
     pub fn failed() -> Self {
-        Self { best_prediction: ChunkPrediction::failed(), top_chunks: Vec::new(), top_predictions: Vec::new() }
+        Self {
+            best_prediction: ChunkPrediction::failed(),
+            top_chunks: Vec::new(),
+            top_predictions: Vec::new(),
+            throw_outliers: Vec::new(),
+        }
     }
 
     pub fn new(posterior: Posterior, num_predictions: usize) -> Self {
         let version = posterior.version();
+        let throw_outliers = posterior.outliers().iter().copied().map(Some).collect();
         let best_prediction = ChunkPrediction::new(posterior.most_probable_chunk(), version);
         let mut top_chunks = posterior.into_chunks();
         top_chunks.sort_by(|a, b| java_double_compare(b.weight, a.weight));
         let top_predictions =
             top_chunks.iter().take(num_predictions.max(1)).map(|c| ChunkPrediction::new(*c, version)).collect();
-        Self { best_prediction, top_chunks, top_predictions }
+        Self { best_prediction, top_chunks, top_predictions, throw_outliers }
+    }
+
+    /// Spreads the outlier probabilities of the active throws over the whole throw list.
+    fn with_ignored_throws(mut self, throws: &[EnderEyeThrow]) -> Self {
+        if self.throw_outliers.is_empty() {
+            return self;
+        }
+        let mut active = std::mem::take(&mut self.throw_outliers).into_iter();
+        self.throw_outliers =
+            throws.iter().map(|t| if t.is_ignored() { None } else { active.next().flatten() }).collect();
+        self
+    }
+
+    /// Outlier probabilities per throw of the throw list; empty for the classic model.
+    pub fn throw_outliers(&self) -> &[Option<ThrowOutlier>] {
+        &self.throw_outliers
+    }
+
+    /// Indices of throws that the robust model considers botched.
+    pub fn suspected_throws(&self) -> Vec<usize> {
+        let active = self.throw_outliers.iter().filter(|o| o.is_some()).count();
+        if !self.success() || active < MIN_THROWS_FOR_SUSPICION {
+            return Vec::new();
+        }
+        self.throw_outliers
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.is_some_and(|o| o.overall > SUSPECTED_THROW_THRESHOLD))
+            .map(|(i, _)| i)
+            .collect()
     }
 
     pub fn best_prediction(&self) -> &ChunkPrediction {
@@ -79,27 +122,37 @@ impl Calculator {
         self.calculator_settings.mc_version
     }
 
-    /// `None` without throws.
+    /// `None` without throws that are not ignored.
     pub fn triangulate(
         &self,
         eye_throws: &[EnderEyeThrow],
         divine_context: &DivineContext,
     ) -> Option<CalculatorResult> {
         let posterior = self.posterior(eye_throws, divine_context)?;
-        Some(CalculatorResult::new(posterior, self.calculator_settings.number_of_returned_predictions))
+        let result = CalculatorResult::new(posterior, self.calculator_settings.number_of_returned_predictions);
+        Some(result.with_ignored_throws(eye_throws))
     }
 
+    /// The posterior over the throws that are not ignored.
     pub fn posterior(&self, eye_throws: &[EnderEyeThrow], divine_context: &DivineContext) -> Option<Posterior> {
+        let active: Vec<EnderEyeThrow>;
+        let eye_throws = if eye_throws.iter().any(EnderEyeThrow::is_ignored) {
+            active = eye_throws.iter().filter(|t| !t.is_ignored()).copied().collect();
+            &active[..]
+        } else {
+            eye_throws
+        };
         if eye_throws.is_empty() {
             return None;
         }
-        Some(Posterior::new(
-            eye_throws,
-            divine_context,
-            &self.standard_deviation_settings,
-            self.calculator_settings.use_advanced_statistics,
-            self.mc_version(),
-        ))
+        let adv = self.calculator_settings.use_advanced_statistics;
+        let std = &self.standard_deviation_settings;
+        Some(match &self.calculator_settings.stronghold_model {
+            StrongholdModel::Classic => Posterior::new(eye_throws, divine_context, std, adv, self.mc_version()),
+            StrongholdModel::Robust(robust) => {
+                Posterior::new_robust(eye_throws, divine_context, std, adv, self.mc_version(), robust)
+            }
+        })
     }
 
     pub fn divine(&self, divine_context: &DivineContext) -> Option<DivineResult> {

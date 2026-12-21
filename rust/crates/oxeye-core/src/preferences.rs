@@ -37,6 +37,10 @@ choice_enum!(AllAdvancementsToggleType { Automatic = 0, Hotkey = 1 });
 choice_enum!(DefaultBoatType { Gray = 0, Blue = 1, Green = 2 });
 choice_enum!(AngleAdjustmentType { Subpixel = 0, Tall = 1, Custom = 2 });
 choice_enum!(AngleAdjustmentDisplayType { AngleChange = 0, Increments = 1 });
+choice_enum!(
+    /// `Classic` is Java's model; `Robust` tolerates a botched throw.
+    StrongholdModelType { Classic = 0, Robust = 1 }
+);
 
 /// `McVersion` is stored by id (0 = pre 1.19, 1 = 1.19+).
 mod mc_version_id {
@@ -112,6 +116,8 @@ pub struct Preferences {
     pub hotkey_mod_360_modifier: i32,
     pub hotkey_toggle_aa_mode_code: i32,
     pub hotkey_toggle_aa_mode_modifier: i32,
+    pub hotkey_toggle_ignore_code: i32,
+    pub hotkey_toggle_ignore_modifier: i32,
 
     pub sensitivity_manual: f32,
     pub sigma: f32,
@@ -179,6 +185,7 @@ pub struct Preferences {
     pub default_boat_type: DefaultBoatType,
     pub angle_adjustment_type: AngleAdjustmentType,
     pub angle_adjustment_display_type: AngleAdjustmentDisplayType,
+    pub stronghold_model: StrongholdModelType,
 }
 
 impl Default for Preferences {
@@ -210,6 +217,8 @@ impl Default for Preferences {
             hotkey_mod_360_modifier: -1,
             hotkey_toggle_aa_mode_code: -1,
             hotkey_toggle_aa_mode_modifier: -1,
+            hotkey_toggle_ignore_code: -1,
+            hotkey_toggle_ignore_modifier: -1,
             sensitivity_manual: 0.4341732,
             sigma: 0.1,
             sigma_alt: 0.1,
@@ -258,6 +267,7 @@ impl Default for Preferences {
             default_boat_type: DefaultBoatType::Gray,
             angle_adjustment_type: AngleAdjustmentType::Subpixel,
             angle_adjustment_display_type: AngleAdjustmentDisplayType::AngleChange,
+            stronghold_model: StrongholdModelType::Classic,
         }
     }
 }
@@ -286,7 +296,13 @@ mod tests {
     use super::*;
 
     /// Preferences that Java does not have.
-    const OXEYE_ONLY_KEYS: [&str; 2] = ["auto_detect_game_view", "game_fov"];
+    const OXEYE_ONLY_KEYS: [&str; 5] = [
+        "auto_detect_game_view",
+        "game_fov",
+        "stronghold_model",
+        "hotkey_toggle_ignore_code",
+        "hotkey_toggle_ignore_modifier",
+    ];
 
     fn fixture() -> serde_json::Value {
         let text =

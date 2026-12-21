@@ -9,7 +9,7 @@ use eframe::egui::{self, Color32, ScrollArea, Sense, Stroke, Ui};
 use oxeye_core::calibration::{CalibrationMethod, SigmaTarget};
 use oxeye_core::preferences::{
     AllAdvancementsToggleType, AngleAdjustmentDisplayType, AngleAdjustmentType, DefaultBoatType, MainViewType,
-    Preferences, SizeSetting, StrongholdDisplayType,
+    Preferences, SizeSetting, StrongholdDisplayType, StrongholdModelType,
 };
 use oxeye_core::version::McVersion;
 use oxeye_input::{CaptureResult, HotkeyAction, KeyboardListener, Platform};
@@ -314,6 +314,12 @@ impl SettingsWindow {
                 let enabled = p.use_alt_std;
                 self.hotkey_row(ui, env, &env.t("settings.alt_std_on_last_angle"), HotkeyAction::AltStd, p, enabled);
             }
+            let models = [
+                (StrongholdModelType::Classic, env.t("settings.stronghold_model.classic")),
+                (StrongholdModelType::Robust, env.t("settings.stronghold_model.robust")),
+            ];
+            radio_row(ui, &env.t("settings.stronghold_model"), &mut p.stronghold_model, &models, false, true);
+            explanation(ui, &env.t("settings.stronghold_model_explanation"));
 
             let ui = &mut cols[1];
             double_row(
@@ -441,6 +447,7 @@ impl SettingsWindow {
             ("redo", HotkeyAction::Redo),
             ("lock", HotkeyAction::Lock),
             ("hide_show_window", HotkeyAction::Minimize),
+            ("settings.toggle_ignore_last_throw", HotkeyAction::ToggleIgnoreLastThrow),
         ];
         for (key, action) in rows {
             self.hotkey_row(ui, env, &env.t(key), action, p, true);

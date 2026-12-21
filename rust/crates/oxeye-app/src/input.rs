@@ -69,6 +69,7 @@ pub fn hotkey_fields(preferences: &mut Preferences, action: HotkeyAction) -> (&m
         HotkeyAction::ToggleAllAdvancementsMode => {
             (&mut p.hotkey_toggle_aa_mode_code, &mut p.hotkey_toggle_aa_mode_modifier)
         }
+        HotkeyAction::ToggleIgnoreLastThrow => (&mut p.hotkey_toggle_ignore_code, &mut p.hotkey_toggle_ignore_modifier),
     }
 }
 

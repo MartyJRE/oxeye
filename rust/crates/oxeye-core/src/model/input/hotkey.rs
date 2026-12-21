@@ -1,7 +1,7 @@
 use crate::model::actions::alladvancements::SetHasEnteredEndAction;
 use crate::model::actions::boat::{ResetBoatStateAction, ToggleEnteringBoatAction, ToggleMod360IndicatorAction};
 use crate::model::actions::common::{ResetAction, ToggleLockedAction};
-use crate::model::actions::endereye::{ChangeLastAngleAction, ToggleAltStdOnLastThrowAction};
+use crate::model::actions::endereye::{ChangeLastAngleAction, ToggleAltStdOnLastThrowAction, ToggleThrowTrustAction};
 use crate::model::datastate::boat::BoatState;
 use crate::model::input_data::Hotkey;
 use crate::model::ModelState;
@@ -32,6 +32,11 @@ impl HotkeyInputHandler {
             Hotkey::AltStd => {
                 if Self::editable(model) {
                     model.execute_immediately(&[&ToggleAltStdOnLastThrowAction]);
+                }
+            }
+            Hotkey::ToggleIgnoreLastThrow => {
+                if Self::editable(model) {
+                    model.execute_immediately(&[&ToggleThrowTrustAction::ignore_last()]);
                 }
             }
             Hotkey::Boat => Self::toggle_entering_boat_if_not_locked(model),

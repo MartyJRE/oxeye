@@ -1,8 +1,8 @@
 //! Port of `model.environmentstate`: values derived from preferences that undo and reset do not touch.
 
 use crate::calculator::Calculator;
-use crate::preferences::Preferences;
-use crate::settings::{CalculatorSettings, StandardDeviationSettings};
+use crate::preferences::{Preferences, StrongholdModelType};
+use crate::settings::{CalculatorSettings, RobustSettings, StandardDeviationSettings, StrongholdModel};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EnvironmentState {
@@ -26,7 +26,11 @@ impl EnvironmentState {
 }
 
 pub fn calculator_settings(preferences: &Preferences) -> CalculatorSettings {
-    CalculatorSettings::new(preferences.use_adv_statistics, preferences.mc_version)
+    let model = match preferences.stronghold_model {
+        StrongholdModelType::Classic => StrongholdModel::Classic,
+        StrongholdModelType::Robust => StrongholdModel::Robust(RobustSettings::default()),
+    };
+    CalculatorSettings::new(preferences.use_adv_statistics, preferences.mc_version).with_stronghold_model(model)
 }
 
 /// The sigma preferences are `f32` in Java and widen to `f64`.

@@ -2,7 +2,7 @@
 //! it, so nothing here depends on egui.
 
 use oxeye_core::blind::BlindEvaluation;
-use oxeye_core::endereye::EnderEyeThrowType;
+use oxeye_core::endereye::{EnderEyeThrow, EnderEyeThrowType, ThrowTrust};
 use oxeye_core::model::datastate::alladvancements::AllAdvancementsStructureType as Structure;
 use oxeye_core::model::datastate::boat::BoatState;
 use oxeye_core::model::datastate::result_type::ResultType;
@@ -109,6 +109,9 @@ fn information_template(kind: &InformationMessageKind) -> (&'static str, Vec<Arg
             "information.go_left_x_block_or_right_y_blocks",
             vec![Arg::Int(left_distance.into()), Arg::Int(right_distance.into())],
         ),
+        InformationMessageKind::SuspectedThrow { eye } => {
+            ("information.suspected_throw", vec![Arg::Int(i64::try_from(eye).unwrap_or(i64::MAX))])
+        }
     }
 }
 
@@ -163,14 +166,25 @@ fn throw_kind(kind: EnderEyeThrowType) -> ov::ThrowKind {
     }
 }
 
+fn throw_status(throw: &EnderEyeThrow, suspected: bool) -> ov::ThrowStatus {
+    match throw.trust {
+        ThrowTrust::Ignored => ov::ThrowStatus::Ignored,
+        ThrowTrust::Trusted => ov::ThrowStatus::Trusted,
+        ThrowTrust::Auto if suspected => ov::ThrowStatus::Suspected,
+        ThrowTrust::Auto => ov::ThrowStatus::Normal,
+    }
+}
+
 fn throw_rows(model: &ModelState) -> Vec<ov::ThrowRow> {
     let top = model.top_prediction();
+    let suspected = model.calculator_result().map(|r| r.suspected_throws()).unwrap_or_default();
     let display_increments =
         model.preferences().angle_adjustment_display_type == AngleAdjustmentDisplayType::Increments;
     model
         .throws()
         .iter()
-        .map(|t| ov::ThrowRow {
+        .enumerate()
+        .map(|(i, t)| ov::ThrowRow {
             x: t.x,
             z: t.z,
             angle_without_correction: t.horizontal_angle_without_correction,
@@ -181,6 +195,7 @@ fn throw_rows(model: &ModelState) -> Vec<ov::ThrowRow> {
             },
             error: top.map(|p| p.angle_error(t)),
             kind: throw_kind(t.throw_type),
+            status: throw_status(t, suspected.contains(&i)),
         })
         .collect()
 }

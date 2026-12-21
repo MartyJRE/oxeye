@@ -13,7 +13,7 @@ use oxeye_core::model::datastate::boat::BoatState;
 use oxeye_services::i18n::{Arg, I18n};
 use oxeye_services::overlay::{
     BlindView, DivineView, MainContent, PredictionView, Severity, SizePreference, StrongholdDisplayType, ThrowKind,
-    ThrowRow, ViewOptions,
+    ThrowRow, ThrowStatus, ViewOptions, SUSPECTED_COLOR,
 };
 use oxeye_services::theme::{ColorMap, Rgba, Theme};
 
@@ -40,6 +40,8 @@ pub enum UiAction {
     Redo,
     Reset,
     RemoveThrow(usize),
+    ToggleIgnoreThrow(usize),
+    ToggleTrustThrow(usize),
     RemoveFossil,
     RemoveStructure(Structure),
     OpenSettings,
@@ -788,6 +790,33 @@ fn paint_throws(c: &mut Canvas, layout: &Layout, view: &MainView, origin: Pos2) 
     }
 }
 
+/// The marker at the start of a throw row: click ignores the throw, right click trusts it.
+fn paint_trust_toggle(c: &mut Canvas, index: usize, status: ThrowStatus, r: Rect, row_hovered: bool) {
+    let t = c.theme;
+    let size = c.sz.text_size_small as f32;
+    let response = c.click(("trust-throw", index), r);
+    let (marker, color, hint) = match status {
+        ThrowStatus::Normal => ("?", t.text_neutral, None),
+        ThrowStatus::Suspected => ("!", SUSPECTED_COLOR, Some("throw.suspected")),
+        ThrowStatus::Ignored => ("x", t.text_neutral, Some("throw.ignored")),
+        ThrowStatus::Trusted => ("*", t.positive, Some("throw.trusted")),
+    };
+    if status != ThrowStatus::Normal || row_hovered {
+        c.label(marker, color, size, true, r, Align::Center);
+    }
+    if response.clicked() {
+        c.actions.push(UiAction::ToggleIgnoreThrow(index));
+    }
+    if response.secondary_clicked() {
+        c.actions.push(UiAction::ToggleTrustThrow(index));
+    }
+    let tooltip = match hint {
+        Some(key) => format!("{}\n{}", c.t(key, &[]), c.t("throw.toggle_hint", &[])),
+        None => c.t("throw.toggle_hint", &[]),
+    };
+    response.on_hover_text(tooltip);
+}
+
 struct ThrowGeometry {
     part: f32,
     w: f32,
@@ -799,23 +828,31 @@ fn paint_throw(c: &mut Canvas, index: usize, row: &ThrowRow, errors: bool, origi
     let ThrowGeometry { part, w, h } = g;
     let size = c.sz.text_size_small as f32;
     let cell = |x: f32, width: f32| rect(origin.x + x, origin.y, width, h);
-    c.label(&view::two_decimals(row.x), t.text_neutral, size, false, cell(0.0, part), Align::Center);
-    c.label(&view::two_decimals(row.z), t.text_neutral, size, false, cell(part, part), Align::Center);
+    let ignored = row.status == ThrowStatus::Ignored;
+    let text_color = if ignored { Rgba { a: t.text_neutral.a / 2, ..t.text_neutral } } else { t.text_neutral };
+    c.label(&view::two_decimals(row.x), text_color, size, false, cell(0.0, part), Align::Center);
+    c.label(&view::two_decimals(row.z), text_color, size, false, cell(part, part), Align::Center);
     let angle = view::two_decimals(row.angle_without_correction);
     match view::correction_text(row.correction) {
         Some((text, positive)) => {
             let unit = (part * 3.0 / 4.0).trunc();
             let dx = (part / 8.0).trunc();
-            c.label(&angle, t.text_neutral, size, false, cell(2.0 * part - dx, unit), Align::Right);
+            c.label(&angle, text_color, size, false, cell(2.0 * part - dx, unit), Align::Right);
             let color = if positive { t.positive } else { t.negative };
             c.label(&text, color, size, false, cell(2.0 * part + unit - dx, unit), Align::Left);
         }
-        None => c.label(&angle, t.text_neutral, size, false, cell(2.0 * part, part), Align::Center),
+        None => c.label(&angle, text_color, size, false, cell(2.0 * part, part), Align::Center),
     }
     if let (true, Some(error)) = (errors, row.error) {
         let text = view::angle_error_text(error, row.kind);
-        c.label(&text, t.text_neutral, size, false, cell(3.0 * part, part), Align::Center);
+        let color = if row.status == ThrowStatus::Suspected { SUSPECTED_COLOR } else { text_color };
+        c.label(&text, color, size, false, cell(3.0 * part, part), Align::Center);
     }
+    if ignored {
+        c.fill(rect(origin.x + part / 4.0, origin.y + (h / 2.0).trunc(), w - part / 2.0, 1.0), text_color);
+    }
+    let row_hovered = c.ui.rect_contains_pointer(rect(origin.x, origin.y, w, h));
+    paint_trust_toggle(c, index, row.status, rect(origin.x, origin.y, h, h - 1.0), row_hovered);
     let remove = rect(origin.x + w, origin.y, h, h - 1.0);
     let action = UiAction::RemoveThrow(index);
     paint_remove_button(c, ("remove-throw", index), remove, t.neutral, t.text_neutral, size, action);

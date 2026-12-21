@@ -309,8 +309,9 @@ impl ModelState {
             || old.sigma_alt != new.sigma_alt
             || old.sigma_manual != new.sigma_manual
             || old.sigma_boat != new.sigma_boat;
-        let calculator_settings_changed =
-            old.use_adv_statistics != new.use_adv_statistics || old.mc_version != new.mc_version;
+        let calculator_settings_changed = old.use_adv_statistics != new.use_adv_statistics
+            || old.mc_version != new.mc_version
+            || old.stronghold_model != new.stronghold_model;
         let mut any_change = false;
 
         if std_changed || calculator_settings_changed {
@@ -572,6 +573,102 @@ mod tests {
         model.update_preferences(Preferences { use_precise_angle: false, ..preferences });
         assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
         assert!(!model.boat_data_state().entering_boat());
+    }
+
+    /// Yaw from (x, z) to chunk (100, 60) plus `error` degrees.
+    fn aimed(x: f64, z: f64, error: f64) -> PlayerPosition {
+        let coord = f64::from(McVersion::Pre119.stronghold_chunk_coord());
+        let yaw = -crate::math::atan2(1600.0 + coord - x, 960.0 + coord - z).to_degrees();
+        position(x, z, yaw + error)
+    }
+
+    fn robust_model_with_botched_first_throw() -> ModelState {
+        use crate::preferences::StrongholdModelType;
+        let preferences = Preferences {
+            stronghold_model: StrongholdModelType::Robust,
+            sigma: 0.01,
+            information_mismeasure_enabled: true,
+            ..Preferences::default()
+        };
+        let mut model = ModelState::new(preferences);
+        for (x, z, error) in [(300.0, 200.0, 1.5), (500.0, -100.0, 0.004), (100.0, 500.0, -0.003)] {
+            PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(x, z, error));
+        }
+        model
+    }
+
+    #[test]
+    fn the_robust_model_reports_a_botched_throw_instead_of_a_mismeasure() {
+        let model = robust_model_with_botched_first_throw();
+        let best = model.top_prediction().unwrap().chunk;
+        assert_eq!((best.x, best.z), (100, 60));
+        assert_eq!(model.calculator_result().unwrap().suspected_throws(), vec![0]);
+        let kinds: Vec<_> = model.information_messages().map(|m| m.kind).collect();
+        assert!(kinds.contains(&information::InformationMessageKind::SuspectedThrow { eye: 1 }), "{kinds:?}");
+        assert!(!kinds.contains(&information::InformationMessageKind::Mismeasure), "{kinds:?}");
+    }
+
+    #[test]
+    fn ignoring_the_last_throw_is_an_undoable_toggle() {
+        use crate::endereye::ThrowTrust;
+        let mut model = robust_model_with_botched_first_throw();
+        let weight = model.top_prediction().unwrap().chunk.weight;
+        HotkeyInputHandler::on_hotkey(&mut model, Hotkey::ToggleIgnoreLastThrow);
+        assert_eq!(model.throws()[2].trust, ThrowTrust::Ignored);
+        assert_ne!(model.top_prediction().map(|p| p.chunk.weight), Some(weight));
+        model.undo();
+        assert_eq!(model.throws()[2].trust, ThrowTrust::Auto);
+        assert_eq!(model.top_prediction().unwrap().chunk.weight, weight);
+        HotkeyInputHandler::on_hotkey(&mut model, Hotkey::ToggleIgnoreLastThrow);
+        HotkeyInputHandler::on_hotkey(&mut model, Hotkey::ToggleIgnoreLastThrow);
+        assert_eq!(model.throws()[2].trust, ThrowTrust::Auto);
+    }
+
+    #[test]
+    fn trusting_a_suspected_throw_puts_it_back_in() {
+        use crate::endereye::ThrowTrust;
+        use crate::model::input::ButtonInputHandler;
+        let mut model = robust_model_with_botched_first_throw();
+        ButtonInputHandler::on_toggle_trust_throw_button_pressed(&mut model, 0);
+        assert_eq!(model.throws()[0].trust, ThrowTrust::Trusted);
+        assert!(!model.calculator_result().unwrap().suspected_throws().contains(&0));
+        ButtonInputHandler::on_toggle_ignore_throw_button_pressed(&mut model, 0);
+        assert_eq!(model.throws()[0].trust, ThrowTrust::Ignored);
+        let best = model.top_prediction().unwrap().chunk;
+        assert_eq!((best.x, best.z), (100, 60));
+    }
+
+    #[test]
+    fn the_classic_model_fails_on_a_botched_throw_until_it_is_ignored() {
+        let mut model = robust_model_with_botched_first_throw();
+        let preferences = Preferences {
+            stronghold_model: crate::preferences::StrongholdModelType::Classic,
+            ..model.preferences().clone()
+        };
+        model.update_preferences(preferences);
+        let result = model.calculator_result().unwrap();
+        assert!(result.throw_outliers().is_empty());
+        assert!(!result.success());
+        crate::model::input::ButtonInputHandler::on_toggle_ignore_throw_button_pressed(&mut model, 0);
+        let best = model.top_prediction().unwrap().chunk;
+        assert_eq!((best.x, best.z), (100, 60));
+    }
+
+    #[test]
+    fn tall_adjustment_without_a_detected_view_falls_back_to_the_manual_settings() {
+        use crate::preferences::{AngleAdjustmentType, StrongholdModelType};
+        let preferences = Preferences {
+            angle_adjustment_type: AngleAdjustmentType::Tall,
+            stronghold_model: StrongholdModelType::Robust,
+            ..Preferences::default()
+        };
+        let mut model = ModelState::new(preferences);
+        model.set_detected_game_view(DetectedGameView::default());
+        PlayerPositionInputHandler::on_new_detailed_player_position_inputted(&mut model, aimed(300.0, 200.0, 0.0));
+        HotkeyInputHandler::on_hotkey(&mut model, Hotkey::Increment);
+        let expected = actions::endereye::tall_step_degrees(30.0, 16384.0, -31.0);
+        assert!((model.throws()[0].correction - expected).abs() < 1e-12);
+        assert!(model.calculator_result().is_some());
     }
 
     #[test]

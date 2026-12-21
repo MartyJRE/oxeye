@@ -17,6 +17,24 @@ pub enum EnderEyeThrowType {
     Boat,
 }
 
+/// The player's override of how the calculator treats a throw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ThrowTrust {
+    /// The model decides (the robust model may down-weight it).
+    #[default]
+    Auto,
+    /// Never treated as botched.
+    Trusted,
+    /// Left out of the calculation.
+    Ignored,
+}
+
+impl ThrowTrust {
+    fn is_auto(&self) -> bool {
+        *self == ThrowTrust::Auto
+    }
+}
+
 /// What was read from the game window and `options.txt` at one moment.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct DetectedGameView {
@@ -44,6 +62,8 @@ pub struct EnderEyeThrow {
     /// Vertical FOV in degrees from `options.txt` when the throw was measured, if it could be detected.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detected_fov: Option<f64>,
+    #[serde(default, skip_serializing_if = "ThrowTrust::is_auto")]
+    pub trust: ThrowTrust,
 }
 
 impl EnderEyeThrow {
@@ -66,6 +86,7 @@ impl EnderEyeThrow {
             throw_type,
             detected_height: None,
             detected_fov: None,
+            trust: ThrowTrust::Auto,
         }
     }
 
@@ -115,6 +136,14 @@ impl EnderEyeThrow {
 
     pub fn with_correction(&self, correction: f64, correction_increments: i32) -> Self {
         Self { correction, correction_increments, ..*self }
+    }
+
+    pub fn with_trust(&self, trust: ThrowTrust) -> Self {
+        Self { trust, ..*self }
+    }
+
+    pub fn is_ignored(&self) -> bool {
+        self.trust == ThrowTrust::Ignored
     }
 
     pub fn with_toggled_alt_std(&self) -> Self {

@@ -30,6 +30,7 @@ pub enum InformationMessageType {
     PortalLinking,
     CombinedCertainty,
     NextThrowDirection,
+    SuspectedThrow,
 }
 
 /// The message with its parameters, so the UI can localize it.
@@ -38,8 +39,19 @@ pub enum InformationMessageKind {
     WrongMcVersion,
     Mismeasure,
     PortalLinking,
-    TopTwoChunksAreNeighboring { nether_x: i32, nether_z: i32, combined_probability: f64 },
-    GoLeftOrRight { left_distance: i32, right_distance: i32 },
+    TopTwoChunksAreNeighboring {
+        nether_x: i32,
+        nether_z: i32,
+        combined_probability: f64,
+    },
+    GoLeftOrRight {
+        left_distance: i32,
+        right_distance: i32,
+    },
+    /// `eye` counts from 1 in the throw list.
+    SuspectedThrow {
+        eye: usize,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -69,6 +81,9 @@ impl InformationMessage {
             InformationMessageKind::GoLeftOrRight { left_distance, right_distance } => format!(
                 "Go left {left_distance} blocks, or right {right_distance} blocks, for ~95% certainty after next measurement."
             ),
+            InformationMessageKind::SuspectedThrow { eye } => {
+                format!("Eye {eye} looks off, likely moved, and was down-weighted.")
+            }
         }
     }
 }
@@ -155,6 +170,7 @@ pub enum InformationProvider {
     PortalLinkingWarning,
     CombinedCertainty,
     NextThrowDirection,
+    SuspectedThrow,
 }
 
 impl InformationProvider {
@@ -186,7 +202,7 @@ pub struct InformationContext<'a> {
 /// `InformationMessageList` together with the five providers, in the order the GUI registers them.
 #[derive(Debug, Clone, Default)]
 pub struct InformationMessageList {
-    current: [Option<InformationMessage>; 5],
+    current: [Option<InformationMessage>; 6],
     list: Vec<(InformationProvider, InformationMessage)>,
 }
 
@@ -211,7 +227,8 @@ impl InformationMessageList {
     /// `calculatorResult` changed (external event).
     pub fn on_calculator_result_changed(&mut self, ctx: &InformationContext) {
         use InformationProvider::*;
-        for provider in [MismeasureWarning, PortalLinkingWarning, CombinedCertainty, NextThrowDirection] {
+        for provider in [MismeasureWarning, PortalLinkingWarning, CombinedCertainty, NextThrowDirection, SuspectedThrow]
+        {
             self.raise(provider, ctx);
         }
     }
@@ -234,6 +251,7 @@ impl InformationMessageList {
             InformationProvider::PortalLinkingWarning => !ctx.preferences.information_portal_linking_enabled,
             InformationProvider::CombinedCertainty => !ctx.preferences.information_combined_certainty_enabled,
             InformationProvider::NextThrowDirection => !ctx.preferences.information_direction_help_enabled,
+            InformationProvider::SuspectedThrow => false,
         };
         let message = if disabled_by_preference { None } else { compute_message(provider, ctx) };
         self.set(provider, message);
@@ -241,9 +259,14 @@ impl InformationMessageList {
 
     pub fn raise_all(&mut self, ctx: &InformationContext) {
         use InformationProvider::*;
-        for provider in
-            [McVersionWarning, MismeasureWarning, PortalLinkingWarning, CombinedCertainty, NextThrowDirection]
-        {
+        for provider in [
+            McVersionWarning,
+            MismeasureWarning,
+            PortalLinkingWarning,
+            CombinedCertainty,
+            NextThrowDirection,
+            SuspectedThrow,
+        ] {
             self.raise(provider, ctx);
         }
     }
@@ -273,7 +296,22 @@ fn compute_message(provider: InformationProvider, ctx: &InformationContext) -> O
         InformationProvider::PortalLinkingWarning => portal_linking_warning(ctx),
         InformationProvider::CombinedCertainty => combined_certainty(ctx),
         InformationProvider::NextThrowDirection => next_throw_direction(ctx),
+        InformationProvider::SuspectedThrow => suspected_throw(ctx),
     }
+}
+
+fn suspected_throw(ctx: &InformationContext) -> Option<InformationMessage> {
+    let result = successful_triangulation(ctx)?;
+    let outliers = result.throw_outliers();
+    let worst = result.suspected_throws().into_iter().max_by(|&a, &b| {
+        let p = |i: usize| outliers[i].map_or(0.0, |o| o.overall);
+        p(a).total_cmp(&p(b))
+    })?;
+    Some(InformationMessage {
+        severity: InformationMessageSeverity::Info,
+        message_type: InformationMessageType::SuspectedThrow,
+        kind: InformationMessageKind::SuspectedThrow { eye: worst + 1 },
+    })
 }
 
 fn mc_version_warning(ctx: &InformationContext) -> Option<InformationMessage> {
@@ -297,7 +335,11 @@ fn mismeasure_warning(ctx: &InformationContext) -> Option<InformationMessage> {
     let best_prediction = result.best_prediction();
     let mut likelihood = 1.0;
     let mut expected_likelihood = 1.0;
-    for t in ctx.throws {
+    let suspected = result.suspected_throws();
+    for (i, t) in ctx.throws.iter().enumerate() {
+        if t.is_ignored() || suspected.contains(&i) {
+            continue;
+        }
         let error = best_prediction.angle_error(t);
         let sigma = t.standard_deviation(ctx.standard_deviation_settings);
         likelihood *= math::exp(-0.5 * (error / sigma) * (error / sigma));

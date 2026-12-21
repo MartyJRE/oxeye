@@ -206,10 +206,11 @@ pub enum HotkeyAction {
     Boat,
     Mod360,
     ToggleAllAdvancementsMode,
+    ToggleIgnoreLastThrow,
 }
 
 impl HotkeyAction {
-    pub const ALL: [HotkeyAction; 11] = [
+    pub const ALL: [HotkeyAction; 12] = [
         HotkeyAction::Increment,
         HotkeyAction::Decrement,
         HotkeyAction::Reset,
@@ -221,6 +222,7 @@ impl HotkeyAction {
         HotkeyAction::Boat,
         HotkeyAction::Mod360,
         HotkeyAction::ToggleAllAdvancementsMode,
+        HotkeyAction::ToggleIgnoreLastThrow,
     ];
 
     pub fn preference_key(self) -> &'static str {
@@ -236,6 +238,7 @@ impl HotkeyAction {
             HotkeyAction::Boat => "hotkey_boat",
             HotkeyAction::Mod360 => "hotkey_mod_360",
             HotkeyAction::ToggleAllAdvancementsMode => "hotkey_toggle_aa_mode",
+            HotkeyAction::ToggleIgnoreLastThrow => "hotkey_toggle_ignore",
         }
     }
 }

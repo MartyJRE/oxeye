@@ -28,3 +28,7 @@ pub fn exp(x: f64) -> f64 {
 pub fn pow(x: f64, y: f64) -> f64 {
     libm::pow(x, y)
 }
+
+pub fn ln(x: f64) -> f64 {
+    libm::log(x)
+}

@@ -35,6 +35,8 @@ pub enum Hotkey {
     Boat,
     Mod360,
     ToggleAllAdvancementsMode,
+    /// Ignore the last throw, or stop ignoring it.
+    ToggleIgnoreLastThrow,
 }
 
 /// The active Minecraft world as far as the model cares (`IMinecraftWorldFile` plus its instance's version).
