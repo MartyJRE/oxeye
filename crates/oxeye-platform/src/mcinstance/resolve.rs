@@ -10,8 +10,10 @@ pub fn version_from_window_title(title: &str) -> Option<McVersion> {
     McVersion::from_version_string(title.split(' ').nth(1)?)
 }
 
+/// `javaw.exe`, or `java.exe` when a launcher such as Prism shows the console window.
 pub fn is_windows_minecraft_window(title: &str, exe_path: &str) -> bool {
-    title.starts_with("Minecraft") && exe_path.contains("javaw.exe")
+    let exe_name = exe_path.rsplit(['\\', '/']).next().unwrap_or(exe_path).to_ascii_lowercase();
+    title.starts_with("Minecraft") && matches!(exe_name.as_str(), "javaw.exe" | "java.exe")
 }
 
 const LIBRARY_PATH_FLAG: &str = "Djava.library.path=";
@@ -23,13 +25,19 @@ pub fn minecraft_dir_from_jcmd(output: &str, is_dir: impl Fn(&Path) -> bool) -> 
         if !line.starts_with("jvm_args") {
             continue;
         }
-        for arg in line.split(" -") {
-            if arg.starts_with(LIBRARY_PATH_FLAG) {
-                return minecraft_dir_from_natives_arg(arg.trim(), is_dir);
-            }
-        }
+        let flag = format!("-{LIBRARY_PATH_FLAG}");
+        let Some(start) = line.find(&flag) else { continue };
+        return minecraft_dir_from_natives_arg(library_path_argument(&line[start + 1..]), is_dir);
     }
     None
+}
+
+/// The `java.library.path=...` argument at the start of `rest`. It ends where the next JVM option starts, not at
+/// the next " -": instance names such as `RSG - 1.16.1` contain it.
+fn library_path_argument(rest: &str) -> &str {
+    const NEXT_OPTION_PREFIXES: [&str; 6] = [" -D", " -X", " -cp ", " -classpath ", " -jar ", " --"];
+    let end = NEXT_OPTION_PREFIXES.iter().filter_map(|prefix| rest.find(prefix)).min().unwrap_or(rest.len());
+    rest[..end].trim()
 }
 
 fn minecraft_dir_from_natives_arg(arg: &str, is_dir: impl Fn(&Path) -> bool) -> Option<PathBuf> {
@@ -115,6 +123,28 @@ mod tests {
             minecraft_dir_from_jcmd(out, |_| false),
             Some(PathBuf::from("C:\\Users\\me\\AppData\\Roaming\\.minecraft"))
         );
+    }
+
+    #[test]
+    fn jcmd_instance_names_may_contain_a_dash() {
+        let out = "jvm_args: -Xmx2G -Djava.library.path=D:\\Prism\\instances\\RSG - 1.16.1\\natives -Dfoo=bar";
+        let present = |p: &Path| p == Path::new("D:\\Prism\\instances\\RSG - 1.16.1\\minecraft");
+        assert_eq!(
+            minecraft_dir_from_jcmd(out, present),
+            Some(PathBuf::from("D:\\Prism\\instances\\RSG - 1.16.1\\minecraft"))
+        );
+        let last = "jvm_args: -Djava.library.path=D:\\Prism\\instances\\A - B\\natives";
+        assert_eq!(
+            minecraft_dir_from_jcmd(last, |_| false),
+            Some(PathBuf::from("D:\\Prism\\instances\\A - B\\.minecraft"))
+        );
+    }
+
+    #[test]
+    fn the_console_java_exe_counts_as_minecraft() {
+        assert!(is_windows_minecraft_window("Minecraft* 1.16.1", r"C:\Program Files\Java\bin\java.exe"));
+        assert!(is_windows_minecraft_window("Minecraft 1.16.1", r"C:\jdk\bin\JAVAW.EXE"));
+        assert!(!is_windows_minecraft_window("Minecraft 1.16.1", r"C:\jdk\bin\notjava.exe"));
     }
 
     #[test]

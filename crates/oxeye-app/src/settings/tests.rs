@@ -260,7 +260,7 @@ fn api_errors_are_shown_next_to_the_option() {
     struct Failing;
     impl crate::publish::StatePublisher for Failing {
         fn publish(&mut self, _: &oxeye_core::model::ModelState) {}
-        fn error(&self) -> Option<String> {
+        fn error(&self, _: &oxeye_services::i18n::I18n) -> Option<String> {
             Some("The HTTP API could not start: address in use".into())
         }
     }
@@ -293,4 +293,111 @@ fn every_tab_uses_only_known_translations() {
             assert!(harness.query_all_by_label_contains(&format!("{prefix}.")).next().is_none(), "{prefix}");
         }
     }
+}
+
+#[test]
+fn a_section_can_be_reset_after_confirming() {
+    let fixture = fixture(false);
+    let mut changed = preferences(&fixture);
+    changed.show_nether_coords = false;
+    changed.sigma = 0.5;
+    lock(&fixture.core).update_preferences(changed);
+    let (mut window, mut events) = (SettingsWindow::default(), vec![]);
+    let mut harness = harness(&fixture, &mut window, &mut events);
+    harness.run();
+    harness.get_by_label("Reset this section to defaults").click();
+    harness.run();
+    assert!(!preferences(&fixture).show_nether_coords, "nothing happens before the confirmation");
+    harness.get_by_label("Reset").click();
+    harness.run();
+    drop(harness);
+    let p = preferences(&fixture);
+    assert!(p.show_nether_coords);
+    assert_eq!(p.sigma, 0.5, "the other tabs are untouched");
+}
+
+#[test]
+fn cancelling_a_reset_changes_nothing() {
+    let fixture = fixture(false);
+    let mut changed = preferences(&fixture);
+    changed.show_nether_coords = false;
+    lock(&fixture.core).update_preferences(changed);
+    let (mut window, mut events) = (SettingsWindow::default(), vec![]);
+    let mut harness = harness(&fixture, &mut window, &mut events);
+    harness.run();
+    harness.get_by_label("Reset this section to defaults").click();
+    harness.run();
+    harness.get_by_label("Cancel").click();
+    harness.run();
+    drop(harness);
+    assert!(!preferences(&fixture).show_nether_coords);
+}
+
+#[test]
+fn reset_all_keeps_the_hotkeys_unless_chosen() {
+    for also_hotkeys in [false, true] {
+        let fixture = fixture(false);
+        let mut changed = preferences(&fixture);
+        changed.sigma = 0.5;
+        changed.hotkey_reset_code = 70;
+        changed.custom_themes_names = "mine".into();
+        lock(&fixture.core).update_preferences(changed);
+        let (mut window, mut events) = (SettingsWindow::default(), vec![]);
+        let mut harness = harness(&fixture, &mut window, &mut events);
+        harness.run();
+        harness.get_by_label("Reset all settings…").click();
+        harness.run();
+        if also_hotkeys {
+            harness.get_by_label("Also reset the hotkeys").click();
+            harness.run();
+        }
+        harness.get_by_label("Reset").click();
+        harness.run();
+        drop(harness);
+        let p = preferences(&fixture);
+        assert_eq!(p.sigma, 0.1);
+        assert_eq!(p.hotkey_reset_code, if also_hotkeys { -1 } else { 70 });
+        assert_eq!(p.custom_themes_names, "mine");
+    }
+}
+
+#[test]
+fn the_calibration_history_lists_each_calibration_with_a_restore() {
+    use crate::calibration::history::CalibrationRecord;
+    let fixture = fixture(false);
+    {
+        let mut core = lock(&fixture.core);
+        for sigma in [0.0123, 0.02] {
+            core.save_calibration(crate::calibration::SaveRequest {
+                target: SigmaTarget::Sigma,
+                sigma,
+                crosshair_correction: Some(0.002),
+                record: CalibrationRecord {
+                    timestamp: 1_797_811_200,
+                    method: "zoomed".into(),
+                    manual: false,
+                    target: "sigma".into(),
+                    sigma,
+                    throws: 20,
+                    ci_lower: 0.01,
+                    ci_upper: 0.03,
+                    crosshair_correction: Some(0.002),
+                    previous_sigma: None,
+                    previous_crosshair_correction: None,
+                },
+            });
+        }
+    }
+    let (mut window, mut events) = (SettingsWindow { tab: Tab::Advanced, ..Default::default() }, vec![]);
+    let mut harness = harness(&fixture, &mut window, &mut events);
+    harness.run();
+    harness.get_by_label("Standard deviation (1.13+)").click();
+    harness.run();
+    harness.get_by_label_contains("0.0200 (was 0.0123)").hover();
+    let restores: Vec<_> = harness.get_all_by_label("Restore").collect();
+    assert_eq!(restores.len(), 2);
+    restores[0].click();
+    harness.run();
+    drop(harness);
+    assert_eq!(events, [SettingsEvent::RestoreCalibration(1)], "the newest entry is listed first");
 }

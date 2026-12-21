@@ -506,9 +506,10 @@ fn paint_basic(
                 row(travel_angle_spans(c, p, true));
             }
         }
-        (MainContent::Failed, _) => {
+        (MainContent::Failed { too_far }, _) => {
             row(vec![Span::new(c.t("could_not_determine", &[]), t.text_slightly_weak)]);
-            row(vec![Span::new(c.t("you_probably_misread", &[]), t.text_slightly_weak)]);
+            let reason = if *too_far { "too_far_from_stronghold" } else { "you_probably_misread" };
+            row(vec![Span::new(c.t(reason, &[]), t.text_slightly_weak)]);
         }
         _ => row(vec![Span::new(c.t("waiting_f3c", &[]), t.text_slightly_weak)]),
     }

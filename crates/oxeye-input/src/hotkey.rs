@@ -207,10 +207,15 @@ pub enum HotkeyAction {
     Mod360,
     ToggleAllAdvancementsMode,
     ToggleIgnoreLastThrow,
+    KeepOnlyMostRecentThrow,
+    IncrementByN,
+    DecrementByN,
+    HalfIncrement,
+    HalfDecrement,
 }
 
 impl HotkeyAction {
-    pub const ALL: [HotkeyAction; 12] = [
+    pub const ALL: [HotkeyAction; 17] = [
         HotkeyAction::Increment,
         HotkeyAction::Decrement,
         HotkeyAction::Reset,
@@ -223,6 +228,11 @@ impl HotkeyAction {
         HotkeyAction::Mod360,
         HotkeyAction::ToggleAllAdvancementsMode,
         HotkeyAction::ToggleIgnoreLastThrow,
+        HotkeyAction::KeepOnlyMostRecentThrow,
+        HotkeyAction::IncrementByN,
+        HotkeyAction::DecrementByN,
+        HotkeyAction::HalfIncrement,
+        HotkeyAction::HalfDecrement,
     ];
 
     pub fn preference_key(self) -> &'static str {
@@ -239,6 +249,11 @@ impl HotkeyAction {
             HotkeyAction::Mod360 => "hotkey_mod_360",
             HotkeyAction::ToggleAllAdvancementsMode => "hotkey_toggle_aa_mode",
             HotkeyAction::ToggleIgnoreLastThrow => "hotkey_toggle_ignore",
+            HotkeyAction::KeepOnlyMostRecentThrow => "hotkey_keep_last",
+            HotkeyAction::IncrementByN => "hotkey_increment_n",
+            HotkeyAction::DecrementByN => "hotkey_decrement_n",
+            HotkeyAction::HalfIncrement => "hotkey_half_increment",
+            HotkeyAction::HalfDecrement => "hotkey_half_decrement",
         }
     }
 }

@@ -21,6 +21,28 @@ impl From<ClipboardInput> for model::ClipboardInput {
     }
 }
 
+/// The hotkey that triggers `hotkey`, for commands that arrive without a key press (the HTTP API).
+pub fn hotkey_action(hotkey: model::Hotkey) -> HotkeyAction {
+    match hotkey {
+        model::Hotkey::Increment => HotkeyAction::Increment,
+        model::Hotkey::Decrement => HotkeyAction::Decrement,
+        model::Hotkey::Reset => HotkeyAction::Reset,
+        model::Hotkey::Undo => HotkeyAction::Undo,
+        model::Hotkey::Redo => HotkeyAction::Redo,
+        model::Hotkey::AltStd => HotkeyAction::AltStd,
+        model::Hotkey::Lock => HotkeyAction::Lock,
+        model::Hotkey::Boat => HotkeyAction::Boat,
+        model::Hotkey::Mod360 => HotkeyAction::Mod360,
+        model::Hotkey::ToggleAllAdvancementsMode => HotkeyAction::ToggleAllAdvancementsMode,
+        model::Hotkey::ToggleIgnoreLastThrow => HotkeyAction::ToggleIgnoreLastThrow,
+        model::Hotkey::KeepOnlyMostRecentThrow => HotkeyAction::KeepOnlyMostRecentThrow,
+        model::Hotkey::IncrementByN => HotkeyAction::IncrementByN,
+        model::Hotkey::DecrementByN => HotkeyAction::DecrementByN,
+        model::Hotkey::HalfIncrement => HotkeyAction::HalfIncrement,
+        model::Hotkey::HalfDecrement => HotkeyAction::HalfDecrement,
+    }
+}
+
 /// `None` for hotkeys the model does not handle (minimize is a window concern).
 pub fn model_hotkey(action: HotkeyAction) -> Option<model::Hotkey> {
     Some(match action {
@@ -35,6 +57,11 @@ pub fn model_hotkey(action: HotkeyAction) -> Option<model::Hotkey> {
         HotkeyAction::Mod360 => model::Hotkey::Mod360,
         HotkeyAction::ToggleAllAdvancementsMode => model::Hotkey::ToggleAllAdvancementsMode,
         HotkeyAction::ToggleIgnoreLastThrow => model::Hotkey::ToggleIgnoreLastThrow,
+        HotkeyAction::KeepOnlyMostRecentThrow => model::Hotkey::KeepOnlyMostRecentThrow,
+        HotkeyAction::IncrementByN => model::Hotkey::IncrementByN,
+        HotkeyAction::DecrementByN => model::Hotkey::DecrementByN,
+        HotkeyAction::HalfIncrement => model::Hotkey::HalfIncrement,
+        HotkeyAction::HalfDecrement => model::Hotkey::HalfDecrement,
         HotkeyAction::Minimize => return None,
     })
 }

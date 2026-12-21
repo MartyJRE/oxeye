@@ -23,13 +23,17 @@ pub struct BoatDataState {
     pub boat_state: DataComponent<BoatState>,
 }
 
+fn default_components(default_boat_type: DefaultBoatType) -> (bool, Option<f32>, BoatState) {
+    match default_boat_type {
+        DefaultBoatType::Green => (false, Some(0.0), BoatState::Valid),
+        DefaultBoatType::Blue => (true, None, BoatState::Measuring),
+        DefaultBoatType::Gray => (false, None, BoatState::None),
+    }
+}
+
 impl BoatDataState {
     pub fn new(default_boat_type: DefaultBoatType) -> Self {
-        let (entering, angle, state) = match default_boat_type {
-            DefaultBoatType::Green => (false, Some(0.0), BoatState::Valid),
-            DefaultBoatType::Blue => (true, None, BoatState::Measuring),
-            DefaultBoatType::Gray => (false, None, BoatState::None),
-        };
+        let (entering, angle, state) = default_components(default_boat_type);
         Self {
             entering_boat: DataComponent::new(entering),
             reducing_modulo_360: DataComponent::new(false),
@@ -54,7 +58,37 @@ impl BoatDataState {
         *self.boat_state.get()
     }
 
-    pub(crate) fn reset(&mut self) {
+    /// Makes `default_boat_type` what a reset returns to. A boat that is still in the old default state follows
+    /// the change, so the icon never keeps showing a default the user has switched away from.
+    pub fn set_default_type(&mut self, default_boat_type: DefaultBoatType) {
+        let was_default = self.is_reset();
+        let (entering, angle, state) = default_components(default_boat_type);
+        self.entering_boat.set_default_value(entering);
+        self.reducing_modulo_360.set_default_value(false);
+        self.boat_angle.set_default_value(angle);
+        self.boat_state.set_default_value(state);
+        if was_default {
+            self.reset();
+        }
+    }
+
+    /// Whether the components describe a state that the boat measurement can leave again: a valid angle exists
+    /// exactly when the state is valid, and measuring (or a failed measurement) means the boat is being entered.
+    pub fn is_consistent(&self) -> bool {
+        let valid = self.boat_state() == BoatState::Valid;
+        valid == self.boat_angle().is_some()
+            && self.entering_boat() == matches!(self.boat_state(), BoatState::Measuring | BoatState::Error)
+            && (!self.reducing_modulo_360() || valid)
+    }
+
+    /// Replaces an inconsistent state (for example a damaged or hand-edited save file) with the default.
+    pub fn reset_if_inconsistent(&mut self) {
+        if !self.is_consistent() {
+            self.reset();
+        }
+    }
+
+    pub fn reset(&mut self) {
         self.entering_boat.reset();
         self.reducing_modulo_360.reset();
         self.boat_angle.reset();

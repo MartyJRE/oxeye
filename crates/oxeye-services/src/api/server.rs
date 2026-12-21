@@ -1,7 +1,7 @@
 //! The HTTP side of the API: routing like `ApiV1HttpHandler` and subscriptions like `EventSender`.
 
 use std::collections::HashMap;
-use std::io::{self, Cursor, Write};
+use std::io::{self, Cursor, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -9,8 +9,10 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tiny_http::{Header, Request, Response, Server, StatusCode};
+use oxeye_core::model::input_data::Hotkey;
+use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+use super::control::{self, action_hotkey, ApiCommand, Control};
 use super::queries::Query;
 use super::snapshot::ApiSnapshot;
 
@@ -66,6 +68,7 @@ fn sse_event(data: &str) -> Vec<u8> {
 }
 
 struct Shared {
+    control: Option<Control>,
     version: String,
     snapshot: Mutex<Arc<ApiSnapshot>>,
     hub: Mutex<Hub>,
@@ -89,11 +92,22 @@ pub struct ApiServer {
 impl ApiServer {
     /// Listens on all interfaces, like Java's `new InetSocketAddress(port)`. Port 0 picks a free port.
     pub fn start(port: u16, version: &str, snapshot: ApiSnapshot) -> io::Result<Self> {
+        Self::start_with_control(port, version, snapshot, None)
+    }
+
+    /// Like [`start`](Self::start), also serving the control endpoints while `control` allows it.
+    pub fn start_with_control(
+        port: u16,
+        version: &str,
+        snapshot: ApiSnapshot,
+        control: Option<Control>,
+    ) -> io::Result<Self> {
         let server = Server::http(("0.0.0.0", port)).map_err(|e| io::Error::other(e.to_string()))?;
         let addr = server.server_addr().to_ip().expect("tcp listener");
         let server = Arc::new(server);
         let snapshot = Arc::new(snapshot);
         let shared = Arc::new(Shared {
+            control,
             version: version.to_owned(),
             snapshot: Mutex::new(snapshot.clone()),
             hub: Mutex::new(Hub { live: snapshot, by_query: HashMap::new() }),
@@ -161,6 +175,9 @@ impl Drop for ApiServer {
 enum Route {
     NoContext,
     BadRequest,
+    Action(Hotkey),
+    InputKeys,
+    InputClipboard,
     Query(Query),
     Events(Query),
 }
@@ -173,6 +190,12 @@ fn route(url: &str) -> Route {
         return Route::NoContext;
     };
     let segments: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
+    match segments.as_slice() {
+        ["action", name] => return action_hotkey(name).map_or(Route::BadRequest, Route::Action),
+        ["input-keys"] => return Route::InputKeys,
+        ["input-clipboard"] => return Route::InputClipboard,
+        _ => {}
+    }
     let Some(query) = segments.first().and_then(|s| Query::from_path_segment(s)) else { return Route::BadRequest };
     match segments.len() {
         1 => Route::Query(query),
@@ -203,8 +226,52 @@ fn header(name: &str, value: &str) -> Header {
     Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("valid header")
 }
 
+/// Answers a control request, running `command` when it is allowed. `plain` is the success body.
+fn respond_to_control(
+    shared: &Shared,
+    mut request: Request,
+    plain: &str,
+    command: impl FnOnce(&str) -> Option<Vec<ApiCommand>>,
+) {
+    if let Err(refusal) = control::authorize(shared.control.as_ref(), &request) {
+        let _ = request.respond(Response::from_string(refusal.message()).with_status_code(403));
+        return;
+    }
+    let mut body = String::new();
+    let limit = (control::MAX_BODY_BYTES + 1) as u64;
+    if request.as_reader().take(limit).read_to_string(&mut body).is_err() || body.len() > control::MAX_BODY_BYTES {
+        let _ = request.respond(Response::from_string("Unreadable or too large request body").with_status_code(400));
+        return;
+    }
+    let Some(commands) = command(&body) else {
+        let _ = request.respond(Response::from_string("Invalid request body").with_status_code(400));
+        return;
+    };
+    if let Some(control) = &shared.control {
+        for command in commands {
+            (control.handler)(command);
+        }
+    }
+    let _ = request.respond(Response::from_string(plain));
+}
+
 fn handle(shared: &Arc<Shared>, request: Request) {
     match route(request.url()) {
+        Route::Action(_) if !matches!(request.method(), Method::Get | Method::Post) => {
+            let _ = request.respond(Response::new(StatusCode(400), Vec::new(), io::empty(), None, None));
+        }
+        Route::Action(hotkey) => {
+            respond_to_control(shared, request, "success", |_| Some(vec![ApiCommand::Hotkey(hotkey)]));
+        }
+        Route::InputKeys | Route::InputClipboard if *request.method() != Method::Post => {
+            let _ = request.respond(Response::new(StatusCode(400), Vec::new(), io::empty(), None, None));
+        }
+        Route::InputKeys => respond_to_control(shared, request, "success", |body| {
+            Some(control::parse_input_keys(body)?.into_iter().map(ApiCommand::Hotkey).collect())
+        }),
+        Route::InputClipboard => respond_to_control(shared, request, "copied", |body| {
+            Some(vec![ApiCommand::Clipboard(body.chars().take(control::MAX_CLIPBOARD_CHARS).collect())])
+        }),
         Route::NoContext => {
             let body = "<h1>404 Not Found</h1>No context found for request";
             let response =

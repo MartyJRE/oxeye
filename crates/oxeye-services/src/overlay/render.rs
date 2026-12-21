@@ -422,10 +422,11 @@ impl Painter<'_> {
                     next_row(self, angle);
                 }
             }
-            (MainContent::Failed, _) => {
+            (MainContent::Failed { too_far }, _) => {
                 let a = vec![Span::new(self.r.text("could_not_determine", &[]), t.text_slightly_weak)];
                 next_row(self, a);
-                let b = vec![Span::new(self.r.text("you_probably_misread", &[]), t.text_slightly_weak)];
+                let reason = if *too_far { "too_far_from_stronghold" } else { "you_probably_misread" };
+                let b = vec![Span::new(self.r.text(reason, &[]), t.text_slightly_weak)];
                 next_row(self, b);
             }
             _ => {
@@ -751,6 +752,7 @@ impl Painter<'_> {
             Correction::None => None,
             Correction::Increments(0) => None,
             Correction::Increments(n) => Some((format!("{n:+}"), n > 0)),
+            Correction::HalfIncrements(halves) => Some((format!("{:+.1}", f64::from(halves) / 2.0), halves > 0)),
             Correction::Degrees(d) if d.abs() < 1e-7 => None,
             Correction::Degrees(d) => {
                 let two = crate::i18n::format("%.2f", &[Arg::Float(d)]).unwrap_or_default();

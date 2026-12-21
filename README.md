@@ -30,7 +30,7 @@ cargo run -p oxeye-app
 ```
 
 - **macOS:** global hotkeys need the Input Monitoring permission. When you start oxeye from a terminal, macOS uses the terminal's permission.
-- **Linux:** X11 only for now. Global hotkeys and window detection aren't available under Wayland.
+- **Linux:** X11 only for now. Global hotkeys and window detection aren't available under Wayland, but the clipboard works there with `wl-clipboard` installed and the API actions can stand in for hotkeys (see below).
 - **First start:** oxeye imports your existing Ninjabrain Bot settings once. It only reads them and never changes the Java app's settings.
 
 ## Installing
@@ -60,6 +60,25 @@ Porting meant checking every calculation against the original, which turned up a
 - Smaller fixes: rounding that produced tiny negative probabilities, a missing bounds check that could exhaust memory for throws far outside the rings, a crash in the fossil-divine angle lookup, and clipboard input with NaN or Infinity coordinates being accepted.
 
 The certainty the calculator shows was also checked against a simulation of Minecraft's real stronghold generation, and it is **calibrated**: a 70% prediction is right about 70% of the time, as long as your standard deviation setting matches how precisely you actually measure. If your certainty seems low, run the standard deviation calibration (see the FAQ below).
+
+## Additions in oxeye
+
+- **API port:** the HTTP API listens on port 52533 by default. If that port is taken, or reserved by Windows (Hyper-V can reserve it), the advanced settings show an error and you can pick another port (1024 to 65535). Changing it restarts the server.
+- **Controlling oxeye through the API:** with "Allow control through the API" switched on (off by default), these endpoints run the same actions as the hotkeys, with `GET` or `POST`:
+
+  ```
+  /api/v1/action/reset | undo | redo | increment | decrement | toggle-alt-std
+                       | toggle-boat | toggle-mod360 | toggle-lock | ignore-last | keep-last
+  ```
+
+  They answer `success`. Upstream's Input API draft (PR #179) is supported as well: `POST /api/v1/input-keys` with a JSON list such as `[["hotkey_increment", 3], "hotkey_reset"]` (at most 50 repeats each, the names are the hotkey preference names), and `POST /api/v1/input-clipboard` with the text of an F3+C as the body, which is useful on Wayland or for tools that type it. Control requests are only served to programs on the same computer, never to the network, and they are refused when they carry an `Origin` or cross-site `Sec-Fetch-Site` header or a `Host` that is not `localhost`, so a web page can't press your hotkeys. Reading the state works as before and doesn't need the setting.
+- **More adjustment hotkeys:** `Keep only the most recent throw`, `+N` and `-N` steps to the last angle (N is set next to them, 4 by default) and, once "Enable half-step hotkeys" is on, `+0.5` and `-0.5`. They use the step of your adjustment type, including the tall resolution step detected from the game window. Half steps show as `+2.5` when the correction is shown in steps.
+- **Auto reset time:** the auto reset after inactivity is configurable (1 to 120 minutes, 15 by default).
+- **Custom world names:** F3+C from a world named `<name>_nether` or `<name>_the_end` is read as the Nether or the End, and a world with any other name in the `minecraft:` namespace as the Overworld. Other namespaces (mod dimensions) are still not treated as the Overworld.
+- **Clearer failures:** when the first eye was thrown too far from any stronghold, the main window says so instead of "You probably misread one of the eyes".
+- **Settings recovery:** each calibration is kept in the calibration history under the advanced settings, with a Restore button that goes back to the standard deviation (and crosshair correction) from before it. Each tab has "Reset this section to defaults", and "Reset all settings" asks first and keeps your hotkeys, language, custom themes and window position unless you tick the box.
+- **Overlay:** "Hide overlay when nothing is being shown" can be switched off to draw the idle window.
+- **Wayland:** on a Wayland session with `wl-paste` installed (package `wl-clipboard`), oxeye follows the clipboard through `wl-paste --watch`, so F3+C is picked up without oxeye being focused. Without it, oxeye polls the clipboard as before.
 
 ## Credits and license
 

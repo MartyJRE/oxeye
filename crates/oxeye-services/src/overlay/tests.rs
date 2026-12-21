@@ -150,7 +150,7 @@ fn every_main_content_renders_text() {
     let r = renderer();
     let contents = vec![
         triangulation(),
-        MainContent::Failed,
+        MainContent::Failed { too_far: false },
         MainContent::Blind(BlindView {
             x: 1200.0,
             z: -300.0,
@@ -305,6 +305,16 @@ fn idle_and_locked_views_write_a_blank_image() {
     assert_eq!(recorder.take(), [Event::Write { blank: false }], "locked is shown unless hide-when-locked is set");
     c.set_settings(OverlaySettings { hide_when_locked: true, ..settings() }, 2000, &mut locked);
     assert_eq!(recorder.take(), [Event::Write { blank: true }]);
+}
+
+#[test]
+fn an_idle_view_is_drawn_when_hiding_when_idle_is_off() {
+    let recorder = Recorder::default();
+    let off = OverlaySettings { hide_when_idle: false, ..settings() };
+    let mut c = OverlayController::new(recorder.clone(), renderer(), off, 0, &mut idle);
+    assert_eq!(recorder.take(), [Event::Write { blank: false }]);
+    c.set_settings(settings(), 1000, &mut idle);
+    assert_eq!(recorder.take(), [Event::Write { blank: true }], "turning it on redraws");
 }
 
 #[test]

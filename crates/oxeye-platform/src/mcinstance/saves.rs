@@ -137,7 +137,7 @@ impl SavesReader {
         if active.instance.is_ranked {
             return None;
         }
-        if !active.has_entered_end && active.end_region_dir().is_some_and(|dir| dir.exists()) {
+        if !active.has_entered_end && active.end_has_been_entered() {
             active.has_entered_end = true;
         }
         Some(InstanceEvent::ActiveWorldModified(active.clone()))

@@ -64,6 +64,9 @@ mod mc_version_id {
     }
 }
 
+pub const MIN_HTTP_PORT: i32 = 1024;
+pub const MAX_HTTP_PORT: i32 = 65535;
+
 fn clamp_f32(value: f32, min: f32, max: f32) -> f32 {
     if value > max {
         max
@@ -118,6 +121,22 @@ pub struct Preferences {
     pub hotkey_toggle_aa_mode_modifier: i32,
     pub hotkey_toggle_ignore_code: i32,
     pub hotkey_toggle_ignore_modifier: i32,
+    pub hotkey_keep_last_code: i32,
+    pub hotkey_keep_last_modifier: i32,
+    pub hotkey_increment_n_code: i32,
+    pub hotkey_increment_n_modifier: i32,
+    pub hotkey_decrement_n_code: i32,
+    pub hotkey_decrement_n_modifier: i32,
+    pub hotkey_half_increment_code: i32,
+    pub hotkey_half_increment_modifier: i32,
+    pub hotkey_half_decrement_code: i32,
+    pub hotkey_half_decrement_modifier: i32,
+
+    /// How many steps the "+N" and "-N" hotkeys adjust by.
+    pub adjustment_multiple: i32,
+    pub auto_reset_minutes: i32,
+    /// TCP port of the HTTP API.
+    pub http_port: i32,
 
     pub sensitivity_manual: f32,
     pub sigma: f32,
@@ -155,6 +174,12 @@ pub struct Preferences {
     pub use_overlay: bool,
     pub save_state: bool,
     pub enable_http_server: bool,
+    /// Lets HTTP clients run the action endpoints (reset, undo, ...), not only read the state.
+    pub api_allow_control: bool,
+    /// Turns the half-step hotkeys on.
+    pub half_step_hotkeys: bool,
+    /// Writes a blank overlay image while there is nothing to show (no throws, no result). Off draws the idle text.
+    pub overlay_hide_when_idle: bool,
     pub overlay_auto_hide: bool,
     #[serde(rename = "overlay_lock_hide")]
     pub overlay_hide_when_locked: bool,
@@ -219,6 +244,19 @@ impl Default for Preferences {
             hotkey_toggle_aa_mode_modifier: -1,
             hotkey_toggle_ignore_code: -1,
             hotkey_toggle_ignore_modifier: -1,
+            hotkey_keep_last_code: -1,
+            hotkey_keep_last_modifier: -1,
+            hotkey_increment_n_code: -1,
+            hotkey_increment_n_modifier: -1,
+            hotkey_decrement_n_code: -1,
+            hotkey_decrement_n_modifier: -1,
+            hotkey_half_increment_code: -1,
+            hotkey_half_increment_modifier: -1,
+            hotkey_half_decrement_code: -1,
+            hotkey_half_decrement_modifier: -1,
+            adjustment_multiple: 4,
+            auto_reset_minutes: 15,
+            http_port: 52533,
             sensitivity_manual: 0.4341732,
             sigma: 0.1,
             sigma_alt: 0.1,
@@ -248,6 +286,9 @@ impl Default for Preferences {
             use_overlay: false,
             save_state: true,
             enable_http_server: false,
+            api_allow_control: false,
+            half_step_hotkeys: false,
+            overlay_hide_when_idle: true,
             overlay_auto_hide: false,
             overlay_hide_when_locked: false,
             all_advancements: false,
@@ -283,6 +324,9 @@ impl Preferences {
         self.resolution_height = clamp_f32(self.resolution_height, 1.0, 16384.0);
         self.game_fov = clamp_f32(self.game_fov, 1.0, 170.0);
         self.boat_error_limit = clamp_f32(self.boat_error_limit, 0.0, 0.7);
+        self.adjustment_multiple = self.adjustment_multiple.clamp(2, 100);
+        self.auto_reset_minutes = self.auto_reset_minutes.clamp(1, 120);
+        self.http_port = self.http_port.clamp(MIN_HTTP_PORT, MAX_HTTP_PORT);
         self.overlay_hide_delay = clamp_f32(self.overlay_hide_delay, 1.0, 3600.0);
         self.sensitivity_automatic = clamp_f64(self.sensitivity_automatic, 0.0, 1.0);
         self.custom_adjustment = clamp_f64(self.custom_adjustment, 0.0, 1.0);
@@ -291,17 +335,260 @@ impl Preferences {
     }
 }
 
+/// The groups of preferences that the settings window shows together; each can be reset on its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PreferenceSection {
+    Basic,
+    Advanced,
+    Theme,
+    /// Every hotkey, wherever its row is shown, and the settings that only affect hotkeys.
+    Hotkeys,
+    Overlay,
+    /// The optional features' general tab: angle updates and information messages.
+    Information,
+    AllAdvancements,
+    AngleAdjustment,
+    Boat,
+}
+
+impl PreferenceSection {
+    pub const ALL: [PreferenceSection; 9] = [
+        PreferenceSection::Basic,
+        PreferenceSection::Advanced,
+        PreferenceSection::Theme,
+        PreferenceSection::Hotkeys,
+        PreferenceSection::Overlay,
+        PreferenceSection::Information,
+        PreferenceSection::AllAdvancements,
+        PreferenceSection::AngleAdjustment,
+        PreferenceSection::Boat,
+    ];
+
+    /// Whether the preference with this serialized key belongs to the section.
+    pub fn contains(self, key: &str) -> bool {
+        let keys: &[&str] = match self {
+            PreferenceSection::Basic => &[
+                "show_nether_coords",
+                "auto_reset",
+                "auto_reset_minutes",
+                "auto_reset_on_instance_change",
+                "always_on_top",
+                "translucent",
+                "check_for_updates",
+                "stronghold_display_type",
+                "view",
+                "size",
+                "mc_version",
+            ],
+            PreferenceSection::Advanced => &[
+                "sigma",
+                "sigma_manual",
+                "use_alt_std",
+                "sigma_alt",
+                "stronghold_model",
+                "crosshair_correction",
+                "show_angle_errors",
+                "color_negative_coords",
+                "use_adv_statistics",
+                "alt_clipboard_reader",
+                "enable_http_server",
+                "http_port",
+                "api_allow_control",
+                "save_state",
+            ],
+            PreferenceSection::Theme => &["theme"],
+            PreferenceSection::Hotkeys => {
+                return key.starts_with("hotkey_") || matches!(key, "adjustment_multiple" | "half_step_hotkeys");
+            }
+            PreferenceSection::Overlay => &[
+                "use_obs_overlay",
+                "overlay_hide_when_idle",
+                "overlay_lock_hide",
+                "overlay_auto_hide",
+                "overlay_hide_delay",
+            ],
+            PreferenceSection::Information => &[
+                "show_angle_updates",
+                "mismeasure_warning_enabled",
+                "direction_help_enabled",
+                "combined_offset_information_enabled",
+                "portal_linking_warning_enabled",
+            ],
+            PreferenceSection::AllAdvancements => &["all_advancements", "one_dot_twenty_plus_aa", "aa_toggle_type"],
+            PreferenceSection::AngleAdjustment => &[
+                "angle_adjustment_display_type",
+                "angle_adjustment_type",
+                "custom_adjustment",
+                "resolution_height",
+                "game_fov",
+                "auto_detect_game_view",
+            ],
+            PreferenceSection::Boat => &[
+                "use_precise_angle",
+                "sensitivity_manual",
+                "sensitivity",
+                "default_boat_type",
+                "boat_error",
+                "sigma_boat",
+            ],
+        };
+        keys.contains(&key)
+    }
+}
+
+/// What "reset all" leaves alone: where the window is, bookkeeping, the language and the user's own themes.
+pub const NEVER_RESET: [&str; 6] =
+    ["window_x", "window_y", "settings_version", "language_v2", "custom_themes", "custom_themes_names"];
+
+impl Preferences {
+    /// Puts back the defaults of the preferences that `include` selects, by serialized key.
+    fn reset_where(&mut self, include: impl Fn(&str) -> bool) {
+        let (Ok(mut current), Ok(defaults)) =
+            (serde_json::to_value(&*self), serde_json::to_value(Preferences::default()))
+        else {
+            return;
+        };
+        let (Some(current_map), Some(default_map)) = (current.as_object_mut(), defaults.as_object()) else { return };
+        for (key, value) in default_map {
+            if include(key) {
+                current_map.insert(key.clone(), value.clone());
+            }
+        }
+        if let Ok(reset) = serde_json::from_value::<Preferences>(current) {
+            *self = reset;
+        }
+    }
+
+    pub fn reset_section(&mut self, section: PreferenceSection) {
+        self.reset_where(|key| section.contains(key));
+    }
+
+    /// Every preference back to its default, except [`NEVER_RESET`] and, unless `include_hotkeys`, the hotkeys.
+    pub fn reset_all(&mut self, include_hotkeys: bool) {
+        self.reset_where(|key| {
+            !NEVER_RESET.contains(&key) && (include_hotkeys || !PreferenceSection::Hotkeys.contains(key))
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn default_keys() -> Vec<String> {
+        let defaults = serde_json::to_value(Preferences::default()).unwrap();
+        defaults.as_object().unwrap().keys().cloned().collect()
+    }
+
+    #[test]
+    fn every_preference_is_in_exactly_one_section_or_never_reset() {
+        for key in default_keys() {
+            let sections: Vec<_> = PreferenceSection::ALL.iter().filter(|s| s.contains(&key)).collect();
+            if NEVER_RESET.contains(&key.as_str()) {
+                assert!(sections.is_empty(), "{key} is in {sections:?} and never reset");
+            } else {
+                assert_eq!(sections.len(), 1, "{key} is in {sections:?}");
+            }
+        }
+        for key in NEVER_RESET {
+            assert!(default_keys().iter().any(|k| k == key), "{key} is not a preference");
+        }
+    }
+
+    fn changed() -> Preferences {
+        Preferences {
+            window_x: 5,
+            window_y: 6,
+            language: "cs-CZ".into(),
+            custom_themes_names: "mine".into(),
+            custom_themes_string: "x".into(),
+            theme: 3,
+            sigma: 0.5,
+            crosshair_correction: 0.25,
+            http_port: 60000,
+            auto_reset: true,
+            auto_reset_minutes: 99,
+            hotkey_reset_code: 70,
+            hotkey_reset_modifier: 2,
+            adjustment_multiple: 9,
+            use_precise_angle: true,
+            sigma_boat: 0.5,
+            use_overlay: true,
+            show_angle_updates: true,
+            all_advancements: true,
+            angle_adjustment_type: AngleAdjustmentType::Tall,
+            ..Preferences::default()
+        }
+    }
+
+    #[test]
+    fn a_section_reset_touches_only_that_section() {
+        let mut prefs = changed();
+        prefs.reset_section(PreferenceSection::Advanced);
+        let expected = Preferences { sigma: 0.1, crosshair_correction: 0.0, http_port: 52533, ..changed() };
+        assert_eq!(prefs, expected);
+
+        let mut prefs = changed();
+        prefs.reset_section(PreferenceSection::Hotkeys);
+        assert_eq!((prefs.hotkey_reset_code, prefs.adjustment_multiple), (-1, 4));
+        assert_eq!(prefs.sigma, 0.5);
+    }
+
+    #[test]
+    fn reset_all_keeps_hotkeys_unless_asked_and_always_keeps_the_user_data() {
+        let mut prefs = changed();
+        prefs.reset_all(false);
+        let expected = Preferences {
+            window_x: 5,
+            window_y: 6,
+            language: "cs-CZ".into(),
+            custom_themes_names: "mine".into(),
+            custom_themes_string: "x".into(),
+            hotkey_reset_code: 70,
+            hotkey_reset_modifier: 2,
+            adjustment_multiple: 9,
+            ..Preferences::default()
+        };
+        assert_eq!(prefs, expected);
+
+        let mut prefs = changed();
+        prefs.reset_all(true);
+        assert_eq!(
+            prefs,
+            Preferences {
+                window_x: 5,
+                window_y: 6,
+                language: "cs-CZ".into(),
+                custom_themes_names: "mine".into(),
+                custom_themes_string: "x".into(),
+                ..Preferences::default()
+            }
+        );
+    }
+
     /// Preferences that Java does not have.
-    const OXEYE_ONLY_KEYS: [&str; 5] = [
+    const OXEYE_ONLY_KEYS: [&str; 21] = [
         "auto_detect_game_view",
         "game_fov",
         "stronghold_model",
         "hotkey_toggle_ignore_code",
         "hotkey_toggle_ignore_modifier",
+        "hotkey_keep_last_code",
+        "hotkey_keep_last_modifier",
+        "hotkey_increment_n_code",
+        "hotkey_increment_n_modifier",
+        "hotkey_decrement_n_code",
+        "hotkey_decrement_n_modifier",
+        "hotkey_half_increment_code",
+        "hotkey_half_increment_modifier",
+        "hotkey_half_decrement_code",
+        "hotkey_half_decrement_modifier",
+        "adjustment_multiple",
+        "auto_reset_minutes",
+        "http_port",
+        "api_allow_control",
+        "half_step_hotkeys",
+        "overlay_hide_when_idle",
     ];
 
     fn fixture() -> serde_json::Value {

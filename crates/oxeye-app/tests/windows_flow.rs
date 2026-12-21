@@ -78,6 +78,8 @@ fn calibrating_saves_the_result_and_gives_the_clipboard_back() {
     assert!(windows.calibration.as_ref().unwrap().session().unwrap().snapshot().stronghold_determined);
 
     let record = CalibrationRecord {
+        previous_sigma: None,
+        previous_crosshair_correction: None,
         timestamp: 0,
         method: "normal".into(),
         manual: false,

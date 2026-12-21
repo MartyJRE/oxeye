@@ -2,7 +2,7 @@
 //! changes. It is shared as `Arc<Mutex<Core>>`, so the clipboard, hotkey and instance threads change the model
 //! without waiting for a frame, like Java's listener threads do.
 
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -11,10 +11,11 @@ use oxeye_core::model::input::{on_clipboard_input, ActiveInstanceInputHandler, H
 use oxeye_core::model::input_data::MinecraftWorld;
 use oxeye_core::model::ModelState;
 use oxeye_core::preferences::Preferences;
-use oxeye_input::{model_hotkey, ClipboardInput, HotkeyAction, KeyboardListener};
+use oxeye_input::{hotkey_action, model_hotkey, parse_clipboard, ClipboardInput, HotkeyAction, KeyboardListener};
 use oxeye_platform::mcinstance::{InstanceEvent, WorldFile};
 use oxeye_platform::prefs::PrefsStore;
 use oxeye_platform::savestate::SaveStateFile;
+use oxeye_services::api::{ApiCommand, CommandHandler};
 use oxeye_services::i18n::{I18n, Language};
 use oxeye_services::overlay::{OverlayController, OverlaySettings, PngFileWriter, Renderer};
 use oxeye_services::theme::{CustomTheme, Theme, ThemeRegistry, DARK_THEME_UID};
@@ -27,7 +28,9 @@ use crate::publish::StatePublisher;
 use crate::save_state::{RestoreAction, SavedState};
 use crate::view::{build_view, MainView, ViewContext};
 
-const AUTO_RESET_DELAY: Duration = Duration::from_secs(15 * 60);
+fn auto_reset_delay(preferences: &Preferences) -> Duration {
+    Duration::from_secs(60 * u64::from(preferences.auto_reset_minutes.clamp(1, 120).unsigned_abs()))
+}
 
 /// What the caller has to do after an input that only the window can carry out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +72,7 @@ pub struct Core {
     language_revision: u64,
     game_view: GameViewReading,
     calibration_history: CalibrationHistory,
+    api_commands: Option<Receiver<ApiCommand>>,
 }
 
 /// `Locale.getDefault()` as a tag, from the environment.
@@ -134,6 +138,7 @@ impl Core {
             language_revision: 0,
             game_view: GameViewReading::default(),
             calibration_history: CalibrationHistory::load(history_file),
+            api_commands: None,
         };
         if restore {
             core.restore_saved_state();
@@ -223,7 +228,7 @@ impl Core {
 
     /// What the publishers want the user to see, such as the API port being taken.
     pub fn publisher_errors(&self) -> Vec<String> {
-        self.publishers.iter().filter_map(|p| p.error()).collect()
+        self.publishers.iter().filter_map(|p| p.error(&self.i18n)).collect()
     }
 
     /// Redirects clipboard input and the angle hotkeys to the calibration dialog and freezes the model, like
@@ -252,12 +257,29 @@ impl Core {
     /// Applies a finished calibration: the σ, the crosshair correction if it was adjusted, and the history entry.
     pub fn save_calibration(&mut self, request: SaveRequest) {
         let mut preferences = self.model.preferences().clone();
+        let mut record = request.record;
+        record.previous_sigma = Some(request.target.get(&preferences));
+        record.previous_crosshair_correction = request.crosshair_correction.map(|_| preferences.crosshair_correction);
         request.target.set(&mut preferences, request.sigma);
         if let Some(correction) = request.crosshair_correction {
             preferences.crosshair_correction = correction;
         }
         self.update_preferences(preferences);
-        self.calibration_history.push(request.record);
+        self.calibration_history.push(record);
+    }
+
+    /// Goes back to the σ, and the crosshair correction if that calibration changed it, from before the history
+    /// entry at `index`. Returns whether the entry could be restored (older files do not record the previous values).
+    pub fn restore_calibration(&mut self, index: usize) -> bool {
+        let Some(record) = self.calibration_history.records().get(index).cloned() else { return false };
+        let (Some(target), Some(sigma)) = (record.target(), record.previous_sigma) else { return false };
+        let mut preferences = self.model.preferences().clone();
+        target.set(&mut preferences, sigma);
+        if let Some(correction) = record.previous_crosshair_correction {
+            preferences.crosshair_correction = correction;
+        }
+        self.update_preferences(preferences);
+        true
     }
 
     /// Called after every mutation: wakes the UI and updates what follows the model.
@@ -300,6 +322,32 @@ impl Core {
 
     pub fn game_view(&self) -> GameViewReading {
         self.game_view
+    }
+
+    /// The handler for the HTTP API's control endpoints. It only queues the command, because it runs on a server
+    /// thread that must not wait for this core; [`tick`](Self::tick) carries the commands out.
+    pub fn api_command_handler(&mut self) -> CommandHandler {
+        let (sender, receiver) = mpsc::channel();
+        self.api_commands = Some(receiver);
+        let sender = Mutex::new(sender);
+        Arc::new(move |command| {
+            if let Ok(sender) = sender.lock() {
+                let _ = sender.send(command);
+            }
+        })
+    }
+
+    fn on_api_command(&mut self, command: ApiCommand) {
+        match command {
+            ApiCommand::Hotkey(hotkey) => {
+                self.on_hotkey(hotkey_action(hotkey));
+            }
+            ApiCommand::Clipboard(text) => {
+                if let Some(input) = parse_clipboard(&text) {
+                    self.on_clipboard(input);
+                }
+            }
+        }
     }
 
     pub fn on_hotkey(&mut self, action: HotkeyAction) -> Option<WindowRequest> {
@@ -426,10 +474,16 @@ impl Core {
 
     /// Fires due timers: the overlay's throttled redraws and the auto reset.
     pub fn tick(&mut self) {
+        let commands: Vec<ApiCommand> = self.api_commands.iter().flat_map(|r| r.try_iter()).collect();
+        for command in commands {
+            self.on_api_command(command);
+        }
         let now = self.now_ms();
         let (model, i18n, themes) = (&self.model, &self.i18n, &self.themes);
         self.overlay.tick(now, &mut || overlay_view(model, i18n, themes));
-        if self.model.preferences().auto_reset && self.last_change.elapsed() >= AUTO_RESET_DELAY {
+        if self.model.preferences().auto_reset
+            && self.last_change.elapsed() >= auto_reset_delay(self.model.preferences())
+        {
             self.last_change = Instant::now();
             if !self.model.locked() {
                 self.model.reset();
@@ -463,6 +517,7 @@ fn overlay_settings(preferences: &Preferences) -> OverlaySettings {
         auto_hide: preferences.overlay_auto_hide,
         hide_delay_secs: preferences.overlay_hide_delay,
         hide_when_locked: preferences.overlay_hide_when_locked,
+        hide_when_idle: preferences.overlay_hide_when_idle,
         min_update_delay_ms: 100,
     }
 }
@@ -539,6 +594,54 @@ mod tests {
     }
 
     #[test]
+    fn api_commands_are_queued_and_carried_out_on_the_next_tick() {
+        use oxeye_core::model::input_data::Hotkey;
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        let handler = core.api_command_handler();
+        handler(ApiCommand::Clipboard(THROWS[0].to_owned()));
+        handler(ApiCommand::Clipboard("not a position".to_owned()));
+        assert!(core.model().throws().is_empty(), "nothing happens on the server thread");
+        core.tick();
+        assert_eq!(core.model().throws().len(), 1);
+        handler(ApiCommand::Hotkey(Hotkey::Increment));
+        core.tick();
+        assert_eq!(core.model().throws()[0].correction_increments, 1);
+        handler(ApiCommand::Hotkey(Hotkey::Reset));
+        core.tick();
+        assert!(core.model().throws().is_empty());
+    }
+
+    #[test]
+    fn a_port_that_cannot_be_bound_gives_an_actionable_message() {
+        use crate::api::ApiPublisher;
+        let taken = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+        let port = taken.local_addr().unwrap().port();
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.add_publisher(Box::new(ApiPublisher::new("test")));
+        assert!(core.publisher_errors().is_empty());
+        core.update_preferences(Preferences {
+            enable_http_server: true,
+            http_port: i32::from(port),
+            ..core.model().preferences().clone()
+        });
+        let errors = core.publisher_errors();
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].starts_with(&format!("Port {port} is unavailable")), "{errors:?}");
+        assert!(errors[0].contains("Hyper-V") && errors[0].ends_with("Choose another port."), "{errors:?}");
+    }
+
+    #[test]
+    fn the_auto_reset_delay_follows_the_preference() {
+        assert_eq!(auto_reset_delay(&Preferences::default()), Duration::from_secs(15 * 60));
+        let prefs = Preferences { auto_reset_minutes: 90, ..Preferences::default() };
+        assert_eq!(auto_reset_delay(&prefs), Duration::from_secs(90 * 60));
+        let prefs = Preferences { auto_reset_minutes: 0, ..Preferences::default() };
+        assert_eq!(auto_reset_delay(&prefs).as_secs(), 60);
+    }
+
+    #[test]
     fn the_language_changes_without_a_restart() {
         let dir = tempfile::tempdir().unwrap();
         let mut core = core(dir.path());
@@ -579,5 +682,77 @@ mod tests {
         let before = count.load(Ordering::SeqCst);
         core.on_clipboard(parse_clipboard(THROWS[0]).unwrap());
         assert!(count.load(Ordering::SeqCst) > before);
+    }
+}
+
+#[cfg(test)]
+mod calibration_history_tests {
+    use oxeye_core::calibration::SigmaTarget;
+
+    use super::*;
+    use crate::calibration::history::CalibrationRecord;
+
+    fn request(target: SigmaTarget, sigma: f64, crosshair: Option<f64>) -> SaveRequest {
+        SaveRequest {
+            target,
+            sigma,
+            crosshair_correction: crosshair,
+            record: CalibrationRecord {
+                timestamp: 1_797_811_200,
+                method: "zoomed".into(),
+                manual: false,
+                target: target.key().into(),
+                sigma,
+                throws: 20,
+                ci_lower: sigma * 0.9,
+                ci_upper: sigma * 1.1,
+                crosshair_correction: crosshair,
+                previous_sigma: None,
+                previous_crosshair_correction: None,
+            },
+        }
+    }
+
+    fn core(dir: &std::path::Path) -> Core {
+        let store = PrefsStore::at(dir.join("preferences.json"));
+        Core::new(Preferences::default(), Some(store), SaveStateFile::at(dir.join("state.json")), Box::new(|| {}))
+    }
+
+    #[test]
+    fn restoring_a_calibration_reverts_the_sigma_and_the_crosshair_correction() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = core(dir.path());
+        core.save_calibration(request(SigmaTarget::Sigma, 0.02, Some(0.01)));
+        core.save_calibration(request(SigmaTarget::Sigma, 0.03, None));
+        core.save_calibration(request(SigmaTarget::SigmaBoat, 0.002, None));
+        let prefs = core.model().preferences();
+        assert_eq!((prefs.sigma, prefs.crosshair_correction, prefs.sigma_boat), (0.03, 0.01, 0.002));
+        let records = core.calibration_history().records();
+        assert_eq!(records[0].previous_sigma, Some(0.1f32 as f64));
+        assert_eq!(records[0].previous_crosshair_correction, Some(0.0));
+        assert_eq!(records[1].previous_sigma, Some(0.02f32 as f64));
+        assert_eq!(records[1].previous_crosshair_correction, None, "the crosshair was not touched by this one");
+
+        assert!(core.restore_calibration(1));
+        let prefs = core.model().preferences();
+        assert_eq!((prefs.sigma, prefs.crosshair_correction), (0.02, 0.01));
+        assert!(core.restore_calibration(0));
+        let prefs = core.model().preferences();
+        assert_eq!((prefs.sigma, prefs.crosshair_correction, prefs.sigma_boat), (0.1, 0.0, 0.002));
+        assert!(!core.restore_calibration(7));
+    }
+
+    #[test]
+    fn old_history_files_load_and_cannot_be_restored() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = r#"[{"timestamp":1797811200,"method":"zoomed","manual":false,"target":"sigma","sigma":0.02,"throws":20,"ci_lower":0.018,"ci_upper":0.022}]"#;
+        std::fs::write(dir.path().join(HISTORY_FILE_NAME), old).unwrap();
+        let mut core = core(dir.path());
+        assert_eq!(core.calibration_history().records().len(), 1);
+        assert!(!core.restore_calibration(0));
+        core.save_calibration(request(SigmaTarget::Sigma, 0.03, None));
+        let saved = std::fs::read_to_string(dir.path().join(HISTORY_FILE_NAME)).unwrap();
+        assert!(saved.contains("previous_sigma"));
+        assert_eq!(saved.matches("previous_sigma").count(), 1, "the old entry stays as it was");
     }
 }

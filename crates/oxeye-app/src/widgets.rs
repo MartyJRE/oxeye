@@ -130,6 +130,21 @@ pub fn double_row(ui: &mut Ui, text: &str, value: &mut f64, spec: NumberSpec, en
     changed
 }
 
+/// A whole-number preference between `min` and `max`.
+pub fn int_row(ui: &mut Ui, text: &str, value: &mut i32, min: i32, max: i32, enabled: bool) -> bool {
+    let id = ui.make_persistent_id(text);
+    let spec = NumberSpec::new(f64::from(min), f64::from(max), 0);
+    let mut changed = false;
+    labeled(ui, text, enabled, spec.width + 12.0, |ui, label| {
+        let mut wide = f64::from(*value);
+        if number_field(ui, id, label, &mut wide, spec) && wide as i32 != *value {
+            *value = wide as i32;
+            changed = true;
+        }
+    });
+    changed
+}
+
 pub fn checkbox_row(ui: &mut Ui, text: &str, value: &mut bool, enabled: bool, wiki: Option<&str>) {
     ui.add_enabled_ui(enabled, |ui| {
         ui.horizontal_wrapped(|ui| {

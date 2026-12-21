@@ -24,12 +24,18 @@
   - Staircase block: check in Minecraft's stronghold code (StartPiece/StairsDown orientBox offsets per facing) which block is inside the starting staircase for every facing. Display that instead of a fixed (4,4), or show "±1 block", since users see the shown block as one off for some facings.
   - A σ per throw, chosen automatically from the detected measuring method (boat state, a tall window at F3+C time meaning zoomed, FOV from options.txt), so quick unzoomed throws and careful zoomed throws are weighted correctly in the same session.
 
-- [ ] **Upstream pickups** (from a scan of Ninjabrain1/Ninjabrain-Bot on 2026-12-21). Run as one batch after the calibration and robust-model work lands.
-  - Bugs: #213, a configurable API port with a clear error when the bind fails (52533 can be in a Windows Hyper-V excluded range). #71 and #194, all-advancements end detection with pre-generated worlds (MCSR Ranked) and Prism on Windows. #62 and #70, say "too far from the stronghold" instead of "you probably misread". #195 and #115, a restored save state must not leave the boat icon stuck. #198, add the `10000000 10000000 10000000 10000000` repro as a test.
-  - Features: #207, a "keep only the most recent eye" hotkey. #122 and #206, adjust by N pixels or half a step. #210, custom world names (`*_nether`), guarded against arbitrary text. #200, a configurable auto-reset timer.
-  - Recovery: in Settings, show calibration history per σ with "Restore" on any entry. The history must also store the previous σ and crosshair correction, so a restore reverts both. Add "Reset section to defaults" per Settings tab, and a global "Reset all settings" with confirmation, keeping hotkeys unless the user opts in.
-  - From forks: an HTTP action API (`GET /api/v1/action/{reset|undo|...}`, as in Ktrompfl's fork) for waywall and Wayland, where global hotkeys don't work; align it with upstream's Input API. A Wayland clipboard listener via `wl-paste --watch` (Ktrompfl). Auto-lock once the prediction is certain (FishDuper's idea; the robust model makes it safer). An "overlay hide when idle" toggle (isacubes) and a force-update hotkey (Jackzombie). Nudge by 4 steps (CellyOrDead; overlaps #122). A test that MC `26.x` resolves to POST_119.
-  - Later: the Input API (#179, #209, `POST /api/v1/send-command`), once upstream stabilises it. Mouse buttons and chord hotkeys (#189, #173). A uniform 1.9–1.12 angle error model (#130), on the robust-model track. Calibration typing on Wayland: copy the command instead of typing it (#180, #113).
+- [x] **Upstream pickups** (from a scan of Ninjabrain1/Ninjabrain-Bot on 2026-12-21), batch done 2026-12-21 except the leftovers listed below.
+  - [x] #213 configurable API port with a clear bind error in Settings; changing it restarts the server.
+  - [x] #71, #194 End detection: a pre-generated End (at most 4 region files, all written within 2 minutes of the world folder's creation) no longer counts as entered. Prism: the console `java.exe` and instance names containing ` - ` are now recognised. The exact cause of #194 is not known from the issue (only logs are linked), so this is a best guess; needs a check on Windows with Prism.
+  - [x] #62, #70 "too far from the strongholds" message for both models (classic and robust).
+  - [x] #195, #115 restored boat state is validated; the default boat type now follows the setting at runtime.
+  - [x] #198 regression test.
+  - [x] #207 keep-only-most-recent-throw hotkey. #122, #206 +N/-N and half-step hotkeys (also covers CellyOrDead's nudge by 4). #210 custom world names. #200 auto reset minutes.
+  - [x] Recovery: calibration history with Restore, reset section, reset all.
+  - [x] From forks: HTTP action API (also upstream PR #179's `input-keys` and `input-clipboard`), overlay hide-when-idle toggle, `26.x` test, Wayland clipboard through `wl-paste --watch`.
+  - [ ] Skipped for now: auto-lock once the prediction is certain (FishDuper's idea; changes what a throw does, needs its own design) and a force-update hotkey (Jackzombie; the alternative clipboard reader already has the force-read path, unclear what is wanted).
+  - [ ] Later: upstream's `calc-state` route of PR #179 once it is merged. Mouse buttons and chord hotkeys (#189, #173). A uniform 1.9-1.12 angle error model (#130), on the robust-model track. Calibration typing on Wayland: copy the command instead of typing it (#180, #113).
+  - [ ] Translations: the `settings.auto_reset` text still says "15 minutes" in the non-English bundles, and the new settings strings are English only.
 
 ## Later ideas (not planned)
 

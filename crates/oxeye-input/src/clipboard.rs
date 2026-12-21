@@ -95,13 +95,18 @@ pub fn parse_f3c(string: &str) -> Option<F3CData> {
     [data.x, data.y, data.z, data.horizontal_angle, data.vertical_angle].iter().all(|v| v.is_finite()).then_some(data)
 }
 
+/// Vanilla names are matched by suffix so that custom world names such as Multiverse's `<world>_nether` and
+/// `<world>_the_end` work. A world with an unknown name is an overworld only in the `minecraft` namespace (which is
+/// where Paper/Multiverse put custom worlds); any other namespace is a modded dimension and stays unknown.
+/// Text that is not an F3+C command never reaches this, because the caller requires the `/execute in ` prefix and
+/// exactly 11 tokens with numeric coordinates.
 fn parse_dimension(world: &str) -> Option<Dimension> {
-    if world.ends_with("overworld") {
-        Some(Dimension::Overworld)
-    } else if world.ends_with("the_nether") {
+    if world.ends_with("_nether") {
         Some(Dimension::Nether)
     } else if world.ends_with("the_end") {
         Some(Dimension::End)
+    } else if world.ends_with("overworld") || world.strip_prefix("minecraft:").is_some_and(|name| !name.contains(':')) {
+        Some(Dimension::Overworld)
     } else {
         None
     }
@@ -195,6 +200,36 @@ mod tests {
         let modded = parse_f3c("/execute in mod:aether run tp @s 0 64 0 0 0").unwrap();
         assert_eq!(modded.dimension, None);
         assert!(!modded.player_position().is_in_overworld());
+    }
+
+    #[test]
+    fn custom_world_names_resolve_by_suffix() {
+        let dimension = |world: &str| {
+            parse_f3c(&format!("/execute in {world} run tp @s 1 64 2 3 4")).map(|data| data.dimension).unwrap()
+        };
+        assert_eq!(dimension("minecraft:survival_nether"), Some(Dimension::Nether));
+        assert_eq!(dimension("minecraft:survival_the_end"), Some(Dimension::End));
+        assert_eq!(dimension("minecraft:survivalthe_end"), Some(Dimension::End));
+        assert_eq!(dimension("minecraft:survival"), Some(Dimension::Overworld));
+        assert_eq!(dimension("minecraft:world"), Some(Dimension::Overworld));
+        // Another namespace with an unknown name is a modded dimension, not an overworld.
+        assert_eq!(dimension("aether:the_aether"), None);
+        assert_eq!(dimension("survival"), None);
+        assert_eq!(dimension("a:b:c"), None);
+    }
+
+    #[test]
+    fn text_that_is_not_an_f3c_command_never_parses_as_a_position() {
+        for s in [
+            "/execute in survival_nether",
+            "/execute in minecraft:world_nether run tp @s 1 2 3",
+            "/execute in minecraft:world_nether run tp @s one 2 3 4 5",
+            "hello world_nether 1 2 3 4 5 6 7 8 9",
+            "in minecraft:world run tp @s 1 64 2 3 4",
+            "minecraft:world_the_end",
+        ] {
+            assert_eq!(parse_clipboard(s), None, "{s:?}");
+        }
     }
 
     #[test]

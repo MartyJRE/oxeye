@@ -7,6 +7,9 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::clipboard::{parse_clipboard, truncate_clipboard, ClipboardInput};
+#[cfg(target_os = "linux")]
+use crate::wayland::is_wayland_session;
+use crate::wayland::{WaylandOrPlain, WlPasteSource};
 
 pub const POLL_INTERVAL: Duration = Duration::from_millis(100);
 /// Time given to the game to update the clipboard after F3+C when the alt clipboard reader is used.
@@ -29,6 +32,30 @@ impl ClipboardTextSource for ArboardClipboard {
     fn get_text(&mut self) -> Option<String> {
         self.0.get_text().ok()
     }
+}
+
+impl<S: ClipboardTextSource> ClipboardTextSource for Option<S> {
+    fn get_text(&mut self) -> Option<String> {
+        self.as_mut()?.get_text()
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn wl_paste_source() -> Option<WlPasteSource> {
+    let wayland = is_wayland_session(
+        std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
+        std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+    );
+    if wayland {
+        WlPasteSource::watch_clipboard().ok()
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn wl_paste_source() -> Option<WlPasteSource> {
+    None
 }
 
 /// One iteration of the Java polling loop, minus the loop itself.
@@ -120,8 +147,18 @@ impl ClipboardReader {
     }
 
     /// Spawns a reader on the system clipboard.
+    ///
+    /// On a Linux Wayland session this follows the clipboard through `wl-paste --watch` (see [`crate::wayland`])
+    /// when that is installed, and polls it like everywhere else otherwise.
     pub fn spawn_system(alt_clipboard_reader: bool) -> (Self, Receiver<ClipboardInput>) {
-        Self::spawn(|| ArboardClipboard::new().ok(), alt_clipboard_reader)
+        Self::spawn(
+            || {
+                let wl_paste = wl_paste_source();
+                let plain = ArboardClipboard::new().ok();
+                (wl_paste.is_some() || plain.is_some()).then(|| WaylandOrPlain::new(wl_paste, plain))
+            },
+            alt_clipboard_reader,
+        )
     }
 
     pub fn force_read(&self) {

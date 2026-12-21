@@ -150,6 +150,9 @@ impl ChildWindows {
                 }
             }
             SettingsEvent::SetLanguage(tag) => lock(&self.core).set_language(&tag),
+            SettingsEvent::RestoreCalibration(index) => {
+                lock(&self.core).restore_calibration(index);
+            }
         }
     }
 

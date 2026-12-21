@@ -547,6 +547,8 @@ impl CalibrationWizard {
                         ci_lower: estimate.lower,
                         ci_upper: estimate.upper,
                         crosshair_correction,
+                        previous_sigma: None,
+                        previous_crosshair_correction: None,
                     },
                 });
             }

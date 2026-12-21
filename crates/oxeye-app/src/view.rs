@@ -188,7 +188,9 @@ fn throw_rows(model: &ModelState) -> Vec<ov::ThrowRow> {
             x: t.x,
             z: t.z,
             angle_without_correction: t.horizontal_angle_without_correction,
-            correction: if display_increments {
+            correction: if display_increments && t.correction_half_steps != 0 {
+                ov::Correction::HalfIncrements(2 * t.correction_increments + t.correction_half_steps)
+            } else if display_increments {
                 ov::Correction::Increments(t.correction_increments)
             } else {
                 ov::Correction::Degrees(t.correction)
@@ -207,7 +209,9 @@ fn blind_evaluation_is_excellent(evaluation: BlindEvaluation) -> bool {
 fn main_content(model: &ModelState, aa_rows: &[AaRowView], i18n: &I18n) -> ov::MainContent {
     match model.result_type() {
         ResultType::None => ov::MainContent::Idle,
-        ResultType::Failed => ov::MainContent::Failed,
+        ResultType::Failed => ov::MainContent::Failed {
+            too_far: model.failure_reason() == Some(oxeye_core::calculator::FailureReason::TooFar),
+        },
         ResultType::Triangulation => {
             let player = model.player_position();
             let predictions = model.calculator_result().map(|r| r.top_predictions()).unwrap_or_default();
@@ -402,6 +406,8 @@ pub fn correction_text(correction: ov::Correction) -> Option<(String, bool)> {
     match correction {
         ov::Correction::None | ov::Correction::Increments(0) => None,
         ov::Correction::Increments(n) => Some((format!("{n:+}"), n > 0)),
+        ov::Correction::HalfIncrements(0) => None,
+        ov::Correction::HalfIncrements(halves) => Some((format!("{:+.1}", f64::from(halves) / 2.0), halves > 0)),
         ov::Correction::Degrees(d) if d.abs() < 1e-7 => None,
         ov::Correction::Degrees(d) => {
             let two = two_decimals(d);

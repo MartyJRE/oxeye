@@ -43,4 +43,14 @@ mod tests {
         assert_eq!(McVersion::from_version_string(""), None);
         assert_eq!(McVersion::from_version_string("1.x"), None);
     }
+
+    #[test]
+    fn year_based_versions_are_post_119() {
+        for version in ["26.1", "26.1.1", "26.1.2", "26.2", "26.10", "27.1"] {
+            assert_eq!(McVersion::from_version_string(version), Some(McVersion::Post119), "{version}");
+        }
+        assert_eq!(McVersion::from_version_string("1.21.4"), Some(McVersion::Post119));
+        assert_eq!(McVersion::from_version_string("1.18.2"), Some(McVersion::Pre119));
+        assert_eq!(McVersion::from_version_string("1.8.9"), Some(McVersion::Pre119));
+    }
 }

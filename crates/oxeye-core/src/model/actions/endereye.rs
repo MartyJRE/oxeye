@@ -41,11 +41,17 @@ impl Action for RemoveEnderEyeThrowAction {
 
 pub struct ChangeLastAngleAction {
     pub correction_increments: i32,
+    /// Added on top, counted in halves of a step.
+    pub half_steps: i32,
 }
 
 impl ChangeLastAngleAction {
     pub fn new(correction_increments: i32) -> Self {
-        Self { correction_increments }
+        Self { correction_increments, half_steps: 0 }
+    }
+
+    pub fn half_steps(half_steps: i32) -> Self {
+        Self { correction_increments: 0, half_steps }
     }
 }
 
@@ -54,7 +60,22 @@ impl Action for ChangeLastAngleAction {
         if *ctx.state.locked.get() {
             return;
         }
-        change_last_angle(&mut ctx.state.throw_set, ctx.preferences, self.correction_increments);
+        change_last_angle_by(&mut ctx.state.throw_set, ctx.preferences, self.correction_increments, self.half_steps);
+    }
+}
+
+/// Removes every throw but the last. Does nothing with fewer than two throws.
+pub struct KeepOnlyMostRecentThrowAction;
+
+impl Action for KeepOnlyMostRecentThrowAction {
+    fn execute(&self, ctx: &mut ActionContext) {
+        if *ctx.state.locked.get() {
+            return;
+        }
+        let Some(&last) = ctx.state.throw_set.last() else { return };
+        if ctx.state.throw_set.len() > 1 {
+            let _ = ctx.state.throw_set.set(&[last]);
+        }
     }
 }
 
@@ -64,11 +85,28 @@ pub fn change_last_angle(
     preferences: &Preferences,
     correction_increments: i32,
 ) {
+    change_last_angle_by(throws, preferences, correction_increments, 0);
+}
+
+/// Adjusts the last throw by whole steps and half steps; the step is the one of the adjustment type, including
+/// the tall resolution step from the throw's own game view.
+pub fn change_last_angle_by(
+    throws: &mut ListComponent<EnderEyeThrow>,
+    preferences: &Preferences,
+    correction_increments: i32,
+    half_steps: i32,
+) {
     let Some(&last_throw) = throws.last() else { return };
-    let new_correction =
-        last_throw.correction + angle_correction_amount_in_degrees(preferences, &last_throw, correction_increments);
-    let new_throw =
-        last_throw.with_correction(new_correction, last_throw.correction_increments + correction_increments);
+    let step = angle_step_in_degrees(preferences, &last_throw);
+    let mut amount = step * f64::from(correction_increments);
+    if half_steps != 0 {
+        amount += step * 0.5 * f64::from(half_steps);
+    }
+    let new_throw = last_throw.with_half_step_correction(
+        last_throw.correction + amount,
+        last_throw.correction_increments + correction_increments,
+        last_throw.correction_half_steps + half_steps,
+    );
     let last = throws.len() - 1;
     throws.replace_at(last, new_throw);
 }
@@ -93,20 +131,15 @@ pub fn tall_step_degrees(fov_degrees: f64, height: f64, vertical_angle: f64) -> 
     math::atan(2.0 * math::tan(fov_degrees / 2.0 * to_rad) / height) / math::cos(vertical_angle * to_rad) / to_rad
 }
 
-fn angle_correction_amount_in_degrees(
-    preferences: &Preferences,
-    throw: &EnderEyeThrow,
-    correction_increments: i32,
-) -> f64 {
-    let change = match preferences.angle_adjustment_type {
+fn angle_step_in_degrees(preferences: &Preferences, throw: &EnderEyeThrow) -> f64 {
+    match preferences.angle_adjustment_type {
         AngleAdjustmentType::Tall => {
             let (fov, height) = effective_game_view(preferences, throw);
             tall_step_degrees(fov, height, throw.vertical_angle)
         }
         AngleAdjustmentType::Custom => preferences.custom_adjustment,
         AngleAdjustmentType::Subpixel => 0.01,
-    };
-    change * f64::from(correction_increments)
+    }
 }
 
 pub struct ToggleAltStdOnLastThrowAction;
@@ -209,7 +242,7 @@ mod tests {
     fn the_step_uses_the_values_stored_on_the_throw() {
         let prefs = Preferences { angle_adjustment_type: AngleAdjustmentType::Tall, ..Preferences::default() };
         let t = throw(-30.0, DetectedGameView { height: Some(8192.0), fov: Some(30.0) });
-        let step = angle_correction_amount_in_degrees(&prefs, &t, 2);
+        let step = angle_step_in_degrees(&prefs, &t) * 2.0;
         assert_eq!(step, 2.0 * tall_step_degrees(30.0, 8192.0, -30.0));
     }
 }
