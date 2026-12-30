@@ -11,11 +11,11 @@ public class MissedKeyDetectorTests {
 	private boolean pressKey(boolean isHookWorking) {
 		time += 1000;
 		boolean hasStopped = detector.hasHookStopped(time, true);
-		if (isHookWorking)
-			detector.onHookEvent(time + 20);
-		for (int i = 0; i < 20; i++) {
+		for (int i = 0; i < 50; i++) {
 			time += 50;
-			hasStopped |= detector.hasHookStopped(time, i < 2);
+			if (isHookWorking && i == 30)
+				detector.onHookEvent(time);
+			hasStopped |= detector.hasHookStopped(time, false);
 		}
 		return hasStopped;
 	}

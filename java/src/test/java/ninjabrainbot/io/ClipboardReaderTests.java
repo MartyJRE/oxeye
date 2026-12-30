@@ -88,7 +88,37 @@ public class ClipboardReaderTests {
 	}
 
 	@Test
+	void textThatArrivesAfterTheChangeWasCountedIsRead() {
+		clipboardReader.clipboardText().subscribe(received::add);
+		changeCount = 1L;
+		clipboardReader.poll();
+		copy("a");
+		clipboardReader.poll();
+		Assertions.assertEquals(Collections.singletonList("a"), received);
+	}
+
+	@Test
+	void contentThatIsNotTextIsNotReadForever() {
+		changeCount = 1L;
+		for (int i = 0; i < 100; i++)
+			clipboardReader.poll();
+		Assertions.assertTrue(clipboard.reads < 10);
+	}
+
+	@Test
+	void copyThatIsCountedTwiceIsReadOnce() {
+		clipboardReader.clipboardText().subscribe(received::add);
+		changeCount = 1L;
+		copy("a");
+		clipboardReader.poll();
+		changeCount = 2L;
+		clipboardReader.poll();
+		Assertions.assertEquals(Collections.singletonList("a"), received);
+	}
+
+	@Test
 	void sameTextCopiedAgainIsReadAgain() {
+		clipboardReader.minMillisBetweenSameText = 0;
 		clipboardReader.clipboardText().subscribe(received::add);
 		changeCount = 1L;
 		copy("a");
