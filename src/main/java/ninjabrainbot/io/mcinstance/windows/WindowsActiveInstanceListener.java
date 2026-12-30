@@ -13,14 +13,16 @@ import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.mcinstance.IMinecraftWorldFile;
+import ninjabrainbot.io.mcinstance.IdentificationAttempts;
 import ninjabrainbot.io.mcinstance.MinecraftDirectoryResolver;
 import ninjabrainbot.io.mcinstance.MinecraftInstance;
 import ninjabrainbot.io.mcinstance.SavesReader;
 import ninjabrainbot.io.preferences.enums.McVersion;
+import ninjabrainbot.util.Logger;
 
 public class WindowsActiveInstanceListener implements IActiveInstanceProvider, Runnable {
 
-	private int lastForegroundWindowProcessId = -1;
+	private final IdentificationAttempts identificationAttempts = new IdentificationAttempts();
 
 	private final HashMap<String, MinecraftInstance> minecraftInstances;
 	private final ObservableField<MinecraftInstance> activeMinecraftInstance;
@@ -41,8 +43,12 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	@Override
 	public void run() {
 		while (true) {
-			savesReader.pollEvents();
-			pollForegroundWindow();
+			try {
+				savesReader.pollEvents();
+				pollForegroundWindow();
+			} catch (RuntimeException e) {
+				Logger.log("Failed to poll the active Minecraft instance: " + e);
+			}
 			try {
 				Thread.sleep(500);
 			} catch (InterruptedException e) {
@@ -77,17 +83,17 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 			return;
 
 		int processId = getWindowProcessId(foregroundWindowHandle);
-		if (lastForegroundWindowProcessId == processId)
-			return;
-		lastForegroundWindowProcessId = processId;
-
 		String windowTitle = getWindowTitle(foregroundWindowHandle);
+		if (!identificationAttempts.shouldIdentify(processId, windowTitle))
+			return;
+
 		if (!isWindowMinecraft(foregroundWindowHandle, windowTitle))
 			return;
 
 		String minecraftDirectory = getMinecraftDirectoryFromProcessId(processId);
 		if (minecraftDirectory == null)
 			return;
+		identificationAttempts.setIdentified();
 
 		if (!minecraftInstances.containsKey(minecraftDirectory))
 			minecraftInstances.put(minecraftDirectory, new MinecraftInstance(minecraftDirectory));

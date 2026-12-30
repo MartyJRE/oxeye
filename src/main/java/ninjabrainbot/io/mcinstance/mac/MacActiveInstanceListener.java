@@ -8,9 +8,11 @@ import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.mcinstance.IMinecraftWorldFile;
+import ninjabrainbot.io.mcinstance.IdentificationAttempts;
 import ninjabrainbot.io.mcinstance.MinecraftInstance;
 import ninjabrainbot.io.mcinstance.SavesReader;
 import ninjabrainbot.io.preferences.enums.McVersion;
+import ninjabrainbot.util.Logger;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -25,7 +27,7 @@ import static com.sun.jna.platform.mac.SystemB.INT_SIZE;
 
 public class MacActiveInstanceListener implements IActiveInstanceProvider, Runnable {
 
-	private int lastForegroundPid = -1;
+	private final IdentificationAttempts identificationAttempts = new IdentificationAttempts();
 	private final HashMap<String, MinecraftInstance> minecraftInstances;
 	private final ObservableField<MinecraftInstance> activeMinecraftInstance;
 	private final SavesReader savesReader;
@@ -43,8 +45,12 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 	@Override
 	public void run() {
 		while (true) {
-			savesReader.pollEvents();
-			pollForegroundWindow();
+			try {
+				savesReader.pollEvents();
+				pollForegroundWindow();
+			} catch (RuntimeException e) {
+				Logger.log("Failed to poll the active Minecraft instance: " + e);
+			}
 			try {
 				Thread.sleep(500);
 			} catch (InterruptedException e) {
@@ -226,9 +232,8 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 		Integer pid = getFrontmostProcessPid();
 		if (pid == null || pid <= 0)
 			return;
-		if (pid == lastForegroundPid)
+		if (!identificationAttempts.shouldIdentify(pid, null))
 			return;
-		lastForegroundPid = pid;
 
 		if (!isJavaProcess(pid))
 			return;
@@ -236,6 +241,7 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 		String minecraftDirectory = getMinecraftDirectoryFromProcessId(pid);
 		if (minecraftDirectory == null || minecraftDirectory.isEmpty())
 			return;
+		identificationAttempts.setIdentified();
 		minecraftInstances.computeIfAbsent(minecraftDirectory, MinecraftInstance::new);
 		MinecraftInstance instance = minecraftInstances.get(minecraftDirectory);
 
