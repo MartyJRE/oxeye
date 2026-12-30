@@ -13,6 +13,8 @@ import ninjabrainbot.io.AutoResetTimer;
 import ninjabrainbot.io.ClipboardReader;
 import ninjabrainbot.io.KeyboardListener;
 import ninjabrainbot.io.api.NinjabrainBotHttpServer;
+import ninjabrainbot.io.gameview.IGameViewProvider;
+import ninjabrainbot.io.gameview.SystemGameViewProvider;
 import ninjabrainbot.io.mcinstance.ActiveInstanceProviderFactory;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.overlay.NinjabrainBotOverlayImageWriter;
@@ -54,6 +56,7 @@ public class GUI {
 
 	private ClipboardReader clipboardReader;
 	private IActiveInstanceProvider activeInstanceProvider;
+	private IGameViewProvider gameViewProvider;
 	private AutoResetTimer autoResetTimer;
 
 	private StyleManager styleManager;
@@ -95,6 +98,9 @@ public class GUI {
 		Progress.setTask("Starting instance listener", 0.03f);
 		Profiler.start("Init instance listener");
 		activeInstanceProvider = ActiveInstanceProviderFactory.createPlatformSpecificActiveInstanceProvider();
+		SystemGameViewProvider systemGameViewProvider = new SystemGameViewProvider(activeInstanceProvider, preferences.autoDetectGameView);
+		systemGameViewProvider.start();
+		gameViewProvider = systemGameViewProvider;
 
 		Profiler.stop();
 	}
@@ -182,9 +188,13 @@ public class GUI {
 		Profiler.stop();
 	}
 
+	public IGameViewProvider getGameViewProvider() {
+		return gameViewProvider;
+	}
+
 	private OptionsFrame getOrCreateOptionsFrame() {
 		if (optionsFrame == null) {
-			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider));
+			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider, gameViewProvider));
 			styleManager.init();
 		}
 		return optionsFrame;

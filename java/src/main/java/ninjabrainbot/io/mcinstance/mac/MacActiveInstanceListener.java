@@ -7,6 +7,7 @@ import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
+import ninjabrainbot.io.gameview.WindowHeight;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.mcinstance.IMinecraftWorldFile;
 import ninjabrainbot.io.mcinstance.IdentificationAttempts;
@@ -29,6 +30,7 @@ import static com.sun.jna.platform.mac.SystemB.INT_SIZE;
 public class MacActiveInstanceListener implements IActiveInstanceProvider, Runnable {
 
 	private final IdentificationAttempts identificationAttempts = new IdentificationAttempts();
+	private volatile int gameProcessId = -1;
 	private final HashMap<String, MinecraftInstance> minecraftInstances;
 	private final ObservableField<MinecraftInstance> activeMinecraftInstance;
 	private final SavesReader savesReader;
@@ -230,6 +232,12 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 		return null;
 	}
 
+	@Override
+	public WindowHeight readGameWindowHeight() {
+		int pid = gameProcessId;
+		return pid == -1 ? null : MacWindowSize.readHeight(pid);
+	}
+
 	private void pollForegroundWindow() {
 		Integer pid = getFrontmostProcessPid();
 		if (pid == null || pid <= 0)
@@ -252,6 +260,7 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 			McVersion parsedVersion = getMinecraftVersion(pid);
 			instance.setMcVersion(parsedVersion);
 		}
+		gameProcessId = pid;
 		activeMinecraftInstance.set(instance);
 	}
 

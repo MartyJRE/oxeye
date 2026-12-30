@@ -33,6 +33,7 @@ import ninjabrainbot.io.preferences.enums.SizeSetting;
 import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.information.InformationMessageList;
 import ninjabrainbot.model.input.ButtonInputHandler;
+import ninjabrainbot.util.FakeGameViewProvider;
 import ninjabrainbot.util.FakeUpdateChecker;
 import ninjabrainbot.util.I18n;
 import ninjabrainbot.util.Logger;
@@ -122,7 +123,7 @@ public class UiCheck {
 		builder.preferences.useAltStd.set(true);
 		StyleManager styleManager = createStyleManager(builder, size);
 		MockedInstanceProvider instanceProvider = new MockedInstanceProvider();
-		OptionsFrame frame = new OptionsFrame(styleManager, builder.preferences, builder.createCalibratorFactory(), instanceProvider, builder.actionExecutor, new DebugReport(builder.preferences, builder.dataState, instanceProvider));
+		OptionsFrame frame = new OptionsFrame(styleManager, builder.preferences, builder.createCalibratorFactory(), instanceProvider, builder.actionExecutor, new DebugReport(builder.preferences, builder.dataState, instanceProvider, new FakeGameViewProvider()));
 		frame.addNotify();
 		styleManager.init();
 		checkTabs(frame, frame.getContentPane(), size + " settings");

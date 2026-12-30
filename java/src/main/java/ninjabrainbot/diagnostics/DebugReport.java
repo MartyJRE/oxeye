@@ -10,6 +10,7 @@ import java.util.Locale;
 
 import com.github.kwhat.jnativehook.GlobalScreen;
 import ninjabrainbot.Main;
+import ninjabrainbot.io.gameview.IGameViewProvider;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.mcinstance.MinecraftInstance;
 import ninjabrainbot.io.preferences.BooleanPreference;
@@ -32,8 +33,10 @@ public class DebugReport {
 	private final NinjabrainBotPreferences preferences;
 	private final IDataState dataState;
 	private final IActiveInstanceProvider activeInstanceProvider;
+	private final IGameViewProvider gameViewProvider;
 
-	public DebugReport(NinjabrainBotPreferences preferences, IDataState dataState, IActiveInstanceProvider activeInstanceProvider) {
+	public DebugReport(NinjabrainBotPreferences preferences, IDataState dataState, IActiveInstanceProvider activeInstanceProvider, IGameViewProvider gameViewProvider) {
+		this.gameViewProvider = gameViewProvider;
 		this.preferences = preferences;
 		this.dataState = dataState;
 		this.activeInstanceProvider = activeInstanceProvider;
@@ -101,6 +104,7 @@ public class DebugReport {
 		lines.add("Boat: " + dataState.boatDataState().boatState().get() + ", angle " + dataState.boatDataState().boatAngle().get());
 		MinecraftInstance instance = activeInstanceProvider.activeMinecraftInstance().get();
 		lines.add("Minecraft: " + (instance == null ? "not detected" : instance.minecraftDirectory + ", version " + instance.getMcVersion() + ", ranked " + instance.isRanked));
+		lines.add("Game view: " + gameViewProvider.current() + ", display height " + gameViewProvider.displayHeight());
 		lines.add("World: " + activeInstanceProvider.activeMinecraftWorld().get());
 		return String.join("\n", lines);
 	}

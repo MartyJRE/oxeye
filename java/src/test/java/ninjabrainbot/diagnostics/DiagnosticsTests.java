@@ -5,6 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import ninjabrainbot.integrationtests.IntegrationTestBuilder;
+import ninjabrainbot.io.gameview.GameView;
+import ninjabrainbot.util.FakeGameViewProvider;
 import ninjabrainbot.util.Logger;
 import ninjabrainbot.util.MockedInstanceProvider;
 import org.junit.jupiter.api.Test;
@@ -24,11 +26,12 @@ public class DiagnosticsTests {
 			builder.setClipboard("/execute in minecraft:overworld run tp @s 1477.68 70.00 -211.29 -103.76 -31.31");
 			builder.setClipboard("my secret password");
 			Logger.log("Found " + System.getProperty("user.home") + File.separator + "instances");
-			String report = new DebugReport(builder.preferences, builder.dataState, new MockedInstanceProvider()).create();
+			String report = new DebugReport(builder.preferences, builder.dataState, new MockedInstanceProvider(), new FakeGameViewProvider(new GameView(16384.0, true, 30.0, null, null), 1080.0)).create();
 			assertTrue(report.contains("Eye throws: 1"), report);
 			assertTrue(report.contains("run tp @s 1477.68"), report);
 			assertTrue(report.contains("not from Minecraft (18 characters)"), report);
 			assertTrue(report.contains("sigma = 0.1"), report);
+			assertTrue(report.contains("Game view: height 16384.0, FOV 30.0"), report);
 			assertTrue(report.contains("Clipboard checked: "), report);
 			assertFalse(report.contains("Failed: "), report);
 			assertFalse(report.contains("secret"), report);
