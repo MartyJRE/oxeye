@@ -16,11 +16,16 @@ import ninjabrainbot.util.Logger;
 
 public class ClipboardReader implements IClipboardProvider, Runnable {
 
+	private static final int MAX_READS_WITHOUT_TEXT = 5;
+
 	private final NinjabrainBotPreferences preferences;
 
 	final Clipboard clipboard;
 	private final Supplier<Long> changeCountSupplier;
 	private Long lastReadChangeCount;
+	private int readsWithoutText = 0;
+	private long lastTextTime = Long.MIN_VALUE / 2;
+	int minMillisBetweenSameText = 500;
 	private String lastClipboardString;
 
 	private final AtomicBoolean forceReadLater;
@@ -93,14 +98,24 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 		} catch (IllegalStateException | IOException e) {
 			return false;
 		}
-		lastReadChangeCount = changeCount;
-		if (text == null)
+		if (text == null) {
+			// On macOS the text can arrive after the change is counted. Other content, such as images, is not read again forever.
+			if (++readsWithoutText >= MAX_READS_WITHOUT_TEXT) {
+				readsWithoutText = 0;
+				lastReadChangeCount = changeCount;
+			}
 			return true;
+		}
+		readsWithoutText = 0;
+		lastReadChangeCount = changeCount;
 
 		if (text.length() > 1000)
 			text = text.substring(0, 1000);
-		// The same text again is a new F3+C if the clipboard was written again, e.g. after a reset
-		if (changeCount != null || !lastClipboardString.equals(text)) {
+		// The same text again is a new F3+C if the clipboard was written again, e.g. after a reset. One copy can be counted several times.
+		long time = System.nanoTime() / 1_000_000;
+		boolean isCopiedAgain = changeCount != null && time - lastTextTime >= minMillisBetweenSameText;
+		if (isCopiedAgain || !lastClipboardString.equals(text)) {
+			lastTextTime = time;
 			lastClipboardString = text;
 			clipboardString.setAndAlwaysNotifySubscribers(text);
 		}
