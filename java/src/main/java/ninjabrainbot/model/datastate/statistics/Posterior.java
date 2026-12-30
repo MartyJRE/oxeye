@@ -1,17 +1,24 @@
 package ninjabrainbot.model.datastate.statistics;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import ninjabrainbot.event.IReadOnlyList;
 import ninjabrainbot.io.preferences.enums.McVersion;
 import ninjabrainbot.model.datastate.divine.IDivineContext;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.datastate.stronghold.Chunk;
 import ninjabrainbot.model.datastate.stronghold.Ring;
 import ninjabrainbot.model.datastate.stronghold.StrongholdConstants;
+import ninjabrainbot.model.environmentstate.RobustModelSettings;
 import ninjabrainbot.model.environmentstate.StandardDeviationSettings;
 import ninjabrainbot.util.Coords;
 
@@ -23,6 +30,7 @@ public class Posterior {
 	private boolean firstThrowTooFarAway = false;
 
 	final ArrayList<Chunk> chunks;
+	private final List<MismeasureProbability> mismeasureProbabilities = new ArrayList<>();
 
 	public Posterior(IReadOnlyList<IEnderEyeThrow> eyeThrows, IDivineContext divineContext, StandardDeviationSettings standardDeviationSettings, boolean useAdvStatistics, McVersion version) {
 		this.standardDeviationSettings = standardDeviationSettings;
@@ -60,6 +68,135 @@ public class Posterior {
 		}
 		if (useAdvStatistics)
 			closestStrongholdCondition(eyeThrows.get(0), 0.001);
+	}
+
+	private Posterior(StandardDeviationSettings standardDeviationSettings, McVersion version) {
+		this.standardDeviationSettings = standardDeviationSettings;
+		this.version = version;
+		chunks = new ArrayList<>();
+	}
+
+	/**
+	 * Tolerates mismeasured throws. The error of each throw follows a mix of its normal distribution and a much wider one, and the
+	 * candidates are taken from the directions of all throws, so a mismeasured first throw cannot hide the stronghold.
+	 */
+	public static Posterior createRobust(IReadOnlyList<IEnderEyeThrow> eyeThrows, IDivineContext divineContext, StandardDeviationSettings standardDeviationSettings, boolean useAdvStatistics, McVersion version, RobustModelSettings robustSettings) {
+		Posterior posterior = new Posterior(standardDeviationSettings, version);
+		posterior.calculateRobust(eyeThrows, divineContext, useAdvStatistics, robustSettings);
+		return posterior;
+	}
+
+	private void calculateRobust(IReadOnlyList<IEnderEyeThrow> eyeThrows, IDivineContext divineContext, boolean useAdvStatistics, RobustModelSettings robustSettings) {
+		IEnderEyeThrow firstThrow = eyeThrows.get(0);
+		double px = firstThrow.xInOverworld();
+		double pz = firstThrow.zInOverworld();
+		double maxDist = StrongholdConstants.getMaxDistance(px, pz) / 16.0;
+		if (maxDist * firstThrow.getStandardDeviation(standardDeviationSettings) > 1000) {
+			firstThrowTooFarAway = true;
+			return;
+		}
+
+		List<Chunk> candidates = getCandidatesInDirectionOfAnyThrow(eyeThrows, divineContext);
+		// Weights are logarithmic until all throws are included, since the product of several unlikely errors is too small for a double
+		double[] logWeights = new double[candidates.size()];
+		boolean hasCandidates = false;
+		for (int k = 0; k < logWeights.length; k++) {
+			Chunk chunk = candidates.get(k);
+			double dx = chunk.x - px / 16.0;
+			double dz = chunk.z - pz / 16.0;
+			boolean isPossible = chunk.weight > 0 && dx * dx + dz * dz <= maxDist * maxDist;
+			logWeights[k] = isPossible ? Math.log(chunk.weight) : Double.NEGATIVE_INFINITY;
+			hasCandidates |= chunk.weight > 0;
+		}
+		// Probability that a throw is mismeasured if the stronghold is in a chunk, by throw and chunk
+		double[][] mismeasured = new double[eyeThrows.size()][];
+		for (int i = 0; i < mismeasured.length; i++)
+			mismeasured[i] = addLogLikelihoods(logWeights, candidates, eyeThrows.get(i), robustSettings);
+
+		double maxLogWeight = Arrays.stream(logWeights).max().orElse(Double.NEGATIVE_INFINITY);
+		firstThrowTooFarAway = hasCandidates ? maxLogWeight == Double.NEGATIVE_INFINITY : isOutsideAllRings(px / 16.0, pz / 16.0);
+		for (int k = 0; k < logWeights.length; k++)
+			candidates.get(k).weight = Double.isInfinite(maxLogWeight) || Double.isNaN(maxLogWeight) ? 0 : Math.exp(logWeights[k] - maxLogWeight);
+
+		// Sorted here, so that conditioning on the closest stronghold keeps the order
+		List<Integer> order = IntStream.range(0, candidates.size()).boxed().collect(Collectors.toList());
+		order.sort((k1, k2) -> Double.compare(candidates.get(k2).weight, candidates.get(k1).weight));
+		order.forEach(k -> chunks.add(candidates.get(k)));
+		normalize();
+		if (useAdvStatistics)
+			closestStrongholdCondition(firstThrow, 0.001);
+
+		int mostProbable = -1;
+		for (int j = 0; j < chunks.size(); j++) {
+			if (mostProbable == -1 || Double.compare(chunks.get(mostProbable).weight, chunks.get(j).weight) < 0)
+				mostProbable = j;
+		}
+		for (double[] mismeasuredByChunk : mismeasured) {
+			double overall = 0;
+			for (int j = 0; j < chunks.size(); j++)
+				overall += chunks.get(j).weight * mismeasuredByChunk[order.get(j)];
+			mismeasureProbabilities.add(new MismeasureProbability(overall, mostProbable == -1 ? 0 : mismeasuredByChunk[order.get(mostProbable)]));
+		}
+	}
+
+	private List<Chunk> getCandidatesInDirectionOfAnyThrow(IReadOnlyList<IEnderEyeThrow> eyeThrows, IDivineContext divineContext) {
+		List<Chunk> candidates = new ArrayList<>();
+		Set<Long> includedCoords = new HashSet<>();
+		for (IEnderEyeThrow t : eyeThrows) {
+			double tolerance = Math.min(1.0, 30 * t.getStandardDeviation(standardDeviationSettings)) / 180.0 * Math.PI;
+			for (Chunk c : new RayApproximatedPrior(t, tolerance, divineContext, version).getChunks()) {
+				if (includedCoords.add((long) c.x << 32 | c.z & 0xFFFFFFFFL))
+					candidates.add(c.clone());
+			}
+		}
+		return candidates;
+	}
+
+	/**
+	 * Returns the probability that the throw is mismeasured, for each chunk.
+	 */
+	private double[] addLogLikelihoods(double[] logWeights, List<Chunk> candidates, IEnderEyeThrow t, RobustModelSettings robustSettings) {
+		double[] mismeasured = new double[logWeights.length];
+		double sigma = t.getStandardDeviation(standardDeviationSettings);
+		double wideSigma = Math.max(robustSettings.wideSigmaMultiple * sigma, robustSettings.minWideSigma);
+		boolean isTrusted = t.trust() == ThrowTrust.TRUSTED;
+		for (int k = 0; k < logWeights.length; k++) {
+			if (logWeights[k] == Double.NEGATIVE_INFINITY)
+				continue;
+			Chunk chunk = candidates.get(k);
+			double error = getAngleError(chunk, t);
+			double logGood = logNormalDensity(error, sigma * sigma + getVarianceFromPositionImprecision(chunk, t));
+			if (isTrusted) {
+				logWeights[k] += logGood;
+				continue;
+			}
+			double logWide = logOfSum(Math.log(robustSettings.wideShare) + logNormalDensity(error, wideSigma * wideSigma), Math.log(1.0 - robustSettings.wideShare) - Math.log(360.0));
+			double logMeasured = Math.log(1.0 - robustSettings.mismeasureProbability) + logGood;
+			double logMismeasured = Math.log(robustSettings.mismeasureProbability) + logWide;
+			double logLikelihood = logOfSum(logMeasured, logMismeasured);
+			logWeights[k] += logLikelihood;
+			double probability = Math.exp(logMismeasured - logLikelihood);
+			mismeasured[k] = Double.isNaN(probability) ? 0 : probability;
+		}
+		return mismeasured;
+	}
+
+	private static double logNormalDensity(double error, double variance) {
+		return -error * error / (2 * variance) - 0.5 * Math.log(2 * Math.PI * variance);
+	}
+
+	private static double logOfSum(double logA, double logB) {
+		double max = Math.max(logA, logB);
+		if (max == Double.NEGATIVE_INFINITY)
+			return max;
+		return max + Math.log(Math.exp(logA - max) + Math.exp(logB - max));
+	}
+
+	/**
+	 * One for each throw with the robust model, empty with the classic one.
+	 */
+	public List<MismeasureProbability> getMismeasureProbabilities() {
+		return mismeasureProbabilities;
 	}
 
 	public void condition(IEnderEyeThrow t) {
@@ -105,15 +242,24 @@ public class Posterior {
 	}
 
 	private void updateConditionalProbability(Chunk chunk, IEnderEyeThrow t) {
+		double delta = getAngleError(chunk, t);
+		double s1 = t.getStandardDeviation(standardDeviationSettings);
+		double v = s1 * s1 + getVarianceFromPositionImprecision(chunk, t);
+		chunk.weight *= Math.exp(-delta * delta / (2 * v));
+	}
+
+	private double getAngleError(Chunk chunk, IEnderEyeThrow t) {
 		double deltax = chunk.x * 16 + StrongholdConstants.getStrongholdChunkCoord(version) - t.xInOverworld();
 		double deltaz = chunk.z * 16 + StrongholdConstants.getStrongholdChunkCoord(version) - t.zInOverworld();
 		double gamma = -180 / Math.PI * Math.atan2(deltax, deltaz); // mod 360 necessary?
 		double delta = Math.abs((gamma - t.horizontalAngle()) % 360.0);
-		delta = Math.min(delta, 360.0 - delta);
-		double s1 = t.getStandardDeviation(standardDeviationSettings);
-		double v2 = getVarianceFromPositionImprecision(deltax * deltax + deltaz * deltaz, t.xInOverworld(), t.zInOverworld());
-		double v = s1 * s1 + v2;
-		chunk.weight *= Math.exp(-delta * delta / (2 * v));
+		return Math.min(delta, 360.0 - delta);
+	}
+
+	private double getVarianceFromPositionImprecision(Chunk chunk, IEnderEyeThrow t) {
+		double deltax = chunk.x * 16 + StrongholdConstants.getStrongholdChunkCoord(version) - t.xInOverworld();
+		double deltaz = chunk.z * 16 + StrongholdConstants.getStrongholdChunkCoord(version) - t.zInOverworld();
+		return getVarianceFromPositionImprecision(deltax * deltax + deltaz * deltaz, t.xInOverworld(), t.zInOverworld());
 	}
 
 	private double getVarianceFromPositionImprecision(double distance2, double throwX, double throwZ) {

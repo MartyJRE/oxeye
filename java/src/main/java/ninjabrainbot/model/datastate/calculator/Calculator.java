@@ -3,9 +3,11 @@ package ninjabrainbot.model.datastate.calculator;
 import java.util.ArrayList;
 import java.util.List;
 
+import ninjabrainbot.event.ArrayListImplementingReadOnlyList;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.IReadOnlyList;
 import ninjabrainbot.io.preferences.enums.McVersion;
+import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.model.datastate.blind.BlindPosition;
 import ninjabrainbot.model.datastate.blind.BlindResult;
 import ninjabrainbot.model.datastate.common.IPlayerPosition;
@@ -19,6 +21,7 @@ import ninjabrainbot.model.datastate.stronghold.Chunk;
 import ninjabrainbot.model.datastate.stronghold.Ring;
 import ninjabrainbot.model.datastate.stronghold.StrongholdConstants;
 import ninjabrainbot.model.environmentstate.CalculatorSettings;
+import ninjabrainbot.model.environmentstate.RobustModelSettings;
 import ninjabrainbot.model.environmentstate.StandardDeviationSettings;
 import ninjabrainbot.util.Coords;
 import ninjabrainbot.util.Logger;
@@ -29,30 +32,39 @@ public class Calculator implements ICalculator {
 	private final int numberOfReturnedPredictions;
 	private final boolean useAdvancedStatistics;
 	private final McVersion mcVersion;
+	private final StrongholdModelType strongholdModel;
 	private final StandardDeviationSettings standardDeviationSettings;
 
 	public Calculator(CalculatorSettings calculatorSettings, StandardDeviationSettings standardDeviationSettings) {
 		numberOfReturnedPredictions = calculatorSettings.numberOfReturnedPredictions;
 		useAdvancedStatistics = calculatorSettings.useAdvancedStatistics;
 		mcVersion = calculatorSettings.mcVersion;
+		strongholdModel = calculatorSettings.strongholdModel;
 		this.standardDeviationSettings = standardDeviationSettings;
 	}
 
 	@Override
 	public ICalculatorResult triangulate(IReadOnlyList<IEnderEyeThrow> eyeThrows, IObservable<IPlayerPosition> playerPos, IDivineContext divineContext) {
-		if (eyeThrows.size() == 0)
-			return null;
 		long t0 = System.currentTimeMillis();
 		// Calculate posteriors
-		Posterior posterior = new Posterior(eyeThrows, divineContext, standardDeviationSettings, useAdvancedStatistics, mcVersion);
+		Posterior posterior = getPosterior(eyeThrows, divineContext);
+		if (posterior == null)
+			return null;
 		Logger.log("Time to triangulate: " + (System.currentTimeMillis() - t0) / 1000f + " seconds.");
 		return new CalculatorResult(posterior, eyeThrows, playerPos, numberOfReturnedPredictions, mcVersion);
 	}
 
 	public Posterior getPosterior(IReadOnlyList<IEnderEyeThrow> eyeThrows, IDivineContext divineContext) {
-		if (eyeThrows.size() == 0)
+		ArrayListImplementingReadOnlyList<IEnderEyeThrow> usedThrows = new ArrayListImplementingReadOnlyList<>();
+		for (IEnderEyeThrow t : eyeThrows) {
+			if (!t.isIgnored())
+				usedThrows.add(t);
+		}
+		if (usedThrows.size() == 0)
 			return null;
-		return new Posterior(eyeThrows, divineContext, standardDeviationSettings, useAdvancedStatistics, mcVersion);
+		if (strongholdModel == StrongholdModelType.ROBUST)
+			return Posterior.createRobust(usedThrows, divineContext, standardDeviationSettings, useAdvancedStatistics, mcVersion, new RobustModelSettings());
+		return new Posterior(usedThrows, divineContext, standardDeviationSettings, useAdvancedStatistics, mcVersion);
 	}
 
 	@Override

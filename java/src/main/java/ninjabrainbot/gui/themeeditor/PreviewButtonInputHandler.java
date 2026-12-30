@@ -2,6 +2,7 @@ package ninjabrainbot.gui.themeeditor;
 
 import ninjabrainbot.model.datastate.common.StructureInformation;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.input.IButtonInputHandler;
 
 public class PreviewButtonInputHandler implements IButtonInputHandler {
@@ -28,6 +29,10 @@ public class PreviewButtonInputHandler implements IButtonInputHandler {
 
 	@Override
 	public void onRemoveAllAdvancementsStructureButtonPressed(StructureInformation structureInformation) {
+	}
+
+	@Override
+	public void onThrowTrustToggled(IEnderEyeThrow eyeThrow, ThrowTrust trust) {
 	}
 
 }

@@ -8,7 +8,7 @@ import ninjabrainbot.model.environmentstate.StandardDeviationSettings;
  */
 public class NormalEnderEyeThrow extends EnderEyeThrow {
 
-	private final boolean altStandardDeviation;
+	private boolean altStandardDeviation;
 
 	public NormalEnderEyeThrow(IDetailedPlayerPosition detailedPlayerPosition, double crosshairCorrection) {
 		this(detailedPlayerPosition.xInOverworld(), detailedPlayerPosition.zInOverworld(), getCorrectedHorizontalAngle(detailedPlayerPosition.horizontalAngle(), crosshairCorrection),
@@ -21,13 +21,10 @@ public class NormalEnderEyeThrow extends EnderEyeThrow {
 	}
 
 	@Override
-	public IEnderEyeThrow withCorrection(double correction, int correctionIncrements) {
-		return new NormalEnderEyeThrow(x, z, horizontalAngleWithoutCorrection, verticalAngle, correction, correctionIncrements, altStandardDeviation);
-	}
-
-	@Override
 	public IEnderEyeThrow withToggledAltStd() {
-		return new NormalEnderEyeThrow(x, z, horizontalAngleWithoutCorrection, verticalAngle, correction, correctionIncrements, !altStandardDeviation);
+		NormalEnderEyeThrow copy = (NormalEnderEyeThrow) copy();
+		copy.altStandardDeviation = !altStandardDeviation;
+		return copy;
 	}
 
 	@Override

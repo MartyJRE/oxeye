@@ -27,6 +27,18 @@ public interface IEnderEyeThrow extends IOverworldRay, Serializable {
 
 	EnderEyeThrowType getType();
 
+	default ThrowTrust trust() {
+		return ThrowTrust.AUTO;
+	}
+
+	default boolean isIgnored() {
+		return trust() == ThrowTrust.IGNORED;
+	}
+
+	default IEnderEyeThrow withTrust(ThrowTrust trust) {
+		return this;
+	}
+
 	default IPlayerPosition getPlayerPosition() {
 		return new LimitedPlayerPosition(xInOverworld(), zInOverworld(), horizontalAngle(), correctionIncrements());
 	}

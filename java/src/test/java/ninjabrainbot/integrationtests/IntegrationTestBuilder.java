@@ -21,6 +21,7 @@ import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
 import ninjabrainbot.io.preferences.enums.MainViewType;
 import ninjabrainbot.io.preferences.enums.McVersion;
 import ninjabrainbot.io.preferences.enums.StrongholdDisplayType;
+import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.model.ModelState;
 import ninjabrainbot.model.actions.IActionExecutor;
 import ninjabrainbot.model.datastate.IDataState;
@@ -30,6 +31,7 @@ import ninjabrainbot.model.datastate.endereye.CoordinateInputSource;
 import ninjabrainbot.model.datastate.endereye.EnderEyeThrowFactory;
 import ninjabrainbot.model.datastate.endereye.F3IData;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrowFactory;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.domainmodel.IDomainModel;
 import ninjabrainbot.model.environmentstate.IEnvironmentState;
 import ninjabrainbot.model.information.CombinedCertaintyInformationProvider;
@@ -38,6 +40,7 @@ import ninjabrainbot.model.information.McVersionWarningProvider;
 import ninjabrainbot.model.information.MismeasureWarningProvider;
 import ninjabrainbot.model.information.NextThrowDirectionInformationProvider;
 import ninjabrainbot.model.information.PortalLinkingWarningProvider;
+import ninjabrainbot.model.information.SuspectedThrowInformationProvider;
 import ninjabrainbot.model.input.ActiveInstanceInputHandler;
 import ninjabrainbot.model.input.ButtonInputHandler;
 import ninjabrainbot.model.input.F3ILocationInputHandler;
@@ -79,11 +82,17 @@ public class IntegrationTestBuilder {
 	public IntegrationTestBuilder() {
 		Locale.setDefault(Locale.US);
 		preferences = new NinjabrainBotPreferences(new UnsavedPreferences());
+		preferences.strongholdModel.set(StrongholdModelType.CLASSIC);
 		ModelState modelState = new ModelState(preferences);
 		domainModel = modelState.domainModel;
 		actionExecutor = modelState.actionExecutor;
 		environmentState = modelState.environmentState;
 		dataState = modelState.dataState;
+	}
+
+	public IntegrationTestBuilder withRobustModel() {
+		preferences.strongholdModel.set(StrongholdModelType.ROBUST);
+		return this;
 	}
 
 	public IntegrationTestBuilder withProSettings() {
@@ -163,6 +172,11 @@ public class IntegrationTestBuilder {
 		triggerHotkey(preferences.hotkeyAltStd);
 	}
 
+	public void toggleThrowTrust(int index, ThrowTrust trust) {
+		if (buttonInputHandler == null) buttonInputHandler = new ButtonInputHandler(domainModel, dataState, actionExecutor);
+		buttonInputHandler.onThrowTrustToggled(dataState.getThrowList().get(index), trust);
+	}
+
 	public void clickRemoveFossilButton() {
 		if (buttonInputHandler == null) buttonInputHandler = new ButtonInputHandler(domainModel, dataState, actionExecutor);
 		buttonInputHandler.onRemoveFossilButtonPressed();
@@ -218,6 +232,7 @@ public class IntegrationTestBuilder {
 		InformationMessageList informationMessageList = new InformationMessageList();
 		informationMessageList.AddInformationMessageProvider(new McVersionWarningProvider(activeInstanceProvider, preferences));
 		informationMessageList.AddInformationMessageProvider(new MismeasureWarningProvider(dataState, environmentState, preferences));
+		informationMessageList.AddInformationMessageProvider(new SuspectedThrowInformationProvider(dataState));
 		informationMessageList.AddInformationMessageProvider(new PortalLinkingWarningProvider(dataState, preferences));
 		informationMessageList.AddInformationMessageProvider(new CombinedCertaintyInformationProvider(dataState, preferences));
 		informationMessageList.AddInformationMessageProvider(new NextThrowDirectionInformationProvider(dataState, environmentState, preferences));

@@ -11,6 +11,7 @@ import ninjabrainbot.io.preferences.enums.MainViewType;
 import ninjabrainbot.io.preferences.enums.McVersion;
 import ninjabrainbot.io.preferences.enums.SizeSetting;
 import ninjabrainbot.io.preferences.enums.StrongholdDisplayType;
+import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.util.Assert;
 
 public class NinjabrainBotPreferences {
@@ -31,6 +32,7 @@ public class NinjabrainBotPreferences {
 	public final HotkeyPreference hotkeyMinimize;
 	public final HotkeyPreference hotkeyAltStd;
 	public final HotkeyPreference hotkeyLock;
+	public final HotkeyPreference hotkeyIgnoreLastThrow;
 	public final HotkeyPreference hotkeyToggleAllAdvancementsMode;
 	public final FloatPreference sensitivityManual;
 	public final FloatPreference sigma;
@@ -75,6 +77,7 @@ public class NinjabrainBotPreferences {
 	public final MultipleChoicePreference<StrongholdDisplayType> strongholdDisplayType;
 	public final MultipleChoicePreference<MainViewType> view;
 	public final MultipleChoicePreference<McVersion> mcVersion;
+	public final MultipleChoicePreference<StrongholdModelType> strongholdModel;
 	public final MultipleChoicePreference<AllAdvancementsToggleType> allAdvancementsToggleType;
 	public final MultipleChoicePreference<DefaultBoatType> defaultBoatType;
 	public final MultipleChoicePreference<AngleAdjustmentType> angleAdjustmentType;
@@ -96,6 +99,7 @@ public class NinjabrainBotPreferences {
 		hotkeyMinimize = new HotkeyPreference("hotkey_minimize", source);
 		hotkeyAltStd = new HotkeyPreference("hotkey_alt_std", source);
 		hotkeyLock = new HotkeyPreference("hotkey_lock", source);
+		hotkeyIgnoreLastThrow = new HotkeyPreference("hotkey_toggle_ignore", source);
 		hotkeyBoat = new HotkeyPreference("hotkey_boat", source);
 		hotkeyMod360 = new HotkeyPreference("hotkey_mod_360", source);
 		hotkeyToggleAllAdvancementsMode = new HotkeyPreference("hotkey_toggle_aa_mode", source);
@@ -148,6 +152,7 @@ public class NinjabrainBotPreferences {
 				new StrongholdDisplayType[] { StrongholdDisplayType.FOURFOUR, StrongholdDisplayType.EIGHTEIGHT, StrongholdDisplayType.CHUNK }, source);
 		view = new MultipleChoicePreference<>("view", MainViewType.BASIC, new int[] { 0, 1 }, new MainViewType[] { MainViewType.BASIC, MainViewType.DETAILED }, source);
 		mcVersion = new MultipleChoicePreference<>("mc_version", McVersion.PRE_119, new int[] { 0, 1 }, new McVersion[] { McVersion.PRE_119, McVersion.POST_119 }, source);
+		strongholdModel = new MultipleChoicePreference<>("stronghold_model", StrongholdModelType.ROBUST, new int[] { 0, 1 }, new StrongholdModelType[] { StrongholdModelType.CLASSIC, StrongholdModelType.ROBUST }, source);
 		allAdvancementsToggleType = new MultipleChoicePreference<>("aa_toggle_type", AllAdvancementsToggleType.Automatic, new int[] { 0, 1 }, new AllAdvancementsToggleType[] { AllAdvancementsToggleType.Automatic, AllAdvancementsToggleType.Hotkey }, source);
 		defaultBoatType = new MultipleChoicePreference<>("default_boat_type", DefaultBoatType.GRAY, new int[] { 0, 1, 2 },
 				new DefaultBoatType[] { DefaultBoatType.GRAY, DefaultBoatType.BLUE, DefaultBoatType.GREEN }, source);

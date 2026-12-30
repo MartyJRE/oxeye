@@ -28,11 +28,6 @@ public class BoatEnderEyeThrow extends EnderEyeThrow {
 	}
 
 	@Override
-	public IEnderEyeThrow withCorrection(double correction, int correctionIncrements) {
-		return new BoatEnderEyeThrow(x, z, horizontalAngleWithoutCorrection, verticalAngle, correction, correctionIncrements);
-	}
-
-	@Override
 	public IEnderEyeThrow withToggledAltStd() {
 		return this;
 	}

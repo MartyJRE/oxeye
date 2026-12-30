@@ -2,13 +2,20 @@ package ninjabrainbot.util;
 
 import ninjabrainbot.model.datastate.endereye.EnderEyeThrowType;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.environmentstate.StandardDeviationSettings;
 
 public class TestEnderEyeThrow implements IEnderEyeThrow {
 
 	double x, z, alpha, std;
+	private final ThrowTrust trust;
 
 	public TestEnderEyeThrow(double x, double z, double alpha, double std) {
+		this(x, z, alpha, std, ThrowTrust.AUTO);
+	}
+
+	public TestEnderEyeThrow(double x, double z, double alpha, double std, ThrowTrust trust) {
+		this.trust = trust;
 		this.x = x;
 		this.z = z;
 		this.alpha = alpha;
@@ -73,6 +80,11 @@ public class TestEnderEyeThrow implements IEnderEyeThrow {
 	@Override
 	public int correctionIncrements() {
 		return 0;
+	}
+
+	@Override
+	public ThrowTrust trust() {
+		return trust;
 	}
 
 }

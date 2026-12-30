@@ -1,5 +1,7 @@
 package ninjabrainbot.model.information;
 
+import java.util.List;
+
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.model.datastate.IDataState;
@@ -38,7 +40,11 @@ public class MismeasureWarningProvider extends InformationMessageProvider {
 		ChunkPrediction bestPrediction = calculatorResult.getBestPrediction();
 		double likelihood = 1;
 		double expectedLikelihood = 1;
-		for (IEnderEyeThrow t : dataState.getThrowList()) {
+		List<Integer> suspectedThrows = calculatorResult.getSuspectedThrows();
+		for (int i = 0; i < dataState.getThrowList().size(); i++) {
+			IEnderEyeThrow t = dataState.getThrowList().get(i);
+			if (t.isIgnored() || suspectedThrows.contains(i))
+				continue;
 			double error = bestPrediction.getAngleError(t);
 			double sigma = t.getStandardDeviation(standardDeviationSettings.get());
 			likelihood *= Math.exp(-0.5 * (error / sigma) * (error / sigma));

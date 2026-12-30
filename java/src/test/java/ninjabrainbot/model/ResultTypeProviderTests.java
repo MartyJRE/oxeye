@@ -3,6 +3,7 @@ package ninjabrainbot.model;
 import ninjabrainbot.event.ObservableProperty;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.io.preferences.UnsavedPreferences;
+import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.model.actions.ActionExecutor;
 import ninjabrainbot.model.datastate.DataState;
 import ninjabrainbot.model.datastate.IDataState;
@@ -35,6 +36,8 @@ public class ResultTypeProviderTests {
 	@BeforeEach
 	void setup() {
 		preferences = new NinjabrainBotPreferences(new UnsavedPreferences());
+		// The robust model finds a stronghold even when the throws contradict each other
+		preferences.strongholdModel.set(StrongholdModelType.CLASSIC);
 		domainModel = new DomainModel();
 		actionExecutor = new ActionExecutor(domainModel);
 		dataState = new DataState(domainModel, new EnvironmentState(domainModel, preferences));

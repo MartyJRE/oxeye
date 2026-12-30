@@ -36,6 +36,7 @@ import ninjabrainbot.model.information.McVersionWarningProvider;
 import ninjabrainbot.model.information.MismeasureWarningProvider;
 import ninjabrainbot.model.information.NextThrowDirectionInformationProvider;
 import ninjabrainbot.model.information.PortalLinkingWarningProvider;
+import ninjabrainbot.model.information.SuspectedThrowInformationProvider;
 import ninjabrainbot.model.input.ActiveInstanceInputHandler;
 import ninjabrainbot.model.input.ButtonInputHandler;
 import ninjabrainbot.model.input.F3ILocationInputHandler;
@@ -162,6 +163,7 @@ public class GUI {
 		Profiler.start("Init info message generators");
 		informationMessageList.AddInformationMessageProvider(new McVersionWarningProvider(activeInstanceProvider, preferences));
 		informationMessageList.AddInformationMessageProvider(new MismeasureWarningProvider(dataState, environmentState, preferences));
+		informationMessageList.AddInformationMessageProvider(new SuspectedThrowInformationProvider(dataState));
 		informationMessageList.AddInformationMessageProvider(new PortalLinkingWarningProvider(dataState, preferences));
 		informationMessageList.AddInformationMessageProvider(new CombinedCertaintyInformationProvider(dataState, preferences));
 		informationMessageList.AddInformationMessageProvider(new NextThrowDirectionInformationProvider(dataState, environmentState, preferences));

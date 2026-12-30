@@ -3,11 +3,13 @@ package ninjabrainbot.model.datastate.endereye;
 /**
  * Represents an eye of ender throw.
  */
-public abstract class EnderEyeThrow implements IEnderEyeThrow {
+public abstract class EnderEyeThrow implements IEnderEyeThrow, Cloneable {
 
 	protected final double x, z, horizontalAngleWithoutCorrection, verticalAngle;
-	protected final double correction;
-	protected final int correctionIncrements;
+	// Only changed on copies, a throw is immutable once it has been handed out
+	private double correction;
+	private int correctionIncrements;
+	private ThrowTrust trust = ThrowTrust.AUTO;
 
 	protected EnderEyeThrow(double x, double z, double horizontalAngle, double verticalAngle, double correction, int correctionIncrements) {
 		this.x = x;
@@ -16,6 +18,34 @@ public abstract class EnderEyeThrow implements IEnderEyeThrow {
 		this.verticalAngle = verticalAngle;
 		this.correction = correction;
 		this.correctionIncrements = correctionIncrements;
+	}
+
+	protected EnderEyeThrow copy() {
+		try {
+			return (EnderEyeThrow) clone();
+		} catch (CloneNotSupportedException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	@Override
+	public IEnderEyeThrow withCorrection(double correction, int correctionIncrements) {
+		EnderEyeThrow copy = copy();
+		copy.correction = correction;
+		copy.correctionIncrements = correctionIncrements;
+		return copy;
+	}
+
+	@Override
+	public ThrowTrust trust() {
+		return trust;
+	}
+
+	@Override
+	public IEnderEyeThrow withTrust(ThrowTrust trust) {
+		EnderEyeThrow copy = copy();
+		copy.trust = trust;
+		return copy;
 	}
 
 	@Override

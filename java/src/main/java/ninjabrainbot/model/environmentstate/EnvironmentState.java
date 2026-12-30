@@ -32,7 +32,7 @@ public class EnvironmentState implements IEnvironmentState, IDisposable {
 
 		IObservable<CalculatorSettings> calculatorSettings = disposeHandler.add(Observable
 				.inferFrom(this::createCalculatorSettings)
-				.dependsOn(preferences.useAdvStatistics, preferences.mcVersion));
+				.dependsOn(preferences.useAdvStatistics, preferences.mcVersion, preferences.strongholdModel));
 		this.calculatorSettings = EnvironmentComponent.of(domainModel, calculatorSettings, disposeHandler);
 
 		IObservable<StandardDeviationSettings> standardDeviationSettings = disposeHandler.add(Observable
@@ -76,7 +76,7 @@ public class EnvironmentState implements IEnvironmentState, IDisposable {
 	}
 
 	private CalculatorSettings createCalculatorSettings() {
-		return new CalculatorSettings(preferences.useAdvStatistics.get(), preferences.mcVersion.get());
+		return new CalculatorSettings(preferences);
 	}
 
 	private StandardDeviationSettings createStandardDeviationSettings() {

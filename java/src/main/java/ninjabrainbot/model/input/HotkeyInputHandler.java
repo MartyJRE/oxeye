@@ -13,8 +13,10 @@ import ninjabrainbot.model.actions.common.ResetAction;
 import ninjabrainbot.model.actions.common.ToggleLockedAction;
 import ninjabrainbot.model.actions.endereye.ChangeLastAngleAction;
 import ninjabrainbot.model.actions.endereye.ToggleAltStdOnLastThrowAction;
+import ninjabrainbot.model.actions.endereye.ToggleThrowTrustAction;
 import ninjabrainbot.model.datastate.IDataState;
 import ninjabrainbot.model.datastate.alladvancements.IAllAdvancementsDataState;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.datastate.highprecision.BoatState;
 import ninjabrainbot.model.domainmodel.IDomainModel;
 
@@ -39,6 +41,7 @@ public class HotkeyInputHandler implements IDisposable {
 		disposeHandler.add(preferences.hotkeyIncrement.whenTriggered().subscribe(__ -> changeLastAngleIfNotLocked(1)));
 		disposeHandler.add(preferences.hotkeyDecrement.whenTriggered().subscribe(__ -> changeLastAngleIfNotLocked(-1)));
 		disposeHandler.add(preferences.hotkeyAltStd.whenTriggered().subscribe(this::toggleAltStdIfNotLocked));
+		disposeHandler.add(preferences.hotkeyIgnoreLastThrow.whenTriggered().subscribe(this::toggleIgnoreLastThrowIfNotLocked));
 		disposeHandler.add(preferences.hotkeyBoat.whenTriggered().subscribe(this::toggleEnteringBoatIfNotLocked));
 		disposeHandler.add(preferences.hotkeyMod360.whenTriggered().subscribe(this::toggleMod360IndicatorIfNotLocked));
 		disposeHandler.add(preferences.hotkeyLock.whenTriggered().subscribe(__ -> actionExecutor.executeImmediately(new ToggleLockedAction(dataState))));
@@ -69,6 +72,11 @@ public class HotkeyInputHandler implements IDisposable {
 	private void toggleAltStdIfNotLocked() {
 		if (!dataState.locked().get() && !dataState.allAdvancementsDataState().allAdvancementsModeEnabled().get())
 			actionExecutor.executeImmediately(new ToggleAltStdOnLastThrowAction(dataState, preferences));
+	}
+
+	private void toggleIgnoreLastThrowIfNotLocked() {
+		if (!dataState.locked().get() && !dataState.allAdvancementsDataState().allAdvancementsModeEnabled().get() && dataState.getThrowList().size() > 0)
+			actionExecutor.executeImmediately(new ToggleThrowTrustAction(dataState, dataState.getThrowList().getLast(), ThrowTrust.IGNORED));
 	}
 
 	private void toggleEnteringBoatIfNotLocked() {

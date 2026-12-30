@@ -2,6 +2,7 @@ package ninjabrainbot.util;
 
 import ninjabrainbot.model.datastate.common.StructureInformation;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.input.IButtonInputHandler;
 
 public class FakeButtonHandler implements IButtonInputHandler {
@@ -35,4 +36,9 @@ public class FakeButtonHandler implements IButtonInputHandler {
 	public void onRemoveAllAdvancementsStructureButtonPressed(StructureInformation structureInformation) {
 
 	}
+
+	@Override
+	public void onThrowTrustToggled(IEnderEyeThrow eyeThrow, ThrowTrust trust) {
+	}
+
 }

@@ -5,9 +5,11 @@ import ninjabrainbot.model.actions.alladvancements.RemoveStructureAction;
 import ninjabrainbot.model.actions.common.ResetAction;
 import ninjabrainbot.model.actions.common.SetFossilAction;
 import ninjabrainbot.model.actions.endereye.RemoveEnderEyeThrowAction;
+import ninjabrainbot.model.actions.endereye.ToggleThrowTrustAction;
 import ninjabrainbot.model.datastate.IDataState;
 import ninjabrainbot.model.datastate.common.StructureInformation;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.domainmodel.IDomainModel;
 
 public class ButtonInputHandler implements IButtonInputHandler {
@@ -45,6 +47,11 @@ public class ButtonInputHandler implements IButtonInputHandler {
 	@Override
 	public void onRemoveThrowButtonPressed(IEnderEyeThrow throwToRemove) {
 		actionExecutor.executeImmediately(new RemoveEnderEyeThrowAction(dataState, throwToRemove));
+	}
+
+	@Override
+	public void onThrowTrustToggled(IEnderEyeThrow eyeThrow, ThrowTrust trust) {
+		actionExecutor.executeImmediately(new ToggleThrowTrustAction(dataState, eyeThrow, trust));
 	}
 
 	@Override
