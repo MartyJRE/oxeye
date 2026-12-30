@@ -1,0 +1,148 @@
+package ninjabrainbot.integrationtests;
+
+import java.util.Locale;
+
+import ninjabrainbot.io.preferences.HotkeyPreference;
+import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
+import ninjabrainbot.io.preferences.UnsavedPreferences;
+import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
+import ninjabrainbot.model.datastate.endereye.EnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.F3CData;
+import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.MCDimension;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class MeasuringTests {
+
+	private static final double ONE_PIXEL = 0.00219796;
+
+	private final IntegrationTestBuilder builder = new IntegrationTestBuilder();
+	private final NinjabrainBotPreferences preferences = builder.preferences;
+
+	private void addThrow(double x) {
+		builder.setClipboard(String.format(Locale.US, "/execute in minecraft:overworld run tp @s %.2f 70.00 -186.21 138.83 -31.50", x));
+	}
+
+	private IEnderEyeThrow lastThrow() {
+		return builder.dataState.getThrowList().getLast();
+	}
+
+	private double getStandardDeviation() {
+		return lastThrow().getStandardDeviation(builder.environmentState.standardDeviationSettings().get());
+	}
+
+	private void press(HotkeyPreference hotkey, int times) {
+		for (int i = 0; i < times; i++)
+			builder.triggerHotkey(hotkey);
+	}
+
+	@Test
+	void zoomedThrowsHaveTheirOwnStandardDeviation() {
+		preferences.sigma.set(0.1f);
+		preferences.sigmaZoomed.set(0.005f);
+		addThrow(1);
+		assertFalse(lastThrow().isZoomed());
+		assertEquals(0.1, getStandardDeviation(), 1e-6);
+
+		preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		addThrow(2);
+		assertTrue(lastThrow().isZoomed());
+		assertEquals(0.005, getStandardDeviation(), 1e-6);
+		press(preferences.hotkeyIncrement, 3);
+		assertTrue(lastThrow().isZoomed());
+		assertEquals(3 * ONE_PIXEL, lastThrow().correction(), 1e-6);
+
+		preferences.angleAdjustmentType.set(AngleAdjustmentType.SUBPIXEL);
+		assertTrue(lastThrow().isZoomed(), "Decided when it was measured");
+		preferences.sigmaByView.set(false);
+		assertEquals(0.1, getStandardDeviation(), 1e-6);
+	}
+
+	@Test
+	void smallStandardDeviationIsKeptForZoomedThrows() {
+		UnsavedPreferences zoomedPlayer = new UnsavedPreferences() {
+			@Override
+			public float getFloat(String key, float defaultValue) {
+				return key.equals("sigma") ? 0.03f : defaultValue;
+			}
+		};
+		assertEquals(0.03f, new NinjabrainBotPreferences(zoomedPlayer).sigmaZoomed.get());
+		assertEquals(0.007f, new NinjabrainBotPreferences(new UnsavedPreferences()).sigmaZoomed.get());
+	}
+
+	@Test
+	void pixelSizeComesFromTheThrowsOwnGameView() {
+		preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		addThrow(1);
+		replaceLastThrow(((EnderEyeThrow) lastThrow()).withGameView(8192.0, 30.0));
+		press(preferences.hotkeyIncrement, 1);
+		assertEquals(2 * ONE_PIXEL, lastThrow().correction(), 1e-6);
+
+		addThrow(2);
+		replaceLastThrow(((EnderEyeThrow) lastThrow()).withGameView(1440.0, null));
+		press(preferences.hotkeyIncrement, 1);
+		assertEquals(ONE_PIXEL, lastThrow().correction(), 1e-6, "EyeZoom leaves the window at its normal size");
+
+		addThrow(3);
+		preferences.gameFov.set(70f);
+		press(preferences.hotkeyIncrement, 1);
+		assertTrue(lastThrow().correction() > 2 * ONE_PIXEL);
+	}
+
+	private void replaceLastThrow(IEnderEyeThrow newThrow) {
+		builder.actionExecutor.executeImmediately(() -> builder.dataState.getThrowList().replace(lastThrow(), newThrow));
+	}
+
+	@Test
+	void largerAndSmallerAdjustments() {
+		addThrow(1);
+		press(preferences.hotkeyIncrementByN, 2);
+		press(preferences.hotkeyDecrementByN, 1);
+		assertEquals(0.04, lastThrow().correction(), 1e-9);
+		assertEquals(4, lastThrow().correctionIncrements());
+		press(preferences.hotkeyHalfDecrement, 1);
+		assertEquals(0.035, lastThrow().correction(), 1e-9);
+		assertEquals(4, lastThrow().correctionIncrements());
+		assertEquals(-1, lastThrow().correctionHalfSteps());
+		press(preferences.hotkeyUndo, 1);
+		assertEquals(0.04, lastThrow().correction(), 1e-9);
+	}
+
+	@Test
+	void keepingOnlyTheLastThrow() {
+		press(preferences.hotkeyKeepLastThrow, 1);
+		for (int x = 1; x <= 3; x++)
+			addThrow(x);
+		press(preferences.hotkeyLock, 1);
+		press(preferences.hotkeyKeepLastThrow, 1);
+		assertEquals(3, builder.dataState.getThrowList().size());
+		press(preferences.hotkeyLock, 1);
+		press(preferences.hotkeyKeepLastThrow, 1);
+		assertEquals(1, builder.dataState.getThrowList().size());
+		assertEquals(3, lastThrow().xInOverworld());
+		press(preferences.hotkeyUndo, 1);
+		assertEquals(3, builder.dataState.getThrowList().size());
+	}
+
+	@Test
+	void customWorldNames() {
+		assertEquals(MCDimension.NETHER, getDimension("minecraft:survival_nether"));
+		assertEquals(MCDimension.END, getDimension("minecraft:survival_the_end"));
+		assertEquals(MCDimension.OVERWORLD, getDimension("minecraft:survival"));
+		assertEquals(MCDimension.OVERWORLD, getDimension("minecraft:overworld"));
+		assertEquals(MCDimension.NETHER, getDimension("minecraft:the_nether"));
+		assertNull(getDimension("aether:the_aether"));
+		assertNull(getDimension("survival"));
+		assertNull(getDimension("a:b:c"));
+	}
+
+	private static MCDimension getDimension(String world) {
+		return F3CData.tryParseF3CString("/execute in " + world + " run tp @s 1 64 2 3 4").dimension;
+	}
+
+}

@@ -39,6 +39,38 @@ public interface IEnderEyeThrow extends IOverworldRay, Serializable {
 		return this;
 	}
 
+	/**
+	 * Adjustments by half a step, in halves, on top of the correction increments.
+	 */
+	default int correctionHalfSteps() {
+		return 0;
+	}
+
+	default IEnderEyeThrow withHalfStepCorrection(double correction, int correctionIncrements, int correctionHalfSteps) {
+		return withCorrection(correction, correctionIncrements);
+	}
+
+	/**
+	 * Whether the throw was measured zoomed in, decided when it was added.
+	 */
+	default boolean isZoomed() {
+		return false;
+	}
+
+	/**
+	 * Height of the game window in pixels when the throw was measured, null if unknown.
+	 */
+	default Double gameHeight() {
+		return null;
+	}
+
+	/**
+	 * Vertical FOV in degrees when the throw was measured, null if unknown.
+	 */
+	default Double gameFov() {
+		return null;
+	}
+
 	default IPlayerPosition getPlayerPosition() {
 		return new LimitedPlayerPosition(xInOverworld(), zInOverworld(), horizontalAngle(), correctionIncrements());
 	}

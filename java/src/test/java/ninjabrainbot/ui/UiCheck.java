@@ -26,8 +26,11 @@ import ninjabrainbot.gui.style.SizePreference;
 import ninjabrainbot.gui.style.StyleManager;
 import ninjabrainbot.gui.style.theme.Theme;
 import ninjabrainbot.integrationtests.IntegrationTestBuilder;
+import ninjabrainbot.io.KeyboardListener;
+import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
 import ninjabrainbot.io.preferences.enums.MainViewType;
 import ninjabrainbot.io.preferences.enums.SizeSetting;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.information.InformationMessageList;
 import ninjabrainbot.model.input.ButtonInputHandler;
 import ninjabrainbot.util.FakeUpdateChecker;
@@ -54,6 +57,8 @@ public class UiCheck {
 	public static void main(String[] args) throws Exception {
 		System.setProperty("apple.awt.UIElement", "true");
 		Logger.enabled = false;
+		// The hotkey settings are only shown with a keyboard hook
+		KeyboardListener.registered = true;
 		UiCheck uiCheck = new UiCheck(new File(args[0]));
 		SwingUtilities.invokeAndWait(uiCheck::checkAll);
 		uiCheck.problems.forEach(problem -> System.out.println("PROBLEM " + problem));
@@ -78,6 +83,21 @@ public class UiCheck {
 				builder.preferences.showAngleErrors.set(true);
 				builder.setClipboard(THROW_1);
 				builder.setClipboard(THROW_2);
+			});
+			checkMainWindow(size, "ignored, trusted and suspected throws", builder -> {
+				builder.withRobustModel();
+				builder.preferences.sigma.set(0.03f);
+				builder.preferences.view.set(MainViewType.DETAILED);
+				builder.preferences.showAngleErrors.set(true);
+				builder.preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+				builder.setClipboard("/execute in minecraft:overworld run tp @s -106.70 70.00 -186.21 140.83 -31.50");
+				builder.setClipboard("/execute in minecraft:overworld run tp @s -63.05 70.00 -173.85 138.08 -31.50");
+				builder.setClipboard("/execute in minecraft:overworld run tp @s -9.01 70.00 -191.00 136.56 -31.50");
+				builder.setClipboard("/execute in minecraft:overworld run tp @s 40.00 70.00 -191.00 135.55 -31.50");
+				builder.inputSubpixelCorrections(-3);
+				builder.setClipboard("/execute in minecraft:overworld run tp @s 60.00 70.00 -191.00 20.00 -31.50");
+				builder.toggleThrowTrust(3, ThrowTrust.TRUSTED);
+				builder.toggleThrowTrust(4, ThrowTrust.IGNORED);
 			});
 			checkMainWindow(size, "too far", builder -> builder.setClipboard("/execute in minecraft:overworld run tp @s 200000.00 70.00 10000.00 0.00 -31.31"));
 			checkMainWindow(size, "blind", builder -> builder.setClipboard("/execute in minecraft:the_nether run tp @s 200.00 70.00 -10.00 0.00 0.00"));

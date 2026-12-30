@@ -12,6 +12,7 @@ import java.util.List;
 import javax.swing.AbstractButton;
 import javax.swing.JLabel;
 import javax.swing.JViewport;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
@@ -73,9 +74,23 @@ class LayoutInspector {
 	}
 
 	private void checkNoOverlap(Component a, Component b) {
-		Rectangle overlap = a.getBounds().intersection(b.getBounds());
+		Rectangle overlap = textBounds(a).intersection(textBounds(b));
 		if (overlap.width > TOLERANCE && overlap.height > TOLERANCE)
 			problems.add(context + ": overlapping: " + describe(a) + " and " + describe(b));
+	}
+
+	/**
+	 * Columns can overlap as long as the text in them does not.
+	 */
+	private static Rectangle textBounds(Component component) {
+		Rectangle bounds = component.getBounds();
+		int unusedWidth = bounds.width - neededSize(component).width;
+		if (unusedWidth <= 0 || textOf(component).startsWith("<html>"))
+			return bounds;
+		int alignment = component instanceof JLabel ? ((JLabel) component).getHorizontalAlignment() : SwingConstants.CENTER;
+		boolean isRight = alignment == SwingConstants.RIGHT || alignment == SwingConstants.TRAILING;
+		int x = alignment == SwingConstants.CENTER ? unusedWidth / 2 : isRight ? unusedWidth : 0;
+		return new Rectangle(bounds.x + x, bounds.y, bounds.width - unusedWidth, bounds.height);
 	}
 
 	private static Dimension neededSize(Component component) {

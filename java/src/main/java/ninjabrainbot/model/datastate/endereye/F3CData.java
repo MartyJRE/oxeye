@@ -39,14 +39,14 @@ public class F3CData {
 	}
 
 	private static MCDimension getMCDimension(String world) {
-		if (world.endsWith("overworld")) {
-			return MCDimension.OVERWORLD;
-		} else if (world.endsWith("the_nether")) {
+		// Servers name them e.g. survival_nether and survival_the_end
+		if (world.endsWith("_nether"))
 			return MCDimension.NETHER;
-		} else if (world.endsWith("the_end")) {
+		if (world.endsWith("the_end"))
 			return MCDimension.END;
-		}
-		return null;
+		// Custom worlds are in the minecraft namespace, others are dimensions of mods
+		boolean isCustomWorld = world.startsWith("minecraft:") && world.indexOf(':', "minecraft:".length()) == -1;
+		return world.endsWith("overworld") || isCustomWorld ? MCDimension.OVERWORLD : null;
 	}
 
 }

@@ -29,7 +29,9 @@ public class NormalEnderEyeThrow extends EnderEyeThrow {
 
 	@Override
 	public double getStandardDeviation(StandardDeviationSettings standardDeviationSettings) {
-		return altStandardDeviation ? standardDeviationSettings.altStd : standardDeviationSettings.std;
+		if (altStandardDeviation)
+			return standardDeviationSettings.altStd;
+		return isZoomed() && standardDeviationSettings.zoomedStd != null ? standardDeviationSettings.zoomedStd : standardDeviationSettings.std;
 	}
 
 	@Override

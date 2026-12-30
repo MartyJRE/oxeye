@@ -33,12 +33,21 @@ public class NinjabrainBotPreferences {
 	public final HotkeyPreference hotkeyAltStd;
 	public final HotkeyPreference hotkeyLock;
 	public final HotkeyPreference hotkeyIgnoreLastThrow;
+	public final HotkeyPreference hotkeyKeepLastThrow;
+	public final HotkeyPreference hotkeyIncrementByN;
+	public final HotkeyPreference hotkeyDecrementByN;
+	public final HotkeyPreference hotkeyHalfIncrement;
+	public final HotkeyPreference hotkeyHalfDecrement;
 	public final HotkeyPreference hotkeyToggleAllAdvancementsMode;
 	public final FloatPreference sensitivityManual;
 	public final FloatPreference sigma;
 	public final FloatPreference sigmaAlt;
 	public final FloatPreference sigmaManual;
 	public final FloatPreference sigmaBoat;
+	public final FloatPreference sigmaZoomed;
+	public final FloatPreference gameFov;
+	public final FloatPreference adjustmentMultiple;
+	public final FloatPreference autoResetMinutes;
 	public final FloatPreference resolutionHeight;
 	public final FloatPreference boatErrorLimit;
 	public final FloatPreference overlayHideDelay;
@@ -46,6 +55,8 @@ public class NinjabrainBotPreferences {
 	public final DoublePreference customAdjustment;
 	public final DoublePreference crosshairCorrection;
 	public final BooleanPreference debugMode;
+	public final BooleanPreference sigmaByView;
+	public final BooleanPreference overlayHideWhenIdle;
 	public final BooleanPreference checkForUpdates;
 	public final BooleanPreference translucent;
 	public final BooleanPreference alwaysOnTop;
@@ -100,6 +111,11 @@ public class NinjabrainBotPreferences {
 		hotkeyAltStd = new HotkeyPreference("hotkey_alt_std", source);
 		hotkeyLock = new HotkeyPreference("hotkey_lock", source);
 		hotkeyIgnoreLastThrow = new HotkeyPreference("hotkey_toggle_ignore", source);
+		hotkeyKeepLastThrow = new HotkeyPreference("hotkey_keep_last", source);
+		hotkeyIncrementByN = new HotkeyPreference("hotkey_increment_n", source);
+		hotkeyDecrementByN = new HotkeyPreference("hotkey_decrement_n", source);
+		hotkeyHalfIncrement = new HotkeyPreference("hotkey_half_increment", source);
+		hotkeyHalfDecrement = new HotkeyPreference("hotkey_half_decrement", source);
 		hotkeyBoat = new HotkeyPreference("hotkey_boat", source);
 		hotkeyMod360 = new HotkeyPreference("hotkey_mod_360", source);
 		hotkeyToggleAllAdvancementsMode = new HotkeyPreference("hotkey_toggle_aa_mode", source);
@@ -109,6 +125,11 @@ public class NinjabrainBotPreferences {
 		sigmaAlt = new FloatPreference("sigma_alt", 0.1f, 0.001f, 1f, source);
 		sigmaManual = new FloatPreference("sigma_manual", 0.03f, 0.001f, 1f, source);
 		sigmaBoat = new FloatPreference("sigma_boat", 0.001f, 0.0001f, 1f, source);
+		// Someone with a deviation this small has already calibrated it for zoomed throws
+		sigmaZoomed = new FloatPreference("sigma_zoomed", sigma.get() <= 0.03f ? sigma.get() : 0.007f, 0.001f, 1f, source);
+		gameFov = new FloatPreference("game_fov", 30f, 1f, 170f, source);
+		adjustmentMultiple = new FloatPreference("adjustment_multiple", 4f, 2f, 100f, source);
+		autoResetMinutes = new FloatPreference("auto_reset_minutes", 15f, 1f, 120f, source);
 		resolutionHeight = new FloatPreference("resolution_height", 16384, 1f, 16384f, source);
 		boatErrorLimit = new FloatPreference("boat_error", 0.03f, 0f, 0.7f, source);
 		overlayHideDelay = new FloatPreference("overlay_hide_delay", 30f, 1f, 3600f, source);
@@ -117,6 +138,8 @@ public class NinjabrainBotPreferences {
 		customAdjustment = new DoublePreference("custom_adjustment", 0.01, 0f, 1f, source);
 		crosshairCorrection = new DoublePreference("crosshair_correction", 0, -1f, 1f, source);
 		// Boolean
+		sigmaByView = new BooleanPreference("sigma_by_view", true, source);
+		overlayHideWhenIdle = new BooleanPreference("overlay_hide_when_idle", true, source);
 		debugMode = new BooleanPreference("debug_mode", false, source);
 		checkForUpdates = new BooleanPreference("check_for_updates", true, source);
 		translucent = new BooleanPreference("translucent", false, source);

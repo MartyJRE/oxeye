@@ -8,6 +8,7 @@ import javax.swing.border.EmptyBorder;
 import ninjabrainbot.event.DisposeHandler;
 import ninjabrainbot.gui.components.labels.ThemedLabel;
 import ninjabrainbot.gui.components.layout.StackPanel;
+import ninjabrainbot.gui.components.preferences.CheckboxPanel;
 import ninjabrainbot.gui.components.preferences.DoublePreferencePanel;
 import ninjabrainbot.gui.components.preferences.FloatPreferencePanel;
 import ninjabrainbot.gui.components.preferences.RadioButtonPanel;
@@ -22,6 +23,7 @@ public class AngleAdjustmentOptionsPanel extends JPanel {
 
 	private final ThemedLabel tallResExplanation;
 	private final FloatPreferencePanel resolutionHeight;
+	private final FloatPreferencePanel gameFov;
 	private final DoublePreferencePanel customAdjustmentAmount;
 
 	public AngleAdjustmentOptionsPanel(StyleManager styleManager, NinjabrainBotPreferences preferences, DisposeHandler disposeHandler) {
@@ -48,10 +50,19 @@ public class AngleAdjustmentOptionsPanel extends JPanel {
 		resolutionHeight.setDecimals(0);
 		column1.add(resolutionHeight);
 
+		gameFov = new FloatPreferencePanel(styleManager, I18n.get("settings.game_fov"), preferences.gameFov);
+		gameFov.setDecimals(0);
+		column1.add(gameFov);
+
 		// Custom Adjustment Section
 		customAdjustmentAmount = new DoublePreferencePanel(styleManager, I18n.get("settings.angle_adjustment.custom_amount"), preferences.customAdjustment);
 		customAdjustmentAmount.setDecimals(8);
 		column1.add(customAdjustmentAmount);
+
+		column1.add(new CheckboxPanel(styleManager, I18n.get("settings.sigma_by_view"), preferences.sigmaByView));
+		FloatPreferencePanel sigmaZoomed = new FloatPreferencePanel(styleManager, I18n.get("settings.standard_deviation_zoomed"), preferences.sigmaZoomed);
+		column1.add(sigmaZoomed);
+		disposeHandler.add(preferences.sigmaZoomed.whenModified().subscribeEDT(sigmaZoomed::updateValue));
 
 		disposeHandler.add(preferences.angleAdjustmentType.whenModified().subscribeEDT(this::onAdjustmentTypeChanged));
 		onAdjustmentTypeChanged(preferences.angleAdjustmentType.get());
@@ -62,16 +73,19 @@ public class AngleAdjustmentOptionsPanel extends JPanel {
 			case TALL:
 				tallResExplanation.setVisible(true);
 				resolutionHeight.setVisible(true);
+				gameFov.setVisible(true);
 				customAdjustmentAmount.setVisible(false);
 				break;
 			case CUSTOM:
 				tallResExplanation.setVisible(false);
 				resolutionHeight.setVisible(false);
+				gameFov.setVisible(false);
 				customAdjustmentAmount.setVisible(true);
 				break;
 			default:
 				tallResExplanation.setVisible(false);
 				resolutionHeight.setVisible(false);
+				gameFov.setVisible(false);
 				customAdjustmentAmount.setVisible(false);
 		}
 	}

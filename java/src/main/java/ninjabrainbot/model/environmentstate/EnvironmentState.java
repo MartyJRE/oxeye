@@ -37,7 +37,7 @@ public class EnvironmentState implements IEnvironmentState, IDisposable {
 
 		IObservable<StandardDeviationSettings> standardDeviationSettings = disposeHandler.add(Observable
 				.inferFrom(this::createStandardDeviationSettings)
-				.dependsOn(preferences.sigma, preferences.sigmaAlt, preferences.sigmaManual, preferences.sigmaBoat));
+				.dependsOn(preferences.sigma, preferences.sigmaAlt, preferences.sigmaManual, preferences.sigmaBoat, preferences.sigmaZoomed, preferences.sigmaByView));
 		this.standardDeviationSettings = EnvironmentComponent.of(domainModel, standardDeviationSettings, disposeHandler);
 
 		IObservable<ICalculator> calculator = disposeHandler.add(Observable
@@ -80,7 +80,8 @@ public class EnvironmentState implements IEnvironmentState, IDisposable {
 	}
 
 	private StandardDeviationSettings createStandardDeviationSettings() {
-		return new StandardDeviationSettings(preferences.sigma.get(), preferences.sigmaAlt.get(), preferences.sigmaManual.get(), preferences.sigmaBoat.get());
+		return new StandardDeviationSettings(preferences.sigma.get(), preferences.sigmaAlt.get(), preferences.sigmaManual.get(), preferences.sigmaBoat.get(),
+				preferences.sigmaByView.get() ? (double) preferences.sigmaZoomed.get() : null);
 	}
 
 	@Override

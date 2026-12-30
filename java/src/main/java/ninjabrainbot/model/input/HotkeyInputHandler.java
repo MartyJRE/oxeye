@@ -4,6 +4,7 @@ import ninjabrainbot.event.DisposeHandler;
 import ninjabrainbot.event.IDisposable;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.io.preferences.enums.AllAdvancementsToggleType;
+import ninjabrainbot.model.actions.IAction;
 import ninjabrainbot.model.actions.IActionExecutor;
 import ninjabrainbot.model.actions.alladvancements.SetHasEnteredEndAction;
 import ninjabrainbot.model.actions.boat.ResetBoatStateAction;
@@ -12,6 +13,7 @@ import ninjabrainbot.model.actions.boat.ToggleMod360IndicatorAction;
 import ninjabrainbot.model.actions.common.ResetAction;
 import ninjabrainbot.model.actions.common.ToggleLockedAction;
 import ninjabrainbot.model.actions.endereye.ChangeLastAngleAction;
+import ninjabrainbot.model.actions.endereye.KeepLastThrowAction;
 import ninjabrainbot.model.actions.endereye.ToggleAltStdOnLastThrowAction;
 import ninjabrainbot.model.actions.endereye.ToggleThrowTrustAction;
 import ninjabrainbot.model.datastate.IDataState;
@@ -41,6 +43,11 @@ public class HotkeyInputHandler implements IDisposable {
 		disposeHandler.add(preferences.hotkeyIncrement.whenTriggered().subscribe(__ -> changeLastAngleIfNotLocked(1)));
 		disposeHandler.add(preferences.hotkeyDecrement.whenTriggered().subscribe(__ -> changeLastAngleIfNotLocked(-1)));
 		disposeHandler.add(preferences.hotkeyAltStd.whenTriggered().subscribe(this::toggleAltStdIfNotLocked));
+		disposeHandler.add(preferences.hotkeyIncrementByN.whenTriggered().subscribe(__ -> changeLastAngleIfNotLocked(Math.round(preferences.adjustmentMultiple.get()))));
+		disposeHandler.add(preferences.hotkeyDecrementByN.whenTriggered().subscribe(__ -> changeLastAngleIfNotLocked(-Math.round(preferences.adjustmentMultiple.get()))));
+		disposeHandler.add(preferences.hotkeyHalfIncrement.whenTriggered().subscribe(__ -> executeIfEditable(ChangeLastAngleAction.byHalfSteps(dataState, preferences, 1))));
+		disposeHandler.add(preferences.hotkeyHalfDecrement.whenTriggered().subscribe(__ -> executeIfEditable(ChangeLastAngleAction.byHalfSteps(dataState, preferences, -1))));
+		disposeHandler.add(preferences.hotkeyKeepLastThrow.whenTriggered().subscribe(__ -> executeIfEditable(new KeepLastThrowAction(dataState))));
 		disposeHandler.add(preferences.hotkeyIgnoreLastThrow.whenTriggered().subscribe(this::toggleIgnoreLastThrowIfNotLocked));
 		disposeHandler.add(preferences.hotkeyBoat.whenTriggered().subscribe(this::toggleEnteringBoatIfNotLocked));
 		disposeHandler.add(preferences.hotkeyMod360.whenTriggered().subscribe(this::toggleMod360IndicatorIfNotLocked));
@@ -75,8 +82,13 @@ public class HotkeyInputHandler implements IDisposable {
 	}
 
 	private void toggleIgnoreLastThrowIfNotLocked() {
-		if (!dataState.locked().get() && !dataState.allAdvancementsDataState().allAdvancementsModeEnabled().get() && dataState.getThrowList().size() > 0)
-			actionExecutor.executeImmediately(new ToggleThrowTrustAction(dataState, dataState.getThrowList().getLast(), ThrowTrust.IGNORED));
+		if (dataState.getThrowList().size() > 0)
+			executeIfEditable(new ToggleThrowTrustAction(dataState, dataState.getThrowList().getLast(), ThrowTrust.IGNORED));
+	}
+
+	private void executeIfEditable(IAction action) {
+		if (!dataState.locked().get() && !dataState.allAdvancementsDataState().allAdvancementsModeEnabled().get())
+			actionExecutor.executeImmediately(action);
 	}
 
 	private void toggleEnteringBoatIfNotLocked() {

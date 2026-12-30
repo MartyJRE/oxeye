@@ -4,10 +4,15 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.Locale;
 
 import javax.swing.JLabel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
 
 import ninjabrainbot.event.DisposeHandler;
@@ -24,15 +29,20 @@ import ninjabrainbot.gui.style.theme.WrappedColor;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.io.preferences.enums.AngleAdjustmentDisplayType;
 import ninjabrainbot.model.datastate.IDataState;
+import ninjabrainbot.model.datastate.calculator.ICalculatorResult;
 import ninjabrainbot.model.datastate.endereye.EnderEyeThrowType;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import ninjabrainbot.model.datastate.stronghold.ChunkPrediction;
 import ninjabrainbot.model.input.IButtonInputHandler;
+import ninjabrainbot.util.I18n;
 
 /**
  * JComponent for showing a Throw.
  */
 public class ThrowPanel extends ThemedPanel implements IDisposable {
+
+	private static final Color SUSPECTED_COLOR = new Color(255, 165, 0);
 
 	protected final DisposeHandler disposeHandler = new DisposeHandler();
 	private final NinjabrainBotPreferences preferences;
@@ -49,6 +59,10 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 	private final JLabel correction;
 	private final JLabel error;
 	private final FlatButton removeButton;
+	private final FlatButton trustButton;
+	private boolean isSuspected = false;
+
+	private Font zoomedMarkerFont;
 
 	private int correctionSgn;
 	private Color colorNeg, colorPos;
@@ -79,6 +93,8 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 		removeButton.setVisible(false);
 		removeButton.setBorder(null);
 		removeButton.addActionListener(p -> buttonInputHandler.onRemoveThrowButtonPressed(this.t));
+		trustButton = createTrustButton(styleManager, buttonInputHandler);
+		add(trustButton);
 		add(removeButton);
 		add(x);
 		add(z);
@@ -95,6 +111,9 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 		setPrediction(topResult.get());
 		disposeHandler.add(topResult.subscribeEDT(this::setPrediction));
 
+		updateSuspicion(dataState.calculatorResult().get());
+		disposeHandler.add(dataState.calculatorResult().subscribeEDT(this::updateSuspicion));
+
 		setBackgroundColor(styleManager.currentTheme.COLOR_NEUTRAL);
 		setForegroundColor(styleManager.currentTheme.TEXT_COLOR_NEUTRAL);
 		negCol = styleManager.currentTheme.COLOR_NEGATIVE;
@@ -103,6 +122,96 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 
 		disposeHandler.add(preferences.showAngleErrors.whenModified().subscribeEDT(error::setVisible));
 		disposeHandler.add(preferences.angleAdjustmentDisplayType.whenModified().subscribeEDT(this::updateCorrection));
+	}
+
+	private FlatButton createTrustButton(StyleManager styleManager, IButtonInputHandler buttonInputHandler) {
+		FlatButton button = new FlatButton(styleManager, "") {
+			@Override
+			protected Color getForegroundColor() {
+				return isSuspected ? SUSPECTED_COLOR : super.getForegroundColor();
+			}
+		};
+		button.setBackgroundColor(styleManager.currentTheme.COLOR_NEUTRAL);
+		button.setForegroundColor(styleManager.currentTheme.TEXT_COLOR_NEUTRAL);
+		// The dot for special standard deviations is behind it
+		button.setOpaque(false);
+		button.setBorder(new EmptyBorder(0, 0, 0, 0));
+		button.setMargin(new Insets(0, 0, 0, 0));
+		button.setVisible(false);
+		button.addActionListener(__ -> buttonInputHandler.onThrowTrustToggled(t, ThrowTrust.IGNORED));
+		button.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				if (SwingUtilities.isRightMouseButton(e))
+					buttonInputHandler.onThrowTrustToggled(t, ThrowTrust.TRUSTED);
+			}
+
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				updateTrustButton(true);
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				updateTrustButton(false);
+			}
+		});
+		return button;
+	}
+
+	private void updateSuspicion(ICalculatorResult result) {
+		isSuspected = t != null && t.trust() == ThrowTrust.AUTO && result != null && result.getSuspectedThrows().contains(index);
+		updateTrustButton(false);
+		updateTextColors();
+	}
+
+	private void updateTrustButton(boolean isHovered) {
+		trustButton.setVisible(t != null);
+		if (t == null)
+			return;
+		String explanation = "";
+		if (t.trust() == ThrowTrust.IGNORED) {
+			trustButton.setText("x");
+			explanation = I18n.get("throw.ignored") + "<br>";
+		} else if (t.trust() == ThrowTrust.TRUSTED) {
+			trustButton.setText("*");
+			explanation = I18n.get("throw.trusted") + "<br>";
+		} else if (isSuspected) {
+			trustButton.setText("!");
+			explanation = I18n.get("throw.suspected") + "<br>";
+		} else {
+			trustButton.setText(isHovered ? "?" : "");
+		}
+		trustButton.setToolTipText("<html>" + explanation + I18n.get("throw.toggle_hint") + "</html>");
+		trustButton.updateColors();
+	}
+
+	private void updateTextColors() {
+		Color color = getForeground();
+		if (color == null || x == null)
+			return;
+		if (t != null && t.isIgnored())
+			color = new Color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha() / 2);
+		x.setForeground(color);
+		z.setForeground(color);
+		alpha.setForeground(color);
+		error.setForeground(isSuspected ? SUSPECTED_COLOR : color);
+	}
+
+	@Override
+	protected void paintChildren(Graphics g) {
+		super.paintChildren(g);
+		if (t == null)
+			return;
+		g.setColor(alpha.getForeground());
+		int width = getWidth() - getHeight();
+		if (t.isIgnored())
+			g.fillRect(getHeight(), getHeight() / 2, width - getHeight(), 1);
+		if (t.isZoomed() && zoomedMarkerFont != null) {
+			g.setFont(zoomedMarkerFont);
+			int columnWidth = width / (preferences.showAngleErrors.get() ? 4 : 3);
+			g.drawString("Z", columnWidth - g.getFontMetrics().stringWidth("Z") / 2, (getHeight() + g.getFontMetrics().getAscent()) / 2 - 1);
+		}
 	}
 
 	public void setPrediction(ChunkPrediction p) {
@@ -134,6 +243,8 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 			error.setFont(font);
 		if (removeButton != null)
 			removeButton.setFont(font);
+		if (trustButton != null)
+			trustButton.setFont(font);
 	}
 
 	@Override
@@ -184,21 +295,17 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 				this.removeButton.setBounds(w, 0, height, height - 1);
 		}
 		error.setVisible(preferences.showAngleErrors.get());
+		if (trustButton != null)
+			trustButton.setBounds(0, 0, height, height - 1);
 	}
 
 	@Override
 	public void setForeground(Color fg) {
 		super.setForeground(fg);
-		if (x != null)
-			x.setForeground(fg);
-		if (z != null)
-			z.setForeground(fg);
-		if (alpha != null)
-			alpha.setForeground(fg);
 		if (correction != null)
 			correction.setForeground(correctionSgn > 0 ? colorPos : colorNeg);
 		if (error != null)
-			error.setForeground(fg);
+			updateTextColors();
 	}
 
 	@Override
@@ -212,6 +319,7 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 	@Override
 	public void updateSize(StyleManager styleManager) {
 		super.updateSize(styleManager);
+		zoomedMarkerFont = styleManager.fontSize(styleManager.size.TEXT_SIZE_TINY, false);
 		setPreferredSize(new Dimension(styleManager.size.WIDTH, styleManager.size.TEXT_SIZE_SMALL + styleManager.size.PADDING_THIN * 2));
 	}
 
@@ -240,6 +348,8 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 			updateError(lastTopPrediction);
 			removeButton.setVisible(true);
 		}
+		updateTrustButton(false);
+		updateTextColors();
 		updateVisibility();
 		repaint(); // Update dot
 	}
@@ -249,13 +359,13 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 			return;
 
 		if (displayType == AngleAdjustmentDisplayType.INCREMENTS)
-			correctionSgn = t.correctionIncrements() == 0 ? 0 : (t.correctionIncrements() > 0 ? 1 : -1);
+			correctionSgn = Integer.signum(2 * t.correctionIncrements() + t.correctionHalfSteps());
 		else
 			correctionSgn = Math.abs(t.correction()) < 1e-7 ? 0 : (t.correction() > 0 ? 1 : -1);
 
 		if (correctionSgn != 0) {
 			if (displayType == AngleAdjustmentDisplayType.INCREMENTS)
-				correction.setText(String.format(Locale.US, "%+d", t.correctionIncrements()));
+				correction.setText(t.correctionHalfSteps() == 0 ? String.format(Locale.US, "%+d", t.correctionIncrements()) : String.format(Locale.US, "%+.1f", t.correctionIncrements() + t.correctionHalfSteps() / 2.0));
 			else if (Math.abs(Double.parseDouble(String.format("%.2f", t.correction())) - t.correction()) < 1e-7)
 				correction.setText(String.format(Locale.US, "%+.2f", t.correction()));
 			else

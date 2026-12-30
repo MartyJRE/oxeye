@@ -9,7 +9,11 @@ public abstract class EnderEyeThrow implements IEnderEyeThrow, Cloneable {
 	// Only changed on copies, a throw is immutable once it has been handed out
 	private double correction;
 	private int correctionIncrements;
+	private int correctionHalfSteps;
 	private ThrowTrust trust = ThrowTrust.AUTO;
+	private boolean zoomed;
+	private Double gameHeight;
+	private Double gameFov;
 
 	protected EnderEyeThrow(double x, double z, double horizontalAngle, double verticalAngle, double correction, int correctionIncrements) {
 		this.x = x;
@@ -34,6 +38,46 @@ public abstract class EnderEyeThrow implements IEnderEyeThrow, Cloneable {
 		copy.correction = correction;
 		copy.correctionIncrements = correctionIncrements;
 		return copy;
+	}
+
+	@Override
+	public IEnderEyeThrow withHalfStepCorrection(double correction, int correctionIncrements, int correctionHalfSteps) {
+		EnderEyeThrow copy = (EnderEyeThrow) withCorrection(correction, correctionIncrements);
+		copy.correctionHalfSteps = correctionHalfSteps;
+		return copy;
+	}
+
+	@Override
+	public int correctionHalfSteps() {
+		return correctionHalfSteps;
+	}
+
+	public EnderEyeThrow withGameView(Double gameHeight, Double gameFov) {
+		EnderEyeThrow copy = copy();
+		copy.gameHeight = gameHeight;
+		copy.gameFov = gameFov;
+		return copy;
+	}
+
+	public EnderEyeThrow withZoomed(boolean zoomed) {
+		EnderEyeThrow copy = copy();
+		copy.zoomed = zoomed;
+		return copy;
+	}
+
+	@Override
+	public boolean isZoomed() {
+		return zoomed;
+	}
+
+	@Override
+	public Double gameHeight() {
+		return gameHeight;
+	}
+
+	@Override
+	public Double gameFov() {
+		return gameFov;
 	}
 
 	@Override

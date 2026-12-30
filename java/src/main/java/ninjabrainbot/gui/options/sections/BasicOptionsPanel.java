@@ -5,10 +5,13 @@ import java.awt.GridLayout;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
+import ninjabrainbot.gui.components.labels.ThemedLabel;
 import ninjabrainbot.gui.components.layout.StackPanel;
 import ninjabrainbot.gui.components.preferences.CheckboxPanel;
+import ninjabrainbot.gui.components.preferences.FloatPreferencePanel;
 import ninjabrainbot.gui.components.preferences.RadioButtonPanel;
 import ninjabrainbot.gui.frames.OptionsFrame;
+import ninjabrainbot.gui.style.SizePreference;
 import ninjabrainbot.gui.style.StyleManager;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
@@ -30,6 +33,9 @@ public class BasicOptionsPanel extends JPanel {
 		// Column 1
 		column1.add(new CheckboxPanel(styleManager, I18n.get("settings.show_nether_coordinates"), preferences.showNetherCoords));
 		column1.add(new CheckboxPanel(styleManager, I18n.get("settings.auto_reset"), preferences.autoReset));
+		FloatPreferencePanel autoResetMinutes = new FloatPreferencePanel(styleManager, I18n.get("settings.auto_reset_minutes"), preferences.autoResetMinutes);
+		autoResetMinutes.setDecimals(0);
+		column1.add(autoResetMinutes);
 		if (activeInstanceProvider.supportsReadingActiveMinecraftWorld())
 			column1.add(new CheckboxPanel(styleManager, I18n.get("settings.auto_reset_when_world_is_reset"), preferences.autoResetWhenChangingInstance));
 		column1.add(new CheckboxPanel(styleManager, I18n.get("settings.always_on_top"), preferences.alwaysOnTop));
@@ -41,6 +47,13 @@ public class BasicOptionsPanel extends JPanel {
 		column2.add(new RadioButtonPanel(styleManager, I18n.get("settings.view_type"), preferences.view));
 		column2.add(new RadioButtonPanel(styleManager, I18n.get("settings.window_size"), preferences.size));
 		column2.add(new RadioButtonPanel(styleManager, I18n.get("settings.mc_version"), preferences.mcVersion));
+		column2.add(new RadioButtonPanel(styleManager, I18n.get("settings.stronghold_model"), preferences.strongholdModel));
+		column2.add(new ThemedLabel(styleManager, "<html>" + I18n.get("settings.stronghold_model_explanation") + "</html>") {
+			@Override
+			public int getTextSize(SizePreference p) {
+				return p.TEXT_SIZE_TINY;
+			}
+		});
 	}
 
 }

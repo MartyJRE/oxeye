@@ -93,7 +93,8 @@ public class LongSessionTests {
 		});
 		windowThread.start();
 
-		List<HotkeyPreference> hotkeys = Arrays.asList(preferences.hotkeyReset, preferences.hotkeyUndo, preferences.hotkeyRedo, preferences.hotkeyIncrement, preferences.hotkeyDecrement, preferences.hotkeyBoat, preferences.hotkeyMod360, preferences.hotkeyLock, preferences.hotkeyAltStd);
+		List<HotkeyPreference> hotkeys = Arrays.asList(preferences.hotkeyReset, preferences.hotkeyUndo, preferences.hotkeyRedo, preferences.hotkeyIncrement, preferences.hotkeyDecrement, preferences.hotkeyBoat, preferences.hotkeyMod360, preferences.hotkeyLock, preferences.hotkeyAltStd,
+				preferences.hotkeyIgnoreLastThrow, preferences.hotkeyKeepLastThrow, preferences.hotkeyIncrementByN, preferences.hotkeyHalfDecrement);
 		for (int i = 0; i < STEPS; i++) {
 			shouldFail[0] = random.nextInt(50) == 0;
 			clipboard.isFailing = random.nextInt(20) == 0;
