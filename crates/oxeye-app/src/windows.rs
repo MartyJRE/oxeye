@@ -26,6 +26,12 @@ pub const LICENSE_NOTICE: &str =
 the GNU General Public License version 3 as published by the Free Software Foundation. It is distributed without any \
 warranty, see the LICENSE file for details.";
 
+pub const SETTINGS_SIZE: [f32; 2] = [720.0, 600.0];
+/// Most translations are longer than the English texts.
+pub const SETTINGS_WIDTH_TRANSLATED: f32 = 880.0;
+pub const THEME_EDITOR_SIZE: [f32; 2] = [1000.0, 720.0];
+pub const CALIBRATION_SIZE: [f32; 2] = [760.0, 600.0];
+
 pub type TyperFactory = Box<dyn Fn(GameKey) -> Result<Box<dyn KeyTyper>, String>>;
 
 /// The context for eframe. eframe only allows separate windows on a context it creates itself; on any other, egui draws
@@ -213,11 +219,18 @@ impl ChildWindows {
         let core = self.core.clone();
         let mut events = Vec::new();
         let mut escape = false;
-        let closed = show_window(ctx, "settings", &title, [if wide { 880.0 } else { 720.0 }, 600.0], style, |ui| {
-            let typing = ui.ctx().memory(|m| m.focused().is_some());
-            escape = !typing && !window.uses_escape() && ui.input(|i| i.key_pressed(egui::Key::Escape));
-            events = run_settings(ui, window, &core);
-        });
+        let closed = show_window(
+            ctx,
+            "settings",
+            &title,
+            [if wide { SETTINGS_WIDTH_TRANSLATED } else { SETTINGS_SIZE[0] }, SETTINGS_SIZE[1]],
+            style,
+            |ui| {
+                let typing = ui.ctx().memory(|m| m.focused().is_some());
+                escape = !typing && !window.uses_escape() && ui.input(|i| i.key_pressed(egui::Key::Escape));
+                events = run_settings(ui, window, &core);
+            },
+        );
         if closed || escape || events.contains(&SettingsEvent::Close) {
             self.close_settings();
         }
@@ -258,7 +271,7 @@ impl ChildWindows {
             let title = theme_editor::title(core.i18n());
             let env = EditorEnv { i18n: core.i18n(), standard_themes: core.themes().standard_themes(), icons };
             let mut clipboard = SystemClipboard;
-            show_window(ctx, "theme-editor", &title, [1000.0, 720.0], style, |ui| {
+            show_window(ctx, "theme-editor", &title, THEME_EDITOR_SIZE, style, |ui| {
                 outcome = editor.show(ui, &env, &mut clipboard);
             })
         };
@@ -288,7 +301,7 @@ impl ChildWindows {
         let wizard = self.calibration.as_mut().expect("checked above");
         let title = lock(&core).i18n().get(wizard.title_key(), &[]).unwrap_or_default();
         let mut outcome = WizardOutcome::Open;
-        let closed = show_window(ctx, "calibration", &title, [760.0, 600.0], style, |ui| {
+        let closed = show_window(ctx, "calibration", &title, CALIBRATION_SIZE, style, |ui| {
             let core = lock(&core);
             let preferences = core.model().preferences().clone();
             let env = WizardEnv { i18n: core.i18n(), theme: core.theme(), preferences: &preferences, detection };

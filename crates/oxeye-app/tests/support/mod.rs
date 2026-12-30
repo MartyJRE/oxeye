@@ -2,6 +2,8 @@
 //! that `main` starts.
 #![allow(dead_code)]
 
+pub mod layout;
+
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
