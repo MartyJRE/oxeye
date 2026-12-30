@@ -40,7 +40,9 @@ public class DiagnosticsTests {
 
 	@Test
 	void homeDirectoryIsRemovedWithBothKindsOfSlashes() {
-		assertEquals("~\\a and ~/a", Privacy.redact("C:\\Users\\Jan\\a and C:/Users/Jan/a", "C:\\Users\\Jan"));
+		assertEquals("~\\a and ~/a and ~\\a", Privacy.redact("C:\\Users\\Jan\\a and C:/Users/Jan/a and c:\\users\\jan\\a", "C:\\Users\\Jan"));
+		assertEquals("C:\\Users\\<user>\\a", Privacy.redact("C:\\Users\\JANNOV~1\\a", "C:\\Users\\Jan Novak"));
+		assertEquals("C:\\Users\\<user>\\a", Privacy.redact("C:\\Users\\Jan Novak\\a", "C:\\Users\\Jan"));
 	}
 
 	@Test

@@ -115,11 +115,49 @@ fn hide_home(text: &str) -> String {
 
 fn replace_home(text: &str, home: &str) -> String {
     let home = home.trim_end_matches(['/', '\\']);
-    if home.len() < 3 {
-        return text.to_owned();
+    let mut text = text.to_owned();
+    if home.len() >= 3 {
+        // Debug output escapes backslashes, and some launchers write Windows paths with slashes or in another case.
+        for spelling in [home.replace('\\', "\\\\"), home.to_owned(), home.replace('\\', "/")] {
+            text = replace_ignoring_case(&text, &spelling, "~");
+        }
     }
-    // Debug output escapes backslashes, and some launchers write Windows paths with slashes.
-    text.replace(&home.replace('\\', "\\\\"), "~").replace(home, "~").replace(&home.replace('\\', "/"), "~")
+    ["\\Users\\", "\\\\Users\\\\", "/Users/", "/home/"]
+        .iter()
+        .fold(text, |text, parent| hide_user_directory(&text, parent))
+}
+
+fn replace_ignoring_case(text: &str, from: &str, to: &str) -> String {
+    // ASCII lowercasing keeps every byte position.
+    let (lower, from) = (text.to_ascii_lowercase(), from.to_ascii_lowercase());
+    let (mut result, mut end) = (String::new(), 0);
+    for (start, _) in lower.match_indices(&from) {
+        // A longer name that starts the same is another directory.
+        if text[start + from.len()..].starts_with(|c: char| !"/\\\"':,;)\r\n".contains(c)) {
+            continue;
+        }
+        result.push_str(&text[end..start]);
+        result.push_str(to);
+        end = start + from.len();
+    }
+    result + &text[end..]
+}
+
+/// Hides the user in other spellings of the home directory, such as the short names Windows has for long ones.
+fn hide_user_directory(text: &str, parent: &str) -> String {
+    let lower = text.to_ascii_lowercase();
+    let (mut result, mut end) = (String::new(), 0);
+    for (start, _) in lower.match_indices(&parent.to_ascii_lowercase()) {
+        let name = start + parent.len();
+        let Some(length) = text[name..].find(['/', '\\', '\n']) else { continue };
+        if start < end || length == 0 || text[name + length..].starts_with('\n') {
+            continue;
+        }
+        result.push_str(&text[end..name]);
+        result.push_str("<user>");
+        end = name + length;
+    }
+    result + &text[end..]
 }
 
 /// Notices sources that went silent. Fed with readings so that it can be tested.
@@ -208,6 +246,9 @@ mod tests {
         assert_eq!(replace_home(text, home), r#"~\mc "~\\mc" ~/mc"#);
         assert_eq!(replace_home("/home/jan/mc", "/home/jan/"), "~/mc");
         assert_eq!(replace_home("/a/b", "/"), "/a/b");
+        assert_eq!(replace_home(r"c:\users\jan\mc", home), r"~\mc");
+        assert_eq!(replace_home(r"C:\Users\JANNOV~1\mc é", home), r"C:\Users\<user>\mc é");
+        assert_eq!(replace_home(r#""C:\\Users\\JANNOV~1\\mc""#, home), r#""C:\\Users\\<user>\\mc""#);
     }
 
     #[test]
