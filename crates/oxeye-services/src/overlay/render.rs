@@ -175,6 +175,12 @@ fn wrap(fonts: &Fonts, text: &str, size: i32, max_width: i32) -> Vec<String> {
     lines
 }
 
+/// The largest text size up to `size` whose width fits, but not below 55%, where text becomes unreadable.
+fn fitting_size(size: i32, max_width: f32, width_at: impl Fn(i32) -> f32) -> i32 {
+    let smallest = (size * 55 + 99) / 100;
+    (smallest..=size).rev().find(|s| width_at(*s) <= max_width).unwrap_or(smallest)
+}
+
 struct Painter<'a> {
     r: &'a Renderer,
     view: &'a OverlayView,
@@ -203,7 +209,7 @@ impl Painter<'_> {
         spans.iter().map(|s| self.r.fonts.width(&s.text, style.size)).sum()
     }
 
-    /// Swing shortens text that does not fit its label and appends "...".
+    /// Text that does not even fit at the smallest size is shortened, as Swing does with every text that does not fit.
     fn clip(&self, spans: &[Span], style: TextStyle, width: i32) -> Vec<Span> {
         if self.spans_width(spans, style) <= width as f32 {
             return spans.to_vec();
@@ -228,6 +234,8 @@ impl Painter<'_> {
     /// Draws coloured runs inside `x..x + w`, vertically centred in `y..y + h`.
     fn spans(&mut self, spans: &[Span], style: TextStyle, rect: (i32, i32, i32, i32), align: Align) {
         let (x, y, w, h) = rect;
+        let size = fitting_size(style.size, w as f32, |size| self.spans_width(spans, TextStyle { size, ..style }));
+        let style = TextStyle { size, ..style };
         let clipped = self.clip(spans, style, w);
         let spans = clipped.as_slice();
         let total = self.spans_width(spans, style);
@@ -828,5 +836,18 @@ impl Painter<'_> {
             ThrowStatus::Suspected => self.fill(2, y + h - 6, 3, 3, SUSPECTED_COLOR),
             ThrowStatus::Ignored => self.fill(part / 4, y + h / 2, w - part / 2, 1, t.text_neutral),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fitting_size;
+
+    #[test]
+    fn long_text_gets_smaller_but_stays_readable() {
+        let width = |size: i32| size as f32 * 10.0;
+        assert_eq!(fitting_size(20, 300.0, width), 20);
+        assert_eq!(fitting_size(20, 155.0, width), 15);
+        assert_eq!(fitting_size(20, 10.0, width), 11);
     }
 }

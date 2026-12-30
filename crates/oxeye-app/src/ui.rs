@@ -101,6 +101,9 @@ struct Layout {
     total_height: f32,
 }
 
+/// How far text may shrink to fit its cell.
+const SMALLEST_TEXT_SCALE: f32 = 0.55;
+
 struct Canvas<'a> {
     ui: &'a Ui,
     painter: Painter,
@@ -160,14 +163,18 @@ impl Canvas<'_> {
         }
     }
 
-    /// Draws coloured runs inside `rect`, vertically centred. Text that does not fit is cut with an ellipsis.
+    /// Draws coloured runs inside `rect`, vertically centred. Text that does not fit is drawn smaller, and only cut with an
+    /// ellipsis when it would become unreadable: a cut coordinate is worse than a small one.
     fn spans(&self, spans: &[Span], size: f32, bold: bool, rect: Rect, align: Align) {
-        let wrap = TextWrapping {
-            max_width: (rect.width() - if bold { BOLD_OFFSET } else { 0.0 }).max(1.0),
-            max_rows: 1,
-            break_anywhere: true,
-            ..Default::default()
+        let max_width = (rect.width() - if bold { BOLD_OFFSET } else { 0.0 }).max(1.0);
+        let full_width = self.galley(spans, size, None).size().x;
+        let size = if full_width > max_width {
+            // A little less than the exact fit, since glyph widths are rounded.
+            (size * max_width / full_width * 0.98).max(size * SMALLEST_TEXT_SCALE)
+        } else {
+            size
         };
+        let wrap = TextWrapping { max_width, max_rows: 1, break_anywhere: true, ..Default::default() };
         let galley = self.galley(spans, size, Some(wrap));
         let w = galley.size().x;
         let x = match align {
@@ -618,7 +625,7 @@ fn paint_divine(c: &Canvas, layout: &Layout, d: &DivineView, origin: Pos2) {
     let pad = sz.padding as f32;
     let cols = columns(layout.width - 2.0 * pad, &weights);
     let size = sz.text_size_medium as f32;
-    let row_h = size;
+    let row_h = ((layout.main - 2.0 * sz.padding_thin as f32) / 3.0).max(size);
     let line = |ry: f32, head: String, cells: Vec<(String, bool)>| {
         let (hx, hw) = cols[0];
         c.label(&head, t.text_slightly_weak, size, false, rect(origin.x + pad + hx, ry, hw, row_h), Align::Right);
@@ -715,14 +722,20 @@ fn paint_button_panel(c: &mut Canvas, layout: &Layout, origin: Pos2) {
     c.fill(rect(origin.x, origin.y, width, 1.0), t.divider_dark);
     let medium = sz.text_size_medium as f32;
     let label = c.t("ender_eye_throws", &[]);
-    let label_w = c.text_width(&label, medium, true).ceil() + 1.0;
+    let mut label_w = c.text_width(&label, medium, true).ceil() + 1.0;
     let buttons = [
         (c.t("undo", &[]), UiAction::Undo, "undo"),
         (c.t("redo", &[]), UiAction::Redo, "redo"),
         (c.t("reset", &[]), UiAction::Reset, "reset"),
     ];
-    let button_w: Vec<f32> = buttons.iter().map(|(n, ..)| c.text_width(n, medium, false).ceil() + 16.0).collect();
+    let mut button_w: Vec<f32> = buttons.iter().map(|(n, ..)| c.text_width(n, medium, false).ceil() + 16.0).collect();
     let available = width - sz.padding as f32;
+    let wanted = label_w + button_w.iter().sum::<f32>();
+    if wanted > available {
+        let scale = available / wanted;
+        label_w *= scale;
+        button_w.iter_mut().for_each(|w| *w *= scale);
+    }
     // GridBagLayout shares the leftover width equally between label, glue and the three buttons.
     let extra = ((available - label_w - button_w.iter().sum::<f32>()) / 5.0).trunc();
     let body = origin.y + 1.0;
