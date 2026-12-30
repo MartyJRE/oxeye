@@ -107,25 +107,31 @@ pub use tap::spawn_mac_hook;
 #[cfg(target_os = "macos")]
 mod tap {
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::mpsc;
-    use std::sync::{Arc, Mutex};
+    use std::sync::{Arc, Mutex, PoisonError};
     use std::thread::{self, JoinHandle};
+    use std::time::{Duration, Instant};
 
     use core_foundation::base::TCFType;
     use core_foundation::mach_port::CFMachPortRef;
-    use core_foundation::runloop::{kCFRunLoopCommonModes, CFRunLoop};
+    use core_foundation::runloop::{kCFRunLoopCommonModes, kCFRunLoopDefaultMode, CFRunLoop};
     use core_graphics::event::{
         CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType, CallbackResult, EventField,
     };
 
+    use oxeye_core::health;
+
     use super::{is_tap_disabled_event, MacEventKind, MacKeyTranslator};
     use crate::hotkey::HotkeyAction;
-    use crate::listener::KeyboardListener;
+    use crate::listener::{handle_key, spawn_dispatch, KeyboardListener, KEYBOARD_HOOK};
 
     #[link(name = "CoreGraphics", kind = "framework")]
     unsafe extern "C" {
         fn CGEventTapEnable(tap: CFMachPortRef, enable: bool);
+        fn CGEventTapIsEnabled(tap: CFMachPortRef) -> bool;
     }
+
+    /// macOS announces that it switched the tap off to the tap itself, which can get lost.
+    const TAP_CHECK_INTERVAL: Duration = Duration::from_secs(5);
 
     /// Same contract as [`spawn_rdev_hook`](crate::listener::spawn_rdev_hook). Needs the Input Monitoring permission;
     /// without it the tap cannot be created and `on_error` runs.
@@ -134,16 +140,7 @@ mod tap {
         on_hotkey: impl Fn(HotkeyAction) + Send + 'static,
         on_error: impl FnOnce(String) + Send + 'static,
     ) -> JoinHandle<()> {
-        // The tap thread must stay fast or macOS disables the tap, so hotkeys are handled on another thread.
-        let (tx, rx) = mpsc::channel::<HotkeyAction>();
-        thread::Builder::new()
-            .name("hotkey-dispatch".into())
-            .spawn(move || {
-                for action in rx {
-                    on_hotkey(action);
-                }
-            })
-            .expect("failed to spawn the hotkey dispatch thread");
+        let dispatch = spawn_dispatch(on_hotkey);
         thread::Builder::new()
             .name("keyboard-hook".into())
             .spawn(move || {
@@ -166,14 +163,16 @@ mod tap {
                         _ => return CallbackResult::Keep,
                     };
                     let key_code = event.get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE) as i32;
-                    let translated =
-                        translator.lock().ok().and_then(|mut t| t.translate(kind, key_code, event.get_flags().bits()));
-                    if let Some(key_event) = translated {
-                        let triggered = listener.lock().map(|mut l| l.on_key_event(key_event)).unwrap_or_default();
-                        for action in triggered {
-                            let _ = tx.send(action);
+                    let flags = event.get_flags().bits();
+                    // A panic must not unwind into the system's code that called this.
+                    health::guarded(|| {
+                        let mut translator = translator.lock().unwrap_or_else(PoisonError::into_inner);
+                        if let Some(key_event) = translator.translate(kind, key_code, flags) {
+                            for action in handle_key(&listener, key_event) {
+                                let _ = dispatch.send(action);
+                            }
                         }
-                    }
+                    });
                     CallbackResult::Keep
                 };
                 let tap = CGEventTap::new(
@@ -184,6 +183,7 @@ mod tap {
                     callback,
                 );
                 let Ok(tap) = tap else {
+                    health::note(KEYBOARD_HOOK, "failed: no Input Monitoring permission");
                     on_error("could not create the event tap, grant Input Monitoring permission".into());
                     return;
                 };
@@ -194,7 +194,23 @@ mod tap {
                 CFRunLoop::get_current().add_source(&source, unsafe { kCFRunLoopCommonModes });
                 tap_port.store(tap.mach_port().as_concrete_TypeRef() as usize, Ordering::SeqCst);
                 tap.enable();
-                CFRunLoop::run_current();
+                health::note(KEYBOARD_HOOK, "installed");
+                log::info!("Keyboard hook installed");
+                loop {
+                    let started = Instant::now();
+                    CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, TAP_CHECK_INTERVAL, false);
+                    let port = tap.mach_port().as_concrete_TypeRef();
+                    // SAFETY: the port belongs to `tap`, which is alive.
+                    if !unsafe { CGEventTapIsEnabled(port) } {
+                        log::warn!("macOS had switched the keyboard hook off, switching it on again");
+                        health::note(KEYBOARD_HOOK, "installed, was switched off by macOS");
+                        unsafe { CGEventTapEnable(port, true) };
+                    }
+                    if started.elapsed() < Duration::from_millis(100) {
+                        // The run loop returned early because it has nothing to wait for.
+                        thread::sleep(TAP_CHECK_INTERVAL);
+                    }
+                }
             })
             .expect("failed to spawn the keyboard hook thread")
     }

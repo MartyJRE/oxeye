@@ -8,7 +8,7 @@ use oxeye_app::api::ApiPublisher;
 use oxeye_app::app::NinjabrainApp;
 use oxeye_app::assets::{self, Icons};
 use oxeye_app::core::Core;
-use oxeye_app::input::{self, lock, WindowRequests};
+use oxeye_app::input::{self, lock, Sources, WindowRequests};
 use oxeye_app::prefs_load;
 use oxeye_platform::prefs::PrefsStore;
 use oxeye_platform::savestate::SaveStateFile;
@@ -60,7 +60,7 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             assets::install_fonts(&cc.egui_ctx, lock(&core).i18n().language().tag);
             let icons = Icons::load(&cc.egui_ctx);
-            let handles = input::start(&core, &preferences, &requests, wake);
+            let handles = input::start(Sources::system(), &core, &preferences, &requests, wake);
             lock(&core).set_input(handles);
             let handler = lock(&core).api_command_handler();
             lock(&core).add_publisher(Box::new(ApiPublisher::with_control(oxeye_app::view::VERSION, handler)));

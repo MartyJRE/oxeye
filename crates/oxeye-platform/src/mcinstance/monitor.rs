@@ -1,9 +1,10 @@
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
+
+use oxeye_core::health::{beat, guarded, Beat};
 
 use super::provider::{ActiveInstanceProvider, InstanceEvent};
 
@@ -28,9 +29,8 @@ impl ActiveInstanceMonitor {
                 .name("Active instance listener".into())
                 .spawn(move || {
                     while !stop.load(Ordering::Relaxed) {
-                        let polled = catch_unwind(AssertUnwindSafe(|| {
-                            provider.lock().unwrap_or_else(PoisonError::into_inner).poll()
-                        }));
+                        beat(Beat::InstancePoll);
+                        let polled = guarded(|| provider.lock().unwrap_or_else(PoisonError::into_inner).poll());
                         let events = polled.unwrap_or_default();
                         for event in events {
                             if tx.send(event).is_err() {

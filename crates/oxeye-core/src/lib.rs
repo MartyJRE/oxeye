@@ -6,6 +6,7 @@ pub mod calculator;
 pub mod calibration;
 pub mod divine;
 pub mod endereye;
+pub mod health;
 pub mod math;
 pub mod model;
 pub mod position;

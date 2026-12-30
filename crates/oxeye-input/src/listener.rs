@@ -7,11 +7,13 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 
 use global_hotkey::hotkey::{HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+
+use oxeye_core::health::{self, Beat};
 
 use crate::hotkey::{mask, HotkeyAction, HotkeyBinding, KeyPress, ModifierFlags, Platform};
 use crate::keys::Key;
@@ -300,6 +302,31 @@ pub fn untabled_rdev_code(key: rdev::Key, platform: Platform) -> i32 {
     }
 }
 
+/// The name of the hook's state in the health notes.
+pub const KEYBOARD_HOOK: &str = "keyboard hook";
+
+/// Feeds one event of a hook to the listener and returns the hotkeys it triggers.
+pub fn handle_key(listener: &Mutex<KeyboardListener>, event: KeyEvent) -> Vec<HotkeyAction> {
+    health::beat(Beat::KeyEvent);
+    listener.lock().unwrap_or_else(PoisonError::into_inner).on_key_event(event)
+}
+
+/// Runs hotkeys on their own thread: the system drops keyboard hooks whose callback is slow.
+pub fn spawn_dispatch(on_hotkey: impl Fn(HotkeyAction) + Send + 'static) -> Sender<HotkeyAction> {
+    let (sender, receiver) = mpsc::channel::<HotkeyAction>();
+    thread::Builder::new()
+        .name("hotkey-dispatch".into())
+        .spawn(move || {
+            for action in receiver {
+                health::beat(Beat::HotkeyFired);
+                log::debug!("Hotkey {action:?}");
+                health::guarded(|| on_hotkey(action));
+            }
+        })
+        .expect("failed to spawn the hotkey dispatch thread");
+    sender
+}
+
 /// Passive global keyboard hook on its own thread. `rdev::listen` cannot be stopped, so create this once per process.
 /// On macOS it needs the Input Monitoring permission; without it the listen call fails and `on_error` runs.
 pub fn spawn_rdev_hook(
@@ -311,15 +338,19 @@ pub fn spawn_rdev_hook(
         .name("keyboard-hook".into())
         .spawn(move || {
             let mut translator = RdevTranslator::default();
+            let dispatch = spawn_dispatch(on_hotkey);
+            health::note(KEYBOARD_HOOK, "installed");
             let result = rdev::listen(move |event| {
-                if let Some(key_event) = translator.translate(&event.event_type) {
-                    let triggered = listener.lock().map(|mut l| l.on_key_event(key_event)).unwrap_or_default();
-                    for action in triggered {
-                        on_hotkey(action);
+                health::guarded(|| {
+                    if let Some(key_event) = translator.translate(&event.event_type) {
+                        for action in handle_key(&listener, key_event) {
+                            let _ = dispatch.send(action);
+                        }
                     }
-                }
+                });
             });
             if let Err(e) = result {
+                health::note(KEYBOARD_HOOK, format!("failed: {e:?}"));
                 on_error(format!("{e:?}"));
             }
         })
@@ -428,6 +459,19 @@ mod tests {
         assert_eq!(untabled_rdev_code(rdev::Key::KpMultiply, Platform::Windows), 0x6A);
         assert_eq!(untabled_rdev_code(rdev::Key::IntlBackslash, Platform::Windows), 0xE2);
         assert_eq!(untabled_rdev_code(rdev::Key::Unknown(124), Platform::Windows), 124);
+    }
+
+    #[test]
+    fn a_failing_hotkey_does_not_stop_later_ones() {
+        let (tx, rx) = mpsc::channel();
+        let dispatch = spawn_dispatch(move |action| {
+            assert_ne!(action, HotkeyAction::Undo, "expected by the test");
+            tx.send(action).unwrap();
+        });
+        for action in [HotkeyAction::Undo, HotkeyAction::Reset] {
+            let _ = dispatch.send(action);
+        }
+        assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(3)), Ok(HotkeyAction::Reset));
     }
 
     #[test]
