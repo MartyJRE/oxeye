@@ -7,6 +7,7 @@ import com.github.kwhat.jnativehook.GlobalScreen;
 import com.github.kwhat.jnativehook.NativeHookException;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
+import com.sun.jna.Platform;
 import ninjabrainbot.io.preferences.BooleanPreference;
 import ninjabrainbot.io.preferences.HotkeyPreference;
 
@@ -48,6 +49,8 @@ public class KeyboardListener implements NativeKeyListener {
 		if (registered) {
 			instance = new KeyboardListener(clipboardReader, useAltClipboardReader);
 			GlobalScreen.addNativeKeyListener(instance);
+			if (Platform.isWindows())
+				KeyboardHookWatchdog.start();
 		}
 	}
 

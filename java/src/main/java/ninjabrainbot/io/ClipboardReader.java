@@ -52,6 +52,8 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 
 	@Override
 	public void run() {
+		if (Platform.isMac())
+			MacAppNap.disable();
 		while (true) {
 			poll();
 			sleep(100);
