@@ -231,7 +231,20 @@ pub struct ClipboardReader {
 
 impl ClipboardReader {
     /// Starts the polling thread. `make_source` runs on that thread because some clipboard backends are thread-bound.
-    pub fn spawn<S, F>(mut make_source: F, alt_clipboard_reader: bool) -> (Self, Receiver<ClipboardInput>)
+    pub fn spawn<S, F>(make_source: F, alt_clipboard_reader: bool) -> (Self, Receiver<ClipboardInput>)
+    where
+        S: ClipboardTextSource,
+        F: FnMut() -> Option<S> + Send + 'static,
+    {
+        Self::spawn_polling_every(POLL_INTERVAL, make_source, alt_clipboard_reader)
+    }
+
+    /// [`spawn`](Self::spawn) with another pace, for tests.
+    pub fn spawn_polling_every<S, F>(
+        interval: Duration,
+        mut make_source: F,
+        alt_clipboard_reader: bool,
+    ) -> (Self, Receiver<ClipboardInput>)
     where
         S: ClipboardTextSource,
         F: FnMut() -> Option<S> + Send + 'static,
@@ -268,7 +281,7 @@ impl ClipboardReader {
                                 return;
                             }
                         }
-                        thread::sleep(POLL_INTERVAL);
+                        thread::sleep(interval);
                     }
                 })
                 .expect("failed to spawn clipboard thread")

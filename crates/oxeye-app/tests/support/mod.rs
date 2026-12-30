@@ -15,7 +15,7 @@ use oxeye_app::input::{self, hotkey_binding, hotkey_fields, lock, SharedCore, So
 use oxeye_app::publish::StatePublisher;
 use oxeye_core::model::ModelState;
 use oxeye_core::preferences::Preferences;
-use oxeye_input::listener::{spawn_dispatch, KeyEvent};
+use oxeye_input::listener::{handle_key, spawn_dispatch, KeyEvent};
 use oxeye_input::watcher::ClipboardTextSource;
 use oxeye_input::{ClipboardReader, HotkeyAction, HotkeyBinding, Key, KeyPress, KeyboardListener, Platform};
 use oxeye_platform::mcinstance::{
@@ -124,6 +124,10 @@ pub fn test_preferences() -> Preferences {
 
 impl TestApp {
     pub fn start(preferences: Preferences) -> Self {
+        Self::start_polling_every(oxeye_input::watcher::POLL_INTERVAL, preferences)
+    }
+
+    pub fn start_polling_every(interval: Duration, preferences: Preferences) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let state = SaveStateFile::at(dir.path().join("state.json"));
         let core = Arc::new(Mutex::new(Core::new(preferences.clone(), None, state, Box::new(|| {}))));
@@ -138,7 +142,8 @@ impl TestApp {
             clipboard: {
                 let (clipboard, failures) = (clipboard.clone(), failures.clone());
                 Box::new(move |alt| {
-                    ClipboardReader::spawn(move || Some(FakeClipboard(clipboard.clone(), failures.clone())), alt)
+                    let open = move || Some(FakeClipboard(clipboard.clone(), failures.clone()));
+                    ClipboardReader::spawn_polling_every(interval, open, alt)
                 })
             },
             hook: {
@@ -178,16 +183,20 @@ impl TestApp {
         let (x, z) = (f64::from(self.copies % 400), f64::from(self.copies % 370) - 100.0);
         let angle = -f64::atan2(92.0 * 16.0 + 8.0 - x, -13.0 * 16.0 + 8.0 - z).to_degrees();
         self.copy(&format!("/execute in minecraft:overworld run tp @s {x:.2} 70.00 {z:.2} {angle:.2} -31.31"));
+        self.key(Key::F3, true);
+        self.press(Key::KeyC);
+        self.key(Key::F3, false);
     }
 
     /// Presses and releases a key the way the hooks report it.
     pub fn press(&self, key: Key) {
-        for pressed in [true, false] {
-            let event = KeyEvent { pressed, key, modifiers: 0 };
-            let triggered = oxeye_input::listener::handle_key(&self.listener, event);
-            for action in triggered {
-                let _ = self.hotkeys.send(action);
-            }
+        self.key(key, true);
+        self.key(key, false);
+    }
+
+    fn key(&self, key: Key, pressed: bool) {
+        for action in handle_key(&self.listener, KeyEvent { pressed, key, modifiers: 0 }) {
+            let _ = self.hotkeys.send(action);
         }
     }
 
