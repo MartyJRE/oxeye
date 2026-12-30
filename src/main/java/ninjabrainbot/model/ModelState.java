@@ -19,15 +19,29 @@ public class ModelState implements IDisposable {
 	public final IEnvironmentState environmentState;
 	public final IDataState dataState;
 
+	private final DataState concreteDataState;
+	private final NinjabrainBotPreferences preferences;
+
 	private final DisposeHandler disposeHandler = new DisposeHandler();
 
 	public ModelState(NinjabrainBotPreferences preferences) {
+		this.preferences = preferences;
 		DomainModel domainModel = disposeHandler.add(new DomainModel());
 		this.domainModel = domainModel;
 		actionExecutor = new ActionExecutor(domainModel);
 		environmentState = disposeHandler.add(new EnvironmentState(domainModel, preferences));
-		dataState = disposeHandler.add(new DataState(domainModel, environmentState, preferences.defaultBoatType.get()));
+		concreteDataState = disposeHandler.add(new DataState(domainModel, environmentState, preferences.defaultBoatType.get()));
+		dataState = concreteDataState;
 		domainModel.finishInitialization();
+		disposeHandler.add(preferences.defaultBoatType.whenModified().subscribe(defaultBoatType ->
+				domainModel.applyWriteLock(() -> concreteDataState.setDefaultBoatType(defaultBoatType)).run()));
+	}
+
+	/**
+	 * Should be called after the domain model has been restored from a save file.
+	 */
+	public void onStateRestored() {
+		actionExecutor.executeImmediately(() -> concreteDataState.validateRestoredBoat(preferences.usePreciseAngle.get()));
 	}
 
 	@Override

@@ -114,6 +114,20 @@ public class DataState implements IDataState, IDisposable {
 		return boatDataState;
 	}
 
+	public void setDefaultBoatType(DefaultBoatType defaultBoatType) {
+		boatDataState.setDefaultBoatType(defaultBoatType);
+	}
+
+	/**
+	 * Resets a restored boat that would be stuck, or that nothing was measured with since the default boat type could have been changed.
+	 */
+	public void validateRestoredBoat(boolean boatMeasurementsEnabled) {
+		Float boatAngle = boatDataState.boatAngle().get();
+		boolean untouched = throwSet.get().size() == 0 && playerPosition.get() == null && (boatAngle == null || boatAngle == 0f);
+		if (!boatMeasurementsEnabled || untouched || !boatDataState.isConsistent())
+			boatDataState.reset();
+	}
+
 	@Override
 	public void dispose() {
 		disposeHandler.dispose();

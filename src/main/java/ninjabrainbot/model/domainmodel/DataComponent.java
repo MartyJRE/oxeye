@@ -1,6 +1,7 @@
 package ninjabrainbot.model.domainmodel;
 
 import java.io.Serializable;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import ninjabrainbot.event.ISubscribable;
@@ -21,8 +22,8 @@ public class DataComponent<T extends Serializable> implements IDataComponent<T> 
 	private final IDomainModel domainModel;
 	private final ObservableField<T> observableField;
 	private final ISubscribable<T> externalEvent;
-	private final T defaultValue;
 	private final String uniqueId;
+	private T defaultValue;
 
 	public DataComponent(String uniqueId, IDomainModel domainModel) {
 		this(uniqueId, domainModel, null);
@@ -61,14 +62,21 @@ public class DataComponent<T extends Serializable> implements IDataComponent<T> 
 		Assert.isTrue(isReset());
 	}
 
+	/**
+	 * Changes what reset() returns to, the current value is not changed.
+	 */
+	public void setDefaultValue(T defaultValue) {
+		this.defaultValue = defaultValue;
+	}
+
 	@Override
 	public boolean contentEquals(T value) {
-		return observableField.get() == value;
+		return Objects.equals(observableField.get(), value);
 	}
 
 	@Override
 	public boolean isReset() {
-		return get() == defaultValue;
+		return Objects.equals(get(), defaultValue);
 	}
 
 	@Override
