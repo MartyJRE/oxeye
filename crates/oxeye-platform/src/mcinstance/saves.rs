@@ -1,6 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
+use std::time::SystemTime;
 
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
@@ -67,7 +68,33 @@ impl SavesWatcher for NotifyWatcher {
 
 struct Watched {
     instance_dir: PathBuf,
+    saves_dir: PathBuf,
+    existed: bool,
+    created: Option<SystemTime>,
     watcher: Box<dyn SavesWatcher>,
+}
+
+impl Watched {
+    fn new(instance: &MinecraftInstance, watcher: Box<dyn SavesWatcher>) -> Self {
+        let saves_dir = instance.saves_dir.clone();
+        Self {
+            instance_dir: instance.minecraft_dir.clone(),
+            existed: saves_dir.is_dir(),
+            created: creation_time(&saves_dir),
+            saves_dir,
+            watcher,
+        }
+    }
+
+    /// Whether the watched folder was deleted, after which the watcher stays silent even if it is created again.
+    fn is_gone(&self) -> bool {
+        self.existed && (!self.saves_dir.is_dir() || creation_time(&self.saves_dir) != self.created)
+    }
+}
+
+/// `None` where the filesystem doesn't record it.
+fn creation_time(dir: &Path) -> Option<SystemTime> {
+    dir.metadata().ok()?.created().ok()
 }
 
 /// Port of `SavesReader`: follows the active instance's saves folder and tracks which world is current.
@@ -94,7 +121,7 @@ impl SavesReader {
         }
         self.watched = None;
         match (self.factory)(&instance.saves_dir) {
-            Ok(watcher) => self.watched = Some(Watched { instance_dir: instance.minecraft_dir.clone(), watcher }),
+            Ok(watcher) => self.watched = Some(Watched::new(instance, watcher)),
             Err(e) => log::warn!("Cannot watch {}: {e}", instance.saves_dir.display()),
         }
         let world = WorldFile::new(instance.clone(), None);
@@ -110,13 +137,15 @@ impl SavesReader {
         if !instance.saves_dir.is_dir() {
             return;
         }
-        let (instance_dir, saves_dir) = (instance.minecraft_dir.clone(), instance.saves_dir.clone());
-        if let Ok(watcher) = (self.factory)(&saves_dir) {
-            self.watched = Some(Watched { instance_dir, watcher });
+        if let Ok(watcher) = (self.factory)(&instance.saves_dir) {
+            self.watched = Some(Watched::new(instance, watcher));
         }
     }
 
     pub fn poll(&mut self) -> Vec<InstanceEvent> {
+        if self.watched.as_ref().is_some_and(Watched::is_gone) {
+            self.watched = None;
+        }
         if self.watched.is_none() {
             self.watch_once_the_saves_folder_exists();
         }
@@ -187,6 +216,35 @@ mod tests {
                 InstanceEvent::ActiveWorldModified(_) => "modified",
             })
             .collect()
+    }
+
+    #[test]
+    fn a_recreated_saves_folder_is_watched_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let saves = dir.path().join("saves");
+        fs::create_dir(&saves).unwrap();
+        let watches = Arc::new(Mutex::new(0));
+        let count = watches.clone();
+        let mut reader = SavesReader::new(Box::new(move |_| {
+            *count.lock().unwrap() += 1;
+            Ok(Box::new(Scripted(Arc::default())))
+        }));
+        reader.on_active_instance_changed(&MinecraftInstance::new(dir.path().to_owned()));
+        reader.poll();
+        assert_eq!(*watches.lock().unwrap(), 1);
+
+        fs::remove_dir(&saves).unwrap();
+        reader.poll();
+        fs::create_dir(&saves).unwrap();
+        reader.poll();
+        assert_eq!(*watches.lock().unwrap(), 2, "deleted for a while");
+
+        fs::remove_dir(&saves).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        fs::create_dir(&saves).unwrap();
+        reader.poll();
+        reader.poll();
+        assert_eq!(*watches.lock().unwrap(), 3, "replaced between two polls");
     }
 
     #[test]
