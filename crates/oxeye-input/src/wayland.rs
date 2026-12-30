@@ -104,6 +104,13 @@ impl<F: ClipboardTextSource> ClipboardTextSource for WaylandOrPlain<F> {
         }
         self.fallback.get_text()
     }
+
+    fn text_version(&mut self) -> Option<u64> {
+        if self.wl_paste.is_some() {
+            return None;
+        }
+        self.fallback.text_version()
+    }
 }
 
 #[cfg(all(test, unix))]

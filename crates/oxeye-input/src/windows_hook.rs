@@ -66,13 +66,15 @@ pub use hook::spawn_windows_hook;
 #[cfg(windows)]
 mod hook {
     use std::ffi::c_void;
-    use std::sync::mpsc::{self, Sender};
+    use std::sync::mpsc::Sender;
     use std::sync::{Arc, Mutex, OnceLock, PoisonError};
     use std::thread::{self, JoinHandle};
 
+    use oxeye_core::health;
+
     use super::{swallows, WindowsKeyTranslator};
     use crate::hotkey::HotkeyAction;
-    use crate::listener::KeyboardListener;
+    use crate::listener::{handle_key, spawn_dispatch, KeyboardListener, KEYBOARD_HOOK};
 
     #[repr(C)]
     struct KeyboardHookEvent {
@@ -102,9 +104,20 @@ mod hook {
     unsafe extern "system" {
         fn SetWindowsHookExW(id: i32, callback: HookProc, module: *mut c_void, thread: u32) -> *mut c_void;
         fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
+        fn UnhookWindowsHookEx(hook: *mut c_void) -> i32;
+        fn SetTimer(hwnd: *mut c_void, id: usize, milliseconds: u32, callback: *const c_void) -> usize;
         fn GetMessageW(message: *mut Message, hwnd: *mut c_void, min: u32, max: u32) -> i32;
     }
 
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentThread() -> *mut c_void;
+        fn SetThreadPriority(thread: *mut c_void, priority: i32) -> i32;
+    }
+
+    const REINSTALL_INTERVAL_MS: u32 = 10_000;
+    const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;
+    const WM_TIMER: u32 = 0x113;
     const WH_KEYBOARD_LL: i32 = 13;
     const LLKHF_INJECTED: u32 = 0x10;
     const WM_KEYDOWN: usize = 0x100;
@@ -123,8 +136,7 @@ mod hook {
     impl HookState {
         fn on_key(&self, vk: u32, pressed: bool) {
             let event = self.translator.lock().unwrap_or_else(PoisonError::into_inner).translate(vk, pressed);
-            let actions = self.listener.lock().unwrap_or_else(PoisonError::into_inner).on_key_event(event);
-            for action in actions {
+            for action in handle_key(&self.listener, event) {
                 let _ = self.triggered.send(action);
             }
         }
@@ -142,7 +154,8 @@ mod hook {
                 let event = &*(lparam as *const KeyboardHookEvent);
                 (event.vk_code, event.flags)
             };
-            state.on_key(vk, pressed);
+            // A panic must not unwind into Windows.
+            health::guarded(|| state.on_key(vk, pressed));
             if swallows(pressed, flags & LLKHF_INJECTED != 0) {
                 return 1;
             }
@@ -151,22 +164,23 @@ mod hook {
         unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
     }
 
+    fn install() -> std::io::Result<*mut c_void> {
+        // SAFETY: the callback lives as long as the process; low-level hooks need no module handle.
+        let hook = unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, on_hook, std::ptr::null_mut(), 0) };
+        if hook.is_null() {
+            Err(std::io::Error::last_os_error())
+        } else {
+            Ok(hook)
+        }
+    }
+
     /// Same contract as [`spawn_rdev_hook`](crate::listener::spawn_rdev_hook); call it once per process.
     pub fn spawn_windows_hook(
         listener: Arc<Mutex<KeyboardListener>>,
         on_hotkey: impl Fn(HotkeyAction) + Send + 'static,
         on_error: impl FnOnce(String) + Send + 'static,
     ) -> JoinHandle<()> {
-        // Windows drops hooks whose callback is slow, so hotkeys are handled on another thread.
-        let (triggered, rx) = mpsc::channel::<HotkeyAction>();
-        thread::Builder::new()
-            .name("hotkey-dispatch".into())
-            .spawn(move || {
-                for action in rx {
-                    on_hotkey(action);
-                }
-            })
-            .expect("failed to spawn the hotkey dispatch thread");
+        let triggered = spawn_dispatch(on_hotkey);
         thread::Builder::new()
             .name("keyboard-hook".into())
             .spawn(move || {
@@ -175,16 +189,40 @@ mod hook {
                     on_error("the keyboard hook is already installed".into());
                     return;
                 }
-                // SAFETY: the callback lives as long as the process; low-level hooks need no module handle.
-                let hook = unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, on_hook, std::ptr::null_mut(), 0) };
-                if hook.is_null() {
-                    on_error(std::io::Error::last_os_error().to_string());
-                    return;
-                }
+                // Windows drops a hook that does not answer in time, which happens while the game uses every core.
+                // SAFETY: the pseudo handle of the current thread is always valid.
+                unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL) };
+                let mut hook = match install() {
+                    Ok(hook) => hook,
+                    Err(e) => {
+                        health::note(KEYBOARD_HOOK, format!("failed: {e}"));
+                        on_error(e.to_string());
+                        return;
+                    }
+                };
+                health::note(KEYBOARD_HOOK, "installed");
                 log::info!("Keyboard hook installed");
+                // SAFETY: a thread timer without a callback; it posts WM_TIMER to this thread.
+                unsafe { SetTimer(std::ptr::null_mut(), 0, REINSTALL_INTERVAL_MS, std::ptr::null()) };
                 let mut message = Message::default();
                 // SAFETY: `message` outlives the call. The hook is called while this thread waits for messages.
-                while unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) } > 0 {}
+                while unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) } > 0 {
+                    if message.message != WM_TIMER {
+                        continue;
+                    }
+                    // Windows does not tell when it dropped the hook. No key can arrive between these two calls, since
+                    // the hooks only run while this thread waits for messages.
+                    match install() {
+                        Ok(new) => {
+                            // SAFETY: `hook` came from SetWindowsHookExW and is not used again.
+                            unsafe { UnhookWindowsHookEx(hook) };
+                            hook = new;
+                        }
+                        Err(e) => log::warn!("The keyboard hook could not be renewed: {e}"),
+                    }
+                }
+                health::note(KEYBOARD_HOOK, "ended");
+                log::error!("The keyboard hook ended, hotkeys will not work");
             })
             .expect("failed to spawn the keyboard hook thread")
     }

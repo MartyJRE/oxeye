@@ -180,6 +180,18 @@ mod tests {
     }
 
     #[test]
+    fn undo_does_not_bring_an_old_default_boat_back() {
+        use oxeye_core::model::input::on_clipboard_input;
+        let mut model = ModelState::new(precise(DefaultBoatType::Green));
+        let throw = "/execute in minecraft:overworld run tp @s 1477.68 70.00 -211.29 -103.76 -31.31";
+        on_clipboard_input(&mut model, oxeye_input::parse_clipboard(throw).unwrap().into());
+        model.update_preferences(precise(DefaultBoatType::Gray));
+        model.undo();
+        assert!(model.throws().is_empty(), "the change of the default is not a step of its own");
+        assert_eq!(model.boat_data_state().boat_state(), BoatState::None);
+    }
+
+    #[test]
     fn detected_view_survives_a_round_trip_and_old_files_still_load() {
         let throw = EnderEyeThrow::new(1.0, 2.0, 30.0, -31.6, 0.0, 0, EnderEyeThrowType::Normal);
         let detected =

@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+use oxeye_core::health::{self, Beat};
 
 use crate::clipboard::{parse_clipboard_with, truncate_clipboard, ClipboardInput, WorldNames};
 #[cfg(target_os = "linux")]
@@ -18,6 +20,11 @@ pub const FORCE_READ_SETTLE_TIME: Duration = Duration::from_millis(100);
 pub trait ClipboardTextSource {
     /// `None` when the clipboard is unavailable or holds no text.
     fn get_text(&mut self) -> Option<String>;
+
+    /// A number that changes whenever something is copied, for the text last returned, where the system has one.
+    fn text_version(&mut self) -> Option<u64> {
+        None
+    }
 }
 
 pub struct ArboardClipboard {
@@ -38,7 +45,12 @@ fn change_count() -> Option<u32> {
     Some(unsafe { GetClipboardSequenceNumber() }).filter(|n| *n != 0)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn change_count() -> Option<u32> {
+    u32::try_from(objc2_app_kit::NSPasteboard::generalPasteboard().changeCount()).ok()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn change_count() -> Option<u32> {
     None
 }
@@ -70,11 +82,19 @@ impl ClipboardTextSource for ArboardClipboard {
         self.last_read = count.filter(|_| !failing).map(|count| (count, text.clone()));
         text
     }
+
+    fn text_version(&mut self) -> Option<u64> {
+        self.last_read.as_ref().map(|(count, _)| u64::from(*count))
+    }
 }
 
 impl<S: ClipboardTextSource> ClipboardTextSource for Option<S> {
     fn get_text(&mut self) -> Option<String> {
         self.as_mut()?.get_text()
+    }
+
+    fn text_version(&mut self) -> Option<u64> {
+        self.as_mut()?.text_version()
     }
 }
 
@@ -100,19 +120,31 @@ fn wl_paste_source() -> Option<WlPasteSource> {
 pub struct ClipboardPoller<S> {
     source: S,
     last_clipboard_string: String,
+    last_version: Option<u64>,
+    last_delivery: Option<Instant>,
     alt_clipboard_reader: Arc<AtomicBool>,
     force_read_later: Arc<AtomicBool>,
     settle_time: Duration,
+    /// Reads left for the last F3+C the alternative reader was told about, in case the game still has the clipboard open.
+    forced_reads_left: u32,
 }
+
+const FORCED_READS: u32 = 5;
+/// The same text copied again counts as a new F3+C only this long after the last one. Clipboard managers rewrite a copy
+/// right away, and games write it in several steps.
+const REPEAT_GAP: Duration = Duration::from_millis(500);
 
 impl<S: ClipboardTextSource> ClipboardPoller<S> {
     pub fn new(source: S, alt_clipboard_reader: Arc<AtomicBool>, force_read_later: Arc<AtomicBool>) -> Self {
         Self {
             source,
             last_clipboard_string: String::new(),
+            last_version: None,
+            last_delivery: None,
             alt_clipboard_reader,
             force_read_later,
             settle_time: FORCE_READ_SETTLE_TIME,
+            forced_reads_left: 0,
         }
     }
 
@@ -121,12 +153,16 @@ impl<S: ClipboardTextSource> ClipboardPoller<S> {
         self
     }
 
-    /// Returns the clipboard text if it differs from the last returned text.
+    /// Returns the clipboard text if it differs from the last returned text or was copied again.
     pub fn poll_once(&mut self) -> Option<String> {
         let alt = self.alt_clipboard_reader.load(Ordering::SeqCst);
         let mut read = !alt;
         // Java never clears this flag, which turns the alt reader into a normal poller after the first F3+C.
         if alt && self.force_read_later.swap(false, Ordering::SeqCst) {
+            self.forced_reads_left = FORCED_READS;
+        }
+        if alt && self.forced_reads_left > 0 {
+            self.forced_reads_left -= 1;
             read = true;
             thread::sleep(self.settle_time);
         }
@@ -134,13 +170,54 @@ impl<S: ClipboardTextSource> ClipboardPoller<S> {
             return None;
         }
         let text = self.source.get_text()?;
+        self.forced_reads_left = 0;
         let text = truncate_clipboard(&text);
-        if text == self.last_clipboard_string {
+        let version = self.source.text_version();
+        // Java ignores a text that equals the last one, so after a reset it misses an F3+C from the same spot.
+        let copied_again = version.is_some()
+            && version != self.last_version
+            && self.last_delivery.is_none_or(|at| at.elapsed() >= REPEAT_GAP);
+        self.last_version = version;
+        if text == self.last_clipboard_string && (text.is_empty() || !copied_again) {
             return None;
         }
+        self.last_delivery = Some(Instant::now());
         self.last_clipboard_string = text.to_owned();
         Some(self.last_clipboard_string.clone())
     }
+}
+
+/// How long to wait before opening an unavailable clipboard again.
+const REOPEN_INTERVAL: Duration = Duration::from_secs(1);
+
+fn note_clipboard(available: bool) {
+    let state = if available { "open" } else { "unavailable" };
+    if health::notes().get("clipboard").map(String::as_str) != Some(state) {
+        if available {
+            log::info!("The clipboard is open");
+        } else {
+            log::error!("The clipboard is unavailable, F3+C will not work until it can be opened");
+        }
+        health::note("clipboard", state);
+    }
+}
+
+/// One poll, and what the new text means. Other programs' texts are never logged, only their length.
+fn read_input<S: ClipboardTextSource>(poller: &mut ClipboardPoller<S>, names: WorldNames) -> Option<ClipboardInput> {
+    health::beat(Beat::ClipboardPoll);
+    let text = poller.poll_once()?;
+    health::beat(Beat::ClipboardChange);
+    let parsed = parse_clipboard_with(&text, names);
+    if parsed.is_some() {
+        health::beat(Beat::F3cUnderstood);
+        log::debug!("Read from the clipboard: {:?}", text.lines().next());
+    } else if text.starts_with("/execute in ") {
+        health::beat(Beat::F3cNotUnderstood);
+        log::warn!("An F3+C text was not understood: {:?}", text.lines().next());
+    } else {
+        log::debug!("The clipboard changed to {} characters that are not from F3+C", text.chars().count());
+    }
+    parsed
 }
 
 pub struct ClipboardReader {
@@ -157,7 +234,20 @@ impl ClipboardReader {
     pub fn spawn<S, F>(make_source: F, alt_clipboard_reader: bool) -> (Self, Receiver<ClipboardInput>)
     where
         S: ClipboardTextSource,
-        F: FnOnce() -> Option<S> + Send + 'static,
+        F: FnMut() -> Option<S> + Send + 'static,
+    {
+        Self::spawn_polling_every(POLL_INTERVAL, make_source, alt_clipboard_reader)
+    }
+
+    /// [`spawn`](Self::spawn) with another pace, for tests.
+    pub fn spawn_polling_every<S, F>(
+        interval: Duration,
+        mut make_source: F,
+        alt_clipboard_reader: bool,
+    ) -> (Self, Receiver<ClipboardInput>)
+    where
+        S: ClipboardTextSource,
+        F: FnMut() -> Option<S> + Send + 'static,
     {
         let (tx, rx) = mpsc::channel();
         let alt = Arc::new(AtomicBool::new(alt_clipboard_reader));
@@ -170,29 +260,28 @@ impl ClipboardReader {
             thread::Builder::new()
                 .name("clipboard-reader".into())
                 .spawn(move || {
-                    let Some(source) = make_source() else {
-                        log::error!("The clipboard is unavailable, F3+C will not work");
-                        return;
-                    };
-                    let mut poller = ClipboardPoller::new(source, alt, force);
+                    let mut poller = None;
                     while !stop.load(Ordering::SeqCst) {
-                        if let Some(text) = poller.poll_once() {
-                            let names = if ninjabrain.load(Ordering::SeqCst) {
-                                WorldNames::Ninjabrain152
-                            } else {
-                                WorldNames::Custom
-                            };
-                            let parsed = parse_clipboard_with(&text, names);
-                            if parsed.is_none() && text.starts_with("/execute in ") {
-                                log::warn!("An F3+C text was not understood: {:?}", text.lines().next());
-                            }
-                            if let Some(input) = parsed {
-                                if tx.send(input).is_err() {
-                                    return;
-                                }
+                        if poller.is_none() {
+                            let source = health::guarded(&mut make_source).flatten();
+                            poller = source.map(|source| ClipboardPoller::new(source, alt.clone(), force.clone()));
+                            note_clipboard(poller.is_some());
+                        }
+                        let Some(poller) = &mut poller else {
+                            thread::sleep(REOPEN_INTERVAL);
+                            continue;
+                        };
+                        let names = if ninjabrain.load(Ordering::SeqCst) {
+                            WorldNames::Ninjabrain152
+                        } else {
+                            WorldNames::Custom
+                        };
+                        if let Some(input) = health::guarded(|| read_input(poller, names)).flatten() {
+                            if tx.send(input).is_err() {
+                                return;
                             }
                         }
-                        thread::sleep(POLL_INTERVAL);
+                        thread::sleep(interval);
                     }
                 })
                 .expect("failed to spawn clipboard thread")
@@ -260,6 +349,8 @@ mod tests {
     use super::*;
     use std::sync::Mutex;
 
+    const F3C: &str = "/execute in minecraft:overworld run tp @s 1477.68 70.00 -211.29 -103.76 -31.31";
+
     #[derive(Clone, Default)]
     pub struct FakeClipboard(Arc<Mutex<Option<String>>>);
 
@@ -293,6 +384,34 @@ mod tests {
         clip.set("b");
         assert_eq!(p.poll_once().as_deref(), Some("b"));
         clip.set("a");
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+    }
+
+    /// A clipboard that counts copies, like Windows and macOS.
+    struct Counting(FakeClipboard, Arc<Mutex<u64>>);
+
+    impl ClipboardTextSource for Counting {
+        fn get_text(&mut self) -> Option<String> {
+            self.0.get_text()
+        }
+        fn text_version(&mut self) -> Option<u64> {
+            Some(*self.1.lock().unwrap())
+        }
+    }
+
+    #[test]
+    fn the_same_text_copied_again_is_new_input() {
+        let (clip, copies) = (FakeClipboard::default(), Arc::new(Mutex::new(1)));
+        clip.set("a");
+        let flag = || Arc::new(AtomicBool::new(false));
+        let mut p = ClipboardPoller::new(Counting(clip, copies.clone()), flag(), flag());
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+        assert_eq!(p.poll_once(), None);
+        *copies.lock().unwrap() += 1;
+        assert_eq!(p.poll_once(), None, "programs that rewrite a fresh copy are not a second F3+C");
+        thread::sleep(REPEAT_GAP);
+        assert_eq!(p.poll_once(), None);
+        *copies.lock().unwrap() += 1;
         assert_eq!(p.poll_once().as_deref(), Some("a"));
     }
 
@@ -333,14 +452,66 @@ mod tests {
     }
 
     #[test]
+    fn alt_reader_reads_again_when_the_clipboard_is_busy() {
+        let clip = FakeClipboard::default();
+        let (mut p, force) = poller(&clip, true);
+        force.store(true, Ordering::SeqCst);
+        assert_eq!(p.poll_once(), None);
+        clip.set("a");
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+        clip.set("b");
+        assert_eq!(p.poll_once(), None, "one F3+C is one read");
+    }
+
+    #[test]
     fn thread_sends_parsed_inputs_only() {
         let clip = FakeClipboard::default();
         let c2 = clip.clone();
-        let (reader, rx) = ClipboardReader::spawn(move || Some(c2), false);
+        let (reader, rx) = ClipboardReader::spawn(move || Some(c2.clone()), false);
         clip.set("garbage");
         clip.set("/setblock 1 2 3 minecraft:stone");
         let input = rx.recv_timeout(Duration::from_secs(2)).unwrap();
         assert!(matches!(input, ClipboardInput::F3I(_)));
         drop(reader);
+    }
+
+    /// Panics on the given reads.
+    struct Flaky {
+        clip: FakeClipboard,
+        reads: u32,
+        fails_on: std::ops::Range<u32>,
+    }
+
+    impl ClipboardTextSource for Flaky {
+        fn get_text(&mut self) -> Option<String> {
+            self.reads += 1;
+            assert!(!self.fails_on.contains(&self.reads), "expected by the test");
+            self.clip.clone().get_text()
+        }
+    }
+
+    #[test]
+    fn a_panicking_clipboard_does_not_stop_the_reader() {
+        let clip = FakeClipboard::default();
+        let source = Flaky { clip: clip.clone(), reads: 0, fails_on: 1..3 };
+        let mut source = Some(source);
+        let (_reader, rx) = ClipboardReader::spawn(move || source.take(), false);
+        clip.set(F3C);
+        assert!(rx.recv_timeout(Duration::from_secs(3)).is_ok());
+    }
+
+    #[test]
+    fn a_clipboard_that_is_unavailable_at_first_is_tried_again() {
+        let clip = FakeClipboard::default();
+        clip.set(F3C);
+        let mut attempts = 0;
+        let (_reader, rx) = ClipboardReader::spawn(
+            move || {
+                attempts += 1;
+                (attempts > 1).then(|| clip.clone())
+            },
+            false,
+        );
+        assert!(rx.recv_timeout(Duration::from_secs(5)).is_ok());
     }
 }

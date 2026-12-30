@@ -1,11 +1,13 @@
 //! The threads that feed the core: clipboard, global keys and the active Minecraft instance.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::Receiver;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
 use oxeye_core::endereye::DetectedGameView;
+use oxeye_core::health::{beat, guarded, Beat};
 use oxeye_core::preferences::Preferences;
 use oxeye_input::hotkey::HotkeyBinding;
 #[cfg(not(any(target_os = "macos", windows)))]
@@ -14,8 +16,10 @@ use oxeye_input::listener::spawn_rdev_hook as spawn_hook;
 use oxeye_input::mac_hook::spawn_mac_hook as spawn_hook;
 #[cfg(windows)]
 use oxeye_input::windows_hook::spawn_windows_hook as spawn_hook;
-use oxeye_input::{ClipboardReader, GameKey, HotkeyAction, KeyboardListener, Platform};
-use oxeye_platform::mcinstance::{create_platform_provider, ActiveInstanceMonitor, Options, POLL_INTERVAL};
+use oxeye_input::{ClipboardInput, ClipboardReader, GameKey, HotkeyAction, KeyboardListener, Platform};
+use oxeye_platform::mcinstance::{
+    create_platform_provider, ActiveInstanceMonitor, ActiveInstanceProvider, Options, POLL_INTERVAL,
+};
 
 use crate::core::{Core, WindowRequest};
 
@@ -177,9 +181,8 @@ impl InputHandles {
         self.reader.set_alt_clipboard_reader(alt);
         self.reader.set_world_names(crate::core::world_names(preferences));
         self.game_view_sampling.store(game_view_sampling_allowed(preferences), Ordering::SeqCst);
-        if let Ok(mut listener) = self.listener.lock() {
-            listener.set_passive_hotkeys(hotkey_bindings(preferences));
-        }
+        let mut listener = self.listener.lock().unwrap_or_else(PoisonError::into_inner);
+        listener.set_passive_hotkeys(hotkey_bindings(preferences));
     }
 }
 
@@ -195,19 +198,48 @@ impl WindowRequests {
     }
 }
 
+type HotkeyHandler = Box<dyn Fn(HotkeyAction) + Send>;
+type ErrorHandler = Box<dyn FnOnce(String) + Send>;
+type HookStarter = Box<dyn FnOnce(Arc<Mutex<KeyboardListener>>, HotkeyHandler, ErrorHandler)>;
+
+/// Where the inputs come from: the system, or fakes in tests.
+pub struct Sources {
+    pub provider: Box<dyn ActiveInstanceProvider>,
+    pub instance_poll_interval: Duration,
+    /// Starts the clipboard reader, given whether the alternative reader is on.
+    pub clipboard: Box<dyn FnOnce(bool) -> (ClipboardReader, Receiver<ClipboardInput>)>,
+    pub hook: HookStarter,
+}
+
+impl Sources {
+    pub fn system() -> Self {
+        Self {
+            provider: create_platform_provider(),
+            instance_poll_interval: POLL_INTERVAL,
+            clipboard: Box::new(ClipboardReader::spawn_system),
+            // The hook is passive (it observes keys and never swallows them), like JNativeHook. macOS cannot use rdev,
+            // see `oxeye_input::mac_hook`.
+            hook: Box::new(|listener, on_hotkey, on_error| {
+                spawn_hook(listener, on_hotkey, on_error);
+            }),
+        }
+    }
+}
+
 /// Starts all input threads. `wake` repaints the window (it may be asleep when nothing is going on).
 pub fn start(
+    sources: Sources,
     core: &SharedCore,
     preferences: &Preferences,
     requests: &Arc<WindowRequests>,
     wake: impl Fn() + Clone + Send + 'static,
 ) -> InputHandles {
-    let provider = create_platform_provider();
+    let Sources { provider, instance_poll_interval, clipboard, hook } = sources;
     let supports_world_reading = provider.supports_reading_active_world();
-    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(provider, POLL_INTERVAL);
+    let (monitor, instance_rx) = ActiveInstanceMonitor::spawn(provider, instance_poll_interval);
     let monitor = Arc::new(monitor);
 
-    let (reader, clipboard_rx) = ClipboardReader::spawn_system(preferences.alt_clipboard_reader);
+    let (reader, clipboard_rx) = clipboard(preferences.alt_clipboard_reader);
     reader.set_world_names(crate::core::world_names(preferences));
     let game_view_sampling = Arc::new(AtomicBool::new(game_view_sampling_allowed(preferences)));
     {
@@ -216,14 +248,15 @@ pub fn start(
         spawn("clipboard-forwarder", move || {
             for input in clipboard_rx {
                 // Sampled before taking the lock because the window query can be slow.
-                let reading = monitor.upgrade().and_then(|m| sample_if_allowed(&sampling, || sample_game_view(&m)));
-                {
+                let sample = || monitor.upgrade().and_then(|m| sample_if_allowed(&sampling, || sample_game_view(&m)));
+                let reading = guarded(sample).flatten();
+                guarded(|| {
                     let mut core = lock(&core);
                     if let Some(reading) = reading {
                         core.set_game_view(reading);
                     }
                     core.on_clipboard(input);
-                }
+                });
                 wake();
             }
         });
@@ -233,9 +266,9 @@ pub fn start(
         let sampling = game_view_sampling.clone();
         spawn("game-view-sampler", move || {
             while let Some(monitor) = monitor.upgrade() {
-                let reading = sample_if_allowed(&sampling, || sample_game_view(&monitor));
+                let reading = guarded(|| sample_if_allowed(&sampling, || sample_game_view(&monitor))).flatten();
                 drop(monitor);
-                if reading.is_some_and(|reading| store_game_view(&core, reading)) {
+                if reading.is_some_and(|reading| guarded(|| store_game_view(&core, reading)) == Some(true)) {
                     wake();
                 }
                 thread::sleep(POLL_INTERVAL);
@@ -247,7 +280,7 @@ pub fn start(
         let (core, wake) = (core.clone(), wake.clone());
         spawn("instance-forwarder", move || {
             for event in instance_rx {
-                lock(&core).on_instance_event(event);
+                guarded(|| lock(&core).on_instance_event(event));
                 wake();
             }
         });
@@ -262,21 +295,19 @@ pub fn start(
         let (core, requests, wake) = (core.clone(), requests.clone(), wake.clone());
         let unavailable = hotkeys_available.clone();
         let alt_flags = [alt.clone(), reader.alt_clipboard_reader_flag()];
-        // The hook is passive (it observes keys and never swallows them), like JNativeHook. macOS cannot use rdev,
-        // see `oxeye_input::mac_hook`.
-        spawn_hook(
+        hook(
             listener.clone(),
-            move |action| {
+            Box::new(move |action| {
                 if lock(&core).on_hotkey(action) == Some(WindowRequest::ToggleMinimized) {
                     requests.toggle_minimized.store(true, Ordering::SeqCst);
                 }
                 wake();
-            },
-            move |error| {
+            }),
+            Box::new(move |error| {
                 unavailable.store(false, Ordering::SeqCst);
                 alt_flags.iter().for_each(|alt| alt.store(false, Ordering::SeqCst));
                 log::warn!("The global keyboard hook is unavailable, hotkeys will not work: {error}");
-            },
+            }),
         );
     }
 
@@ -284,7 +315,8 @@ pub fn start(
         let core = core.clone();
         spawn("core-ticker", move || loop {
             thread::sleep(Duration::from_millis(25));
-            lock(&core).tick();
+            beat(Beat::Tick);
+            guarded(|| lock(&core).tick());
         });
     }
 
@@ -304,7 +336,7 @@ fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {
 }
 
 pub fn lock(core: &SharedCore) -> std::sync::MutexGuard<'_, Core> {
-    core.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    core.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

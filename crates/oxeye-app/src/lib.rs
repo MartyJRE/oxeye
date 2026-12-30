@@ -6,6 +6,7 @@ pub mod assets;
 pub mod badge;
 pub mod calibration;
 pub mod core;
+pub mod diagnostics;
 pub mod input;
 pub mod prefs_load;
 pub mod publish;

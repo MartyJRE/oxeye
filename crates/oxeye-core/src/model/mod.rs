@@ -362,8 +362,8 @@ impl ModelState {
             self.finish_transaction(events, derived_changed);
         }
         if old.default_boat_type != new.default_boat_type {
+            self.domain_model.rewrite_all(|state| state.boat.set_default_type(new.default_boat_type));
             let state = self.domain_model.state_mut();
-            state.boat.set_default_type(new.default_boat_type);
             let changes = state.take_changes();
             if changes.any() {
                 self.domain_model.mark_modified();

@@ -175,6 +175,8 @@ pub struct Preferences {
     #[serde(rename = "use_obs_overlay")]
     pub use_overlay: bool,
     pub save_state: bool,
+    /// Logs every input, for bug reports.
+    pub debug_mode: bool,
     pub enable_http_server: bool,
     /// Lets HTTP clients run the action endpoints (reset, undo, ...), not only read the state.
     pub api_allow_control: bool,
@@ -296,6 +298,7 @@ impl Default for Preferences {
             auto_detect_game_view: true,
             use_overlay: false,
             save_state: true,
+            debug_mode: false,
             enable_http_server: false,
             api_allow_control: false,
             api_local_only: false,
@@ -478,6 +481,7 @@ impl PreferenceSection {
                 "api_allow_control",
                 "api_local_only",
                 "save_state",
+                "debug_mode",
             ],
             PreferenceSection::Theme => &["theme"],
             PreferenceSection::Hotkeys => {
@@ -650,7 +654,8 @@ mod tests {
     }
 
     /// Preferences that Java does not have.
-    const OXEYE_ONLY_KEYS: [&str; 25] = [
+    const OXEYE_ONLY_KEYS: [&str; 26] = [
+        "debug_mode",
         "sigma_zoomed",
         "sigma_by_view",
         "api_local_only",

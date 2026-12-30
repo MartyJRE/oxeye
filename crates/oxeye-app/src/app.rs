@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Vec2, ViewportCommand, WindowLevel};
+use oxeye_core::health::{beat, Beat};
 use oxeye_core::model::input::ButtonInputHandler;
 use oxeye_services::update_checker::GithubUpdateChecker;
 
@@ -97,47 +98,9 @@ impl NinjabrainApp {
         }
     }
 
-    fn track_window(&mut self, ctx: &egui::Context) {
-        let (outer, monitor) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().monitor_size));
-        let Some(outer) = outer else { return };
-        if !self.checked_on_screen {
-            self.checked_on_screen = true;
-            if let Some(monitor) = monitor {
-                let on_screen =
-                    outer.min.x >= 0.0 && outer.min.y >= 0.0 && outer.max.x <= monitor.x && outer.max.y <= monitor.y;
-                if !on_screen {
-                    ctx.send_viewport_cmd(ViewportCommand::OuterPosition(egui::pos2(100.0, 100.0)));
-                }
-            }
-        }
-        let position = (outer.min.x.round() as i32, outer.min.y.round() as i32);
-        if self.position != Some(position) {
-            if self.position.is_some() {
-                self.moved_at = Some(Instant::now());
-            }
-            self.position = Some(position);
-            lock(&self.core).set_window_position(position.0, position.1);
-        }
-        if let Some(moved_at) = self.moved_at {
-            if moved_at.elapsed() >= POSITION_SAVE_DELAY {
-                self.moved_at = None;
-                lock(&self.core).save_preferences();
-            } else {
-                ctx.request_repaint_after(POSITION_SAVE_DELAY);
-            }
-        }
-    }
-}
-
-impl eframe::App for NinjabrainApp {
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if self.requests.take_toggle_minimized() {
-            self.minimized = !self.minimized;
-            ctx.send_viewport_cmd(ViewportCommand::Minimized(self.minimized));
-        }
-    }
-
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    /// One frame of the main window and every window opened from it.
+    pub fn show(&mut self, ui: &mut egui::Ui) {
+        beat(Beat::UiFrame);
         let ctx = ui.ctx().clone();
         self.minimized = false;
         self.track_window(&ctx);
@@ -182,6 +145,54 @@ impl eframe::App for NinjabrainApp {
         if update.is_some() {
             ctx.request_repaint_after(Duration::from_millis(33));
         }
+    }
+
+    pub fn children(&mut self) -> &mut ChildWindows {
+        &mut self.children
+    }
+
+    fn track_window(&mut self, ctx: &egui::Context) {
+        let (outer, monitor) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().monitor_size));
+        let Some(outer) = outer else { return };
+        if !self.checked_on_screen {
+            self.checked_on_screen = true;
+            if let Some(monitor) = monitor {
+                let on_screen =
+                    outer.min.x >= 0.0 && outer.min.y >= 0.0 && outer.max.x <= monitor.x && outer.max.y <= monitor.y;
+                if !on_screen {
+                    ctx.send_viewport_cmd(ViewportCommand::OuterPosition(egui::pos2(100.0, 100.0)));
+                }
+            }
+        }
+        let position = (outer.min.x.round() as i32, outer.min.y.round() as i32);
+        if self.position != Some(position) {
+            if self.position.is_some() {
+                self.moved_at = Some(Instant::now());
+            }
+            self.position = Some(position);
+            lock(&self.core).set_window_position(position.0, position.1);
+        }
+        if let Some(moved_at) = self.moved_at {
+            if moved_at.elapsed() >= POSITION_SAVE_DELAY {
+                self.moved_at = None;
+                lock(&self.core).save_preferences();
+            } else {
+                ctx.request_repaint_after(POSITION_SAVE_DELAY);
+            }
+        }
+    }
+}
+
+impl eframe::App for NinjabrainApp {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.requests.take_toggle_minimized() {
+            self.minimized = !self.minimized;
+            ctx.send_viewport_cmd(ViewportCommand::Minimized(self.minimized));
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.show(ui);
     }
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
