@@ -90,14 +90,31 @@ public class DomainModel implements IDomainModel, IDisposable {
 			if (saveSnapshotOfNewState && isModifiedDuringCurrentWriteLock)
 				domainModelHistory.saveSnapshotIfUniqueFromLastSnapshot();
 
-			eventLockers.forEach(EventLocker::unlockAndReleaseEvents);
-
-			if (isModifiedDuringCurrentWriteLock)
-				whenModified.notifySubscribers(this);
+			boolean isModified = isModifiedDuringCurrentWriteLock;
 			isModifiedDuringCurrentWriteLock = false;
+			releaseEvents(isModified);
 		} finally {
 			lock.writeLock().unlock();
 		}
+	}
+
+	/**
+	 * A failing subscriber must not keep the others from being notified.
+	 */
+	private void releaseEvents(boolean isModified) {
+		RuntimeException firstException = null;
+		for (EventLocker<?> eventLocker : eventLockers) {
+			try {
+				eventLocker.unlockAndReleaseEvents();
+			} catch (RuntimeException e) {
+				if (firstException == null)
+					firstException = e;
+			}
+		}
+		if (isModified)
+			whenModified.notifySubscribers(this);
+		if (firstException != null)
+			throw firstException;
 	}
 
 	@Override

@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BoatStateTests {
 
@@ -117,14 +119,34 @@ public class BoatStateTests {
 		NinjabrainBotPreferences preferences = preferences(DefaultBoatType.GREEN);
 		ModelState model = new ModelState(preferences);
 		assertBoat(model, BoatState.VALID, 0f);
+		TestUtils.addDummyEnderEyeThrow(model.domainModel, model.dataState);
 		preferences.defaultBoatType.set(DefaultBoatType.BLUE);
 		assertBoat(model, BoatState.MEASURING, null);
+		TestUtils.addDummyEnderEyeThrow(model.domainModel, model.dataState);
+		model.domainModel.undoUnderWriteLock();
+		model.domainModel.undoUnderWriteLock();
+		assertBoat(model, BoatState.MEASURING, null);
+		assertEquals(1, model.dataState.getThrowList().size());
 		setBoat(model, false, 1.40625f, BoatState.VALID);
 		preferences.defaultBoatType.set(DefaultBoatType.GRAY);
 		assertBoat(model, BoatState.VALID, 1.40625f);
 		model.actionExecutor.executeImmediately(new ResetAction(model.domainModel));
 		assertBoat(model, BoatState.NONE, null);
 		assertNull(model.dataState.boatDataState().boatAngle().get());
+	}
+
+	@Test
+	void failingSubscriberDoesNotKeepOthersFromBeingNotified() {
+		ModelState model = new ModelState(preferences(DefaultBoatType.GRAY));
+		boolean[] notified = new boolean[2];
+		model.dataState.boatDataState().enteringBoat().subscribe(__ -> {
+			throw new IllegalStateException("Subscriber failed");
+		});
+		model.dataState.boatDataState().boatState().subscribe(__ -> notified[0] = true);
+		model.domainModel.whenModified().subscribe(__ -> notified[1] = true);
+		assertThrows(IllegalStateException.class, () -> setBoat(model, true, null, BoatState.MEASURING));
+		assertTrue(notified[0]);
+		assertTrue(notified[1]);
 	}
 
 }
