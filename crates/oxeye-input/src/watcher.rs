@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use oxeye_core::health::{self, Beat};
 
@@ -20,6 +20,11 @@ pub const FORCE_READ_SETTLE_TIME: Duration = Duration::from_millis(100);
 pub trait ClipboardTextSource {
     /// `None` when the clipboard is unavailable or holds no text.
     fn get_text(&mut self) -> Option<String>;
+
+    /// A number that changes whenever something is copied, for the text last returned, where the system has one.
+    fn text_version(&mut self) -> Option<u64> {
+        None
+    }
 }
 
 pub struct ArboardClipboard {
@@ -40,7 +45,12 @@ fn change_count() -> Option<u32> {
     Some(unsafe { GetClipboardSequenceNumber() }).filter(|n| *n != 0)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn change_count() -> Option<u32> {
+    u32::try_from(objc2_app_kit::NSPasteboard::generalPasteboard().changeCount()).ok()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn change_count() -> Option<u32> {
     None
 }
@@ -72,11 +82,19 @@ impl ClipboardTextSource for ArboardClipboard {
         self.last_read = count.filter(|_| !failing).map(|count| (count, text.clone()));
         text
     }
+
+    fn text_version(&mut self) -> Option<u64> {
+        self.last_read.as_ref().map(|(count, _)| u64::from(*count))
+    }
 }
 
 impl<S: ClipboardTextSource> ClipboardTextSource for Option<S> {
     fn get_text(&mut self) -> Option<String> {
         self.as_mut()?.get_text()
+    }
+
+    fn text_version(&mut self) -> Option<u64> {
+        self.as_mut()?.text_version()
     }
 }
 
@@ -102,6 +120,8 @@ fn wl_paste_source() -> Option<WlPasteSource> {
 pub struct ClipboardPoller<S> {
     source: S,
     last_clipboard_string: String,
+    last_version: Option<u64>,
+    last_delivery: Option<Instant>,
     alt_clipboard_reader: Arc<AtomicBool>,
     force_read_later: Arc<AtomicBool>,
     settle_time: Duration,
@@ -110,12 +130,17 @@ pub struct ClipboardPoller<S> {
 }
 
 const FORCED_READS: u32 = 5;
+/// The same text copied again counts as a new F3+C only this long after the last one. Clipboard managers rewrite a copy
+/// right away, and games write it in several steps.
+const REPEAT_GAP: Duration = Duration::from_millis(500);
 
 impl<S: ClipboardTextSource> ClipboardPoller<S> {
     pub fn new(source: S, alt_clipboard_reader: Arc<AtomicBool>, force_read_later: Arc<AtomicBool>) -> Self {
         Self {
             source,
             last_clipboard_string: String::new(),
+            last_version: None,
+            last_delivery: None,
             alt_clipboard_reader,
             force_read_later,
             settle_time: FORCE_READ_SETTLE_TIME,
@@ -128,7 +153,7 @@ impl<S: ClipboardTextSource> ClipboardPoller<S> {
         self
     }
 
-    /// Returns the clipboard text if it differs from the last returned text.
+    /// Returns the clipboard text if it differs from the last returned text or was copied again.
     pub fn poll_once(&mut self) -> Option<String> {
         let alt = self.alt_clipboard_reader.load(Ordering::SeqCst);
         let mut read = !alt;
@@ -147,9 +172,16 @@ impl<S: ClipboardTextSource> ClipboardPoller<S> {
         let text = self.source.get_text()?;
         self.forced_reads_left = 0;
         let text = truncate_clipboard(&text);
-        if text == self.last_clipboard_string {
+        let version = self.source.text_version();
+        // Java ignores a text that equals the last one, so after a reset it misses an F3+C from the same spot.
+        let copied_again = version.is_some()
+            && version != self.last_version
+            && self.last_delivery.is_none_or(|at| at.elapsed() >= REPEAT_GAP);
+        self.last_version = version;
+        if text == self.last_clipboard_string && (text.is_empty() || !copied_again) {
             return None;
         }
+        self.last_delivery = Some(Instant::now());
         self.last_clipboard_string = text.to_owned();
         Some(self.last_clipboard_string.clone())
     }
@@ -339,6 +371,34 @@ mod tests {
         clip.set("b");
         assert_eq!(p.poll_once().as_deref(), Some("b"));
         clip.set("a");
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+    }
+
+    /// A clipboard that counts copies, like Windows and macOS.
+    struct Counting(FakeClipboard, Arc<Mutex<u64>>);
+
+    impl ClipboardTextSource for Counting {
+        fn get_text(&mut self) -> Option<String> {
+            self.0.get_text()
+        }
+        fn text_version(&mut self) -> Option<u64> {
+            Some(*self.1.lock().unwrap())
+        }
+    }
+
+    #[test]
+    fn the_same_text_copied_again_is_new_input() {
+        let (clip, copies) = (FakeClipboard::default(), Arc::new(Mutex::new(1)));
+        clip.set("a");
+        let flag = || Arc::new(AtomicBool::new(false));
+        let mut p = ClipboardPoller::new(Counting(clip, copies.clone()), flag(), flag());
+        assert_eq!(p.poll_once().as_deref(), Some("a"));
+        assert_eq!(p.poll_once(), None);
+        *copies.lock().unwrap() += 1;
+        assert_eq!(p.poll_once(), None, "programs that rewrite a fresh copy are not a second F3+C");
+        thread::sleep(REPEAT_GAP);
+        assert_eq!(p.poll_once(), None);
+        *copies.lock().unwrap() += 1;
         assert_eq!(p.poll_once().as_deref(), Some("a"));
     }
 
