@@ -32,8 +32,10 @@ public class NinjabrainBotHttpServerTests {
 		}
 		preferences = new NinjabrainBotPreferences(new UnsavedPreferences());
 		preferences.enableHttpServer.set(true);
+		preferences.httpPort.set(port);
 		ModelState model = new ModelState(preferences);
-		httpServer = new NinjabrainBotHttpServer(model.dataState, model.domainModel, new InformationMessageList(), preferences, port);
+		httpServer = new NinjabrainBotHttpServer(model.dataState, model.domainModel, new InformationMessageList(), preferences, __ -> {
+		});
 	}
 
 	@AfterEach

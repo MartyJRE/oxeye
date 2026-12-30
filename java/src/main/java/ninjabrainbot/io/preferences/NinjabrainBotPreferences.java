@@ -1,5 +1,7 @@
 package ninjabrainbot.io.preferences;
 
+import java.lang.reflect.Field;
+
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.sun.jna.Platform;
 import ninjabrainbot.io.KeyConverter;
@@ -71,6 +73,9 @@ public class NinjabrainBotPreferences {
 	public final BooleanPreference informationCombinedCertaintyEnabled;
 	public final BooleanPreference informationPortalLinkingEnabled;
 	public final BooleanPreference autoDetectGameView;
+	public final FloatPreference httpPort;
+	public final BooleanPreference apiLocalOnly;
+	public final BooleanPreference apiAllowControl;
 	public final StringPreference customThemesString;
 	public final StringPreference customThemesNames;
 	public final StringPreference language;
@@ -144,6 +149,9 @@ public class NinjabrainBotPreferences {
 		informationCombinedCertaintyEnabled = new BooleanPreference("combined_offset_information_enabled", true, source);
 		informationPortalLinkingEnabled = new BooleanPreference("portal_linking_warning_enabled", true, source);
 		autoDetectGameView = new BooleanPreference("auto_detect_game_view", true, source);
+		httpPort = new FloatPreference("http_port", 52533, 1024, 65535, source);
+		apiLocalOnly = new BooleanPreference("api_local_only", false, source);
+		apiAllowControl = new BooleanPreference("api_allow_control", false, source);
 		// String
 		customThemesString = new StringPreference("custom_themes", "", source);
 		customThemesNames = new StringPreference("custom_themes_names", "", source);
@@ -172,6 +180,22 @@ public class NinjabrainBotPreferences {
 			upgradeSettings_From_2_To_3();
 
 		Assert.isTrue(settingsVersion.get() >= 3); // Do >= to allow users to downgrade to an earlier version, in case newer version has issues
+	}
+
+	/**
+	 * Returns the hotkey that is saved under the given name, or null if there is none.
+	 */
+	public HotkeyPreference getHotkey(String name) {
+		try {
+			for (Field field : NinjabrainBotPreferences.class.getFields()) {
+				Object preference = field.get(this);
+				if (preference instanceof HotkeyPreference && ((HotkeyPreference) preference).getName().equals(name))
+					return (HotkeyPreference) preference;
+			}
+		} catch (IllegalAccessException e) {
+			throw new AssertionError(e);
+		}
+		return null;
 	}
 
 	private void upgradeSettings_From_0_To_1() {

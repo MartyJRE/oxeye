@@ -178,7 +178,7 @@ public class GUI {
 		autoResetTimer = new AutoResetTimer(dataState, domainModel, actionExecutor, preferences);
 
 		obsOverlay = new OBSOverlay(ninjabrainBotFrame, preferences, dataState, domainModel, new NinjabrainBotOverlayImageWriter(), 100);
-		ninjabrainBotHttpServer = new NinjabrainBotHttpServer(dataState, domainModel, informationMessageList, preferences);
+		ninjabrainBotHttpServer = new NinjabrainBotHttpServer(dataState, domainModel, informationMessageList, preferences, coordinateInputSource::inputText);
 
 		ninjabrainBotFrame.checkIfOffScreen();
 		ninjabrainBotFrame.setVisible(true);
@@ -194,7 +194,7 @@ public class GUI {
 
 	private OptionsFrame getOrCreateOptionsFrame() {
 		if (optionsFrame == null) {
-			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider, gameViewProvider));
+			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider, gameViewProvider), ninjabrainBotHttpServer.error());
 			styleManager.init();
 		}
 		return optionsFrame;

@@ -27,13 +27,15 @@ class LayoutInspector {
 
 	private final List<String> problems = new ArrayList<>();
 	private final String context;
+	private final Container root;
 
-	private LayoutInspector(String context) {
+	private LayoutInspector(String context, Container root) {
+		this.root = root;
 		this.context = context;
 	}
 
 	static List<String> inspect(String context, Container root) {
-		LayoutInspector inspector = new LayoutInspector(context);
+		LayoutInspector inspector = new LayoutInspector(context, root);
 		inspector.inspectChildren(root);
 		return inspector.problems;
 	}
@@ -44,6 +46,7 @@ class LayoutInspector {
 			if (!child.isVisible() || child.getWidth() == 0 && textOf(child) == null)
 				continue;
 			checkInsideParent(container, child);
+			checkInsideWindow(child);
 			checkTextFits(child);
 			if (textOf(child) != null) {
 				for (Component other : controls)
@@ -61,6 +64,14 @@ class LayoutInspector {
 		Rectangle bounds = child.getBounds();
 		if (bounds.x < -TOLERANCE || bounds.y < -TOLERANCE || bounds.x + bounds.width > parent.getWidth() + TOLERANCE || bounds.y + bounds.height > parent.getHeight() + TOLERANCE)
 			problems.add(context + ": outside of its panel (" + format(bounds) + " in " + parent.getWidth() + "x" + parent.getHeight() + "): " + describe(child));
+	}
+
+	private void checkInsideWindow(Component component) {
+		if (textOf(component) == null || isScrolled(component))
+			return;
+		Rectangle bounds = SwingUtilities.convertRectangle(component.getParent(), component.getBounds(), root);
+		if (bounds.y + bounds.height > root.getHeight() + TOLERANCE)
+			problems.add(context + ": below the window (" + format(bounds) + " in " + root.getWidth() + "x" + root.getHeight() + "): " + describe(component));
 	}
 
 	private void checkTextFits(Component component) {
