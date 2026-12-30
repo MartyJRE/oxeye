@@ -3,8 +3,8 @@ name: Release
 on:
   push:
     tags: [ "v*" ]
-    # Test builds without publishing; workflow_dispatch only works once this file is on the default branch.
-    branches: [ "rust-port" ]
+    # Test builds without publishing.
+    branches: [ "main" ]
     paths: [ ".github/workflows/release.yml", ".github/workflows/package.yml", "crates/oxeye-app/Packager.toml", "crates/oxeye-app/packaging/**", "crates/oxeye-app/build.rs" ]
   workflow_dispatch:
 

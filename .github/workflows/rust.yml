@@ -2,7 +2,7 @@ name: Rust
 
 on:
   push:
-    branches: [ "main", "rust-port" ]
+    branches: [ "main" ]
     paths: [ "Cargo.*", "crates/**", "fixtures/**", "rustfmt.toml", ".github/workflows/rust.yml" ]
   pull_request:
     paths: [ "Cargo.*", "crates/**", "fixtures/**", "rustfmt.toml", ".github/workflows/rust.yml" ]

@@ -2,7 +2,7 @@ name: Java
 
 on:
   push:
-    branches: [ "main", "rust-port" ]
+    branches: [ "main" ]
     paths: [ "java/**", ".github/workflows/java.yml" ]
     tags: [ "java-v*" ]
   pull_request:
