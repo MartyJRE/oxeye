@@ -121,23 +121,43 @@ impl Icons {
     }
 }
 
-/// Where to look for glyphs Open Sans lacks (CJK).
-fn system_fallback_fonts(language_tag: &str) -> &'static [&'static str] {
-    let cjk = matches!(language_tag, "ja" | "ja-JP" | "ko-KR" | "zh-CN" | "zh-TW");
-    if !cjk {
-        return &[];
-    }
-    &[
-        "/System/Library/Fonts/PingFang.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/System/Library/Fonts/AppleSDGothicNeo.ttc",
-        "C:\\Windows\\Fonts\\msyh.ttc",
-        "C:\\Windows\\Fonts\\YuGothM.ttc",
-        "C:\\Windows\\Fonts\\malgun.ttf",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    ]
+const NOTO_CJK: [&str; 3] = [
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+];
+
+/// Where to look for glyphs Open Sans lacks (CJK), best first. No macOS or Windows font covers all of these languages.
+fn system_fallback_fonts(language_tag: &str) -> Vec<&'static str> {
+    let own: &[&str] = match language_tag {
+        "ja" | "ja-JP" => &[
+            "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
+            "/System/Library/Fonts/Hiragino Sans GB.ttc",
+            r"C:\Windows\Fonts\YuGothM.ttc",
+            r"C:\Windows\Fonts\meiryo.ttc",
+            r"C:\Windows\Fonts\msgothic.ttc",
+        ],
+        "ko-KR" => &["/System/Library/Fonts/AppleSDGothicNeo.ttc", r"C:\Windows\Fonts\malgun.ttf"],
+        "zh-CN" => &[
+            "/System/Library/Fonts/PingFang.ttc",
+            "/System/Library/Fonts/Hiragino Sans GB.ttc",
+            r"C:\Windows\Fonts\msyh.ttc",
+        ],
+        "zh-TW" => &[
+            "/System/Library/Fonts/PingFang.ttc",
+            "/System/Library/Fonts/Hiragino Sans GB.ttc",
+            r"C:\Windows\Fonts\msjh.ttc",
+            r"C:\Windows\Fonts\msyh.ttc",
+        ],
+        _ => return Vec::new(),
+    };
+    own.iter().chain(&NOTO_CJK).copied().collect()
+}
+
+/// Whether this computer has a font for the language.
+pub fn has_font_for(language_tag: &str) -> bool {
+    let fonts = system_fallback_fonts(language_tag);
+    fonts.is_empty() || fonts.iter().any(|path| std::path::Path::new(path).exists())
 }
 
 pub fn install_fonts(ctx: &egui::Context, language_tag: &str) {
