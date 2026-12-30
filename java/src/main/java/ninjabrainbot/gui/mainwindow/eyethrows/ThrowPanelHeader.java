@@ -8,6 +8,7 @@ import javax.swing.JLabel;
 import javax.swing.SwingConstants;
 import javax.swing.border.MatteBorder;
 
+import ninjabrainbot.gui.components.labels.FittedLabel;
 import ninjabrainbot.gui.components.panels.ThemedPanel;
 import ninjabrainbot.gui.style.SizePreference;
 import ninjabrainbot.gui.style.StyleManager;
@@ -38,10 +39,10 @@ public class ThrowPanelHeader extends ThemedPanel {
 		super(styleManager, true);
 		setOpaque(true);
 		errorsEnabled = showAngleErrors.get();
-		x = new JLabel("x", SwingConstants.CENTER);
-		z = new JLabel("z", SwingConstants.CENTER);
-		alpha = new JLabel(I18n.get("angle"), SwingConstants.CENTER);
-		error = new JLabel(I18n.get("error"), SwingConstants.CENTER);
+		x = new FittedLabel("x", SwingConstants.CENTER);
+		z = new FittedLabel("z", SwingConstants.CENTER);
+		alpha = new FittedLabel(I18n.get("angle"), SwingConstants.CENTER);
+		error = new FittedLabel(I18n.get("error"), SwingConstants.CENTER);
 		add(x);
 		add(z);
 		add(alpha);

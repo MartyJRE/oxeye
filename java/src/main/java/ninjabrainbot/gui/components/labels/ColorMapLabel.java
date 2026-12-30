@@ -1,5 +1,6 @@
 package ninjabrainbot.gui.components.labels;
 
+import java.awt.Component;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 
@@ -40,6 +41,16 @@ public class ColorMapLabel extends JPanel implements ILabel {
 		gbc.weightx = 1;
 		add(Box.createGlue(), gbc);
 		setAlignmentX(0);
+	}
+
+	@Override
+	public void doLayout() {
+		super.doLayout();
+		// The second label gets what the first one leaves, and makes its text fit
+		for (Component label : new Component[] { textLabel, coloredLabel }) {
+			if (label.getX() < getWidth() && label.getX() + label.getWidth() > getWidth())
+				label.setSize(getWidth() - label.getX(), label.getHeight());
+		}
 	}
 
 	public void setForegroundColor(WrappedColor color) {

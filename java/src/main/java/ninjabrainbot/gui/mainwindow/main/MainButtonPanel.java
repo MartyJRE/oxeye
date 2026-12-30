@@ -39,7 +39,7 @@ public class MainButtonPanel extends StretchPanel {
 
 	@Override
 	public void updateSize(StyleManager styleManager) {
-		setPreferredSize(new Dimension(0, 24));
+		setPreferredSize(new Dimension(0, Math.max(24, styleManager.size.TEXT_SIZE_MEDIUM * 7 / 5)));
 		setBorder(getBorder(styleManager.size.PADDING));
 		super.updateSize(styleManager);
 	}
@@ -66,18 +66,21 @@ public class MainButtonPanel extends StretchPanel {
 
 	private FlatButton getResetButton(StyleManager styleManager, IButtonInputHandler buttonInputHandler) {
 		FlatButton button = new FlatButton(styleManager, I18n.get("reset"), true);
+		button.setBorder(new EmptyBorder(4, 6, 4, 6));
 		button.addActionListener(p -> buttonInputHandler.onResetButtonPressed());
 		return button;
 	}
 
 	private FlatButton getUndoButton(StyleManager styleManager, IButtonInputHandler buttonInputHandler) {
 		FlatButton button = new FlatButton(styleManager, I18n.get("undo"), true);
+		button.setBorder(new EmptyBorder(4, 6, 4, 6));
 		button.addActionListener(p -> buttonInputHandler.onUndoButtonPressed());
 		return button;
 	}
 
 	private FlatButton getRedoButton(StyleManager styleManager, IButtonInputHandler buttonInputHandler) {
 		FlatButton button = new FlatButton(styleManager, I18n.get("redo"), true);
+		button.setBorder(new EmptyBorder(4, 6, 4, 6));
 		button.addActionListener(p -> buttonInputHandler.onRedoButtonPressed());
 		return button;
 	}

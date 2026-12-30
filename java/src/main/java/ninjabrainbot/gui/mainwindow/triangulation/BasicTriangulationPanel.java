@@ -48,6 +48,8 @@ public class BasicTriangulationPanel extends ThemedPanel implements IDisposable 
 		netherLabel = new ThemedLabel(styleManager, "");
 		netherLabel.setVisible(preferences.showNetherCoords.get());
 		currentAngleLabel = new ColorMapLabel(styleManager, true);
+		mainTextLabel.setSingleLine(true);
+		netherLabel.setSingleLine(true);
 		mainTextLabel.setAlignmentX(0);
 		netherLabel.setAlignmentX(0);
 		certaintyPanel.setAlignmentX(0);
