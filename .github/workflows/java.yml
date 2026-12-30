@@ -1,0 +1,116 @@
+name: Java
+
+on:
+  push:
+    branches: [ "main", "rust-port" ]
+    paths: [ "java/**", ".github/workflows/java.yml" ]
+    tags: [ "java-v*" ]
+  pull_request:
+    paths: [ "java/**", ".github/workflows/java.yml" ]
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+    working-directory: java
+
+jobs:
+  test:
+    name: test ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, macos-latest, ubuntu-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: java/pom.xml
+
+      - name: Test
+        # The windows are opened off-screen, which still needs a display on Linux.
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then xvfb-run -a mvn -B test; else mvn -B test; fi
+
+      - name: Upload screenshots and test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: java-test-${{ matrix.os }}
+          path: |
+            java/target/ui-screenshots/en-US
+            java/target/surefire-reports/*.txt
+
+  build:
+    name: build ${{ matrix.name }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: jar, os: ubuntu-latest }
+          - { name: windows, os: windows-latest }
+          - { name: macos, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: java/pom.xml
+
+      - name: Check version
+        if: startsWith(github.ref, 'refs/tags/java-v')
+        run: grep -q "VERSION = \"${GITHUB_REF_NAME#java-v}\"" src/main/java/ninjabrainbot/Main.java
+
+      - name: Build
+        run: mvn -B package assembly:single -DskipTests
+
+      - name: Collect jar
+        if: matrix.name == 'jar'
+        run: |
+          mkdir dist
+          version=$(sed -n 's/.*VERSION = "\(.*\)";/\1/p' src/main/java/ninjabrainbot/Main.java)
+          cp target/*-jar-with-dependencies.jar "dist/ninjabrain-bot-$version.jar"
+
+      - name: Package app
+        if: matrix.name != 'jar'
+        run: packaging/package.sh dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ninjabrain-bot-${{ matrix.name }}
+          path: java/dist/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/java-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: ninjabrain-bot-*
+          merge-multiple: true
+
+      - name: Create GitHub release
+        # Always a pre-release: oxeye's update checker offers the newest stable release of this repository.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#java-v}"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "Ninjabrain Bot (Java) $version" \
+            --notes "Unofficial build of Ninjabrain Bot with fixes. See [what is different](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME/java#readme). The jar needs Java 8 or newer, the other downloads include it. Not allowed in verified runs."

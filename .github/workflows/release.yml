@@ -59,7 +59,7 @@ jobs:
         uses: orhun/git-cliff-action@v4
         with:
           config: cliff.toml
-          args: ${{ steps.range.outputs.range }}
+          args: --exclude-path "java/**" --exclude-path "src/**" ${{ steps.range.outputs.range }}
         env:
           OUTPUT: CHANGES.md
 
