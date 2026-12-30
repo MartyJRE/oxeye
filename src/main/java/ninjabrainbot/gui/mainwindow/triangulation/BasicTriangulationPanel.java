@@ -79,7 +79,7 @@ public class BasicTriangulationPanel extends ThemedPanel implements IDisposable 
 				chunkPredictionSubscription = prediction.whenRelativePlayerPositionChanged().subscribeEDT(__ -> setChunkPrediction(prediction));
 			} else {
 				mainTextLabel.setText(I18n.get("could_not_determine"));
-				certaintyPanel.setText(I18n.get("you_probably_misread"));
+				certaintyPanel.setText(I18n.get(result.isFirstThrowTooFarAway() ? "too_far_from_strongholds" : "you_probably_misread"));
 				certaintyPanel.setColoredText("", 0);
 				netherLabel.setText("");
 				currentAngleLabel.clear();

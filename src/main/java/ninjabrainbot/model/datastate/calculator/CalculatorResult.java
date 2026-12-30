@@ -17,11 +17,13 @@ public class CalculatorResult implements ICalculatorResult {
 	private final ChunkPrediction bestPrediction;
 	private final List<Chunk> topChunks;
 	private final List<ChunkPrediction> topPredictions;
+	private final boolean firstThrowTooFarAway;
 
 	public CalculatorResult() {
 		bestPrediction = new ChunkPrediction();
 		topPredictions = new ArrayList<>();
 		topChunks = new ArrayList<>();
+		firstThrowTooFarAway = false;
 	}
 
 	public CalculatorResult(Posterior posterior, IReadOnlyList<IEnderEyeThrow> eyeThrows, IObservable<IPlayerPosition> playerPosition, int numPredictions, McVersion version) {
@@ -30,6 +32,7 @@ public class CalculatorResult implements ICalculatorResult {
 		bestPrediction = new ChunkPrediction(predictedChunk, playerPosition, version);
 		topChunks = createTopChunks(posterior);
 		topPredictions = createTopPredictions(playerPosition, numPredictions, version);
+		firstThrowTooFarAway = !success() && posterior.isFirstThrowTooFarAway();
 	}
 
 	@Override
@@ -50,6 +53,11 @@ public class CalculatorResult implements ICalculatorResult {
 	@Override
 	public boolean success() {
 		return bestPrediction.success;
+	}
+
+	@Override
+	public boolean isFirstThrowTooFarAway() {
+		return firstThrowTooFarAway;
 	}
 
 	private List<Chunk> createTopChunks(Posterior posterior) {

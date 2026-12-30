@@ -20,6 +20,8 @@ public class Posterior {
 	private final StandardDeviationSettings standardDeviationSettings;
 	private final McVersion version;
 
+	private boolean firstThrowTooFarAway = false;
+
 	final ArrayList<Chunk> chunks;
 
 	public Posterior(IReadOnlyList<IEnderEyeThrow> eyeThrows, IDivineContext divineContext, StandardDeviationSettings standardDeviationSettings, boolean useAdvStatistics, McVersion version) {
@@ -33,19 +35,26 @@ public class Posterior {
 		double maxDist2 = maxDist * maxDist;
 
 		// Exit early if the number of candidate strongholds is too large, as the calculation would be too slow and result in a failure anyway
-		if (maxDist * sigma0 > 1000)
+		if (maxDist * sigma0 > 1000) {
+			firstThrowTooFarAway = true;
 			return;
+		}
 
 		IPrior prior = new RayApproximatedPrior(eyeThrows.get(0), Math.min(1.0, 30 * sigma0) / 180.0 * Math.PI, divineContext, version);
+		boolean hasCandidates = false;
+		boolean hasCandidatesWithinReach = false;
 		for (Chunk c : prior.getChunks()) {
 			Chunk clone = c.clone();
 			double dx = clone.x - px / 16.0;
 			double dz = clone.z - pz / 16.0;
+			hasCandidates |= clone.weight > 0;
 			if (dx * dx + dz * dz > maxDist2) {
 				clone.weight = 0;
 			}
+			hasCandidatesWithinReach |= clone.weight > 0;
 			chunks.add(clone);
 		}
+		firstThrowTooFarAway = hasCandidates ? !hasCandidatesWithinReach : isOutsideAllRings(px / 16.0, pz / 16.0);
 		for (IEnderEyeThrow t : eyeThrows) {
 			condition(t);
 		}
@@ -132,6 +141,17 @@ public class Posterior {
 			return;
 		final double totalWeight = weightSum;
 		chunks.forEach((chunk) -> chunk.weight /= totalWeight);
+	}
+
+	private static boolean isOutsideAllRings(double chunkX, double chunkZ) {
+		return Math.sqrt(chunkX * chunkX + chunkZ * chunkZ) > Ring.get(StrongholdConstants.numRings - 1).outerRadiusPostSnapping;
+	}
+
+	/**
+	 * Whether no stronghold that could be the closest one is within reach of the first throw. Only meaningful if no stronghold was found.
+	 */
+	public boolean isFirstThrowTooFarAway() {
+		return firstThrowTooFarAway;
 	}
 
 	public List<Chunk> getChunks() {
