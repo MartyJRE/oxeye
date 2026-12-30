@@ -1,9 +1,6 @@
 package ninjabrainbot.io.mcinstance.windows;
 
-import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.util.HashMap;
 
 import com.sun.jna.Native;
@@ -16,6 +13,7 @@ import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.mcinstance.IMinecraftWorldFile;
+import ninjabrainbot.io.mcinstance.MinecraftDirectoryResolver;
 import ninjabrainbot.io.mcinstance.MinecraftInstance;
 import ninjabrainbot.io.mcinstance.SavesReader;
 import ninjabrainbot.io.preferences.enums.McVersion;
@@ -28,6 +26,7 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	private final ObservableField<MinecraftInstance> activeMinecraftInstance;
 
 	private final SavesReader savesReader;
+	private final MinecraftDirectoryResolver minecraftDirectoryResolver = new MinecraftDirectoryResolver();
 
 	public WindowsActiveInstanceListener() throws IOException {
 		minecraftInstances = new HashMap<>();
@@ -107,10 +106,7 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	}
 
 	private boolean isWindowMinecraft(HWND windowHandle, String windowTitle) {
-		if (!windowTitle.startsWith("Minecraft"))
-			return false;
-
-		return WindowUtils.getProcessFilePath(windowHandle).contains("javaw.exe");
+		return MinecraftDirectoryResolver.isMinecraftWindow(windowTitle, WindowUtils.getProcessFilePath(windowHandle));
 	}
 
 	private int getWindowProcessId(HWND windowHandle) {
@@ -120,49 +116,11 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	}
 
 	private String getMinecraftDirectoryFromProcessId(int pid) {
-		Runtime runtime = Runtime.getRuntime();
-		String[] commands = { "jcmd", "" + pid, "VM.command_line" };
-		try {
-			Process process = runtime.exec(commands);
-
-			BufferedReader commandOutputReader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-
-			String vmArgument = null;
-			while ((vmArgument = commandOutputReader.readLine()) != null) {
-				if (vmArgument.startsWith("jvm_args")) {
-					for (String jvmArgument : vmArgument.split(" -")) {
-						if (jvmArgument.startsWith("Djava.library.path")) {
-							process.destroy();
-							commandOutputReader.close();
-							return getMinecraftDirectory(jvmArgument.trim());
-						}
-					}
-				}
-			}
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return null;
-	}
-
-	private String getMinecraftDirectory(String nativesJvmArgument) {
-		int dotMinecraftIndex = nativesJvmArgument.lastIndexOf(".minecraft");
-		if (dotMinecraftIndex != -1)
-			return nativesJvmArgument.substring(19, dotMinecraftIndex + 10);
-
-		if (nativesJvmArgument.endsWith("natives")) {
-			String dotMinecraftDirectory = nativesJvmArgument.substring(19).replace("natives", ".minecraft");
-			if (new File(dotMinecraftDirectory).isDirectory())
-				return dotMinecraftDirectory;
-
-			String minecraftDirectory = nativesJvmArgument.substring(19).replace("natives", "minecraft");
-			if (new File(minecraftDirectory).isDirectory())
-				return minecraftDirectory;
-
-			return dotMinecraftDirectory;
-		}
-
-		return null;
+		String commandLine = ProcessCommandLine.read(pid);
+		String minecraftDirectory = commandLine == null ? null : minecraftDirectoryResolver.fromCommandLine(commandLine);
+		if (minecraftDirectory != null)
+			return minecraftDirectory;
+		return minecraftDirectoryResolver.fromJcmdOutput(ProcessCommandLine.readJcmdOutput(pid));
 	}
 
 	private McVersion GetMinecraftVersion(String windowTitle) {
