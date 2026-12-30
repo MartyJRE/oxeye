@@ -22,7 +22,7 @@ It has the same features and shares its settings with an installed Ninjabrain Bo
 - **Boat measurements:** no stuck or crashing boat after a restart or reset, and a changed default boat applies right away.
 - **Smaller fixes:** text that was cut off, a clear message when the first eye is too far away, and an API that one stalled client can't block.
 
-**Downloads:** the Windows `.zip` and macOS `.dmg` (Apple silicon) include Java and are not signed, so confirm the warning on first start. If macOS calls the app damaged, run `xattr -dr com.apple.quarantine "/Applications/Ninjabrain Bot Fixed.app"`. The `.jar` works everywhere with Java 8 or newer. On macOS, hotkeys need the Input Monitoring or Accessibility permission.
+**Downloads:** the Windows `.zip` and macOS `.dmg` (Apple silicon) include Java and are not signed, so confirm the warning on first start. If macOS calls the app damaged, run `xattr -dr com.apple.quarantine "/Applications/Ninjabrain Bot Fixed.app"`. The `.jar` works everywhere with Java 8 or newer, and the `.exe` is the same for Windows with its own icon. On macOS, hotkeys need the Input Monitoring or Accessibility permission.
 
 **When something goes wrong:** press *Settings > Advanced > Copy debug report* right when it happens, before restarting, and paste it into the issue. It contains the version, settings, what still responds and the latest log lines, but no other clipboard text or keys, and your home folder is left out. *Debug mode* logs more detail, including your F3+C coordinates. The log is in `.ninjabrainbot` in your home folder.
 

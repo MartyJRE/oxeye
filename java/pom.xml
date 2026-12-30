@@ -84,4 +84,46 @@
             <version>4.0-beta1</version>
         </dependency>
     </dependencies>
+    <profiles>
+        <profile>
+            <!-- Wraps the jar in an exe with an icon, which works on any system: mvn package assembly:single launch4j:launch4j -Pexe -->
+            <id>exe</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.akathist.maven.plugins.launch4j</groupId>
+                        <artifactId>launch4j-maven-plugin</artifactId>
+                        <version>2.5.2</version>
+                        <configuration>
+                            <disableVersionInfoDefaults>true</disableVersionInfoDefaults>
+                            <headerType>gui</headerType>
+                            <jar>${project.build.directory}/${project.build.finalName}-jar-with-dependencies.jar</jar>
+                            <outfile>${project.build.directory}/ninjabrain-bot.exe</outfile>
+                            <icon>${project.basedir}/packaging/icon.ico</icon>
+                            <errTitle>Ninjabrain Bot</errTitle>
+                            <downloadUrl>https://adoptium.net/temurin/releases</downloadUrl>
+                            <classPath>
+                                <mainClass>ninjabrainbot.Main</mainClass>
+                            </classPath>
+                            <jre>
+                                <path>%JAVA_HOME%;%PATH%</path>
+                                <minVersion>1.8.0</minVersion>
+                            </jre>
+                            <versionInfo>
+                                <fileVersion>1.5.2.2</fileVersion>
+                                <txtFileVersion>${project.version}</txtFileVersion>
+                                <fileDescription>Ninjabrain Bot with fixes</fileDescription>
+                                <copyright>GPL-3.0</copyright>
+                                <productVersion>1.5.2.2</productVersion>
+                                <txtProductVersion>${project.version}</txtProductVersion>
+                                <productName>Ninjabrain Bot (unofficial)</productName>
+                                <internalName>ninjabrain-bot</internalName>
+                                <originalFilename>ninjabrain-bot.exe</originalFilename>
+                            </versionInfo>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
