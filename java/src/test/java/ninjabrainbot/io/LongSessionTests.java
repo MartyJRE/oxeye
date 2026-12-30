@@ -69,6 +69,7 @@ public class LongSessionTests {
 
 		ModelState model = new ModelState(preferences);
 		ClipboardReader clipboardReader = new ClipboardReader(preferences, clipboard, () -> hasChangeCount ? clipboardChanges : null);
+		clipboardReader.minMillisBetweenSameText = 0;
 		CoordinateInputSource inputSource = new CoordinateInputSource(clipboardReader);
 		new PlayerPositionInputHandler(inputSource, model.dataState, model.actionExecutor, preferences, new EnderEyeThrowFactory(preferences, model.dataState.boatDataState()));
 		new F3ILocationInputHandler(inputSource, model.dataState, model.actionExecutor, preferences);

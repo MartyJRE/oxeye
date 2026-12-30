@@ -1,5 +1,6 @@
 package ninjabrainbot.gui.mainwindow.main;
 
+import java.awt.Component;
 import java.awt.Dimension;
 
 import javax.swing.BorderFactory;
@@ -19,13 +20,14 @@ import ninjabrainbot.util.I18n;
 public class MainButtonPanel extends StretchPanel {
 
 	private final WrappedColor borderCol;
+	private final ThemedLabel throwsLabel;
 
 	public MainButtonPanel(StyleManager styleManager, IButtonInputHandler buttonInputHandler) {
 		super(styleManager, true);
 		setOpaque(true);
 //		setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
 		setAlignmentX(0);
-		ThemedLabel throwsLabel = new ThemedLabel(styleManager, I18n.get("ender_eye_throws"), true);
+		throwsLabel = new ThemedLabel(styleManager, I18n.get("ender_eye_throws"), true);
 		throwsLabel.setForegroundColor(styleManager.currentTheme.TEXT_COLOR_HEADER);
 		add(throwsLabel);
 		add(Box.createHorizontalGlue());
@@ -59,9 +61,28 @@ public class MainButtonPanel extends StretchPanel {
 		return BorderFactory.createCompoundBorder(b1, b2);
 	}
 
+	/**
+	 * Fonts differ between systems, so the title gives way when the buttons need more space.
+	 */
 	@Override
-	public void setBounds(int x, int y, int width, int height) {
-		super.setBounds(x, y, width, height);
+	public void doLayout() {
+		super.doLayout();
+		int buttonsWidth = 0;
+		for (Component component : getComponents()) {
+			if (component instanceof FlatButton)
+				buttonsWidth += component.getPreferredSize().width;
+		}
+		int left = getInsets().left;
+		if (left + throwsLabel.getPreferredSize().width + buttonsWidth <= getWidth())
+			return;
+		throwsLabel.setBounds(left, throwsLabel.getY(), Math.max(0, getWidth() - left - buttonsWidth), throwsLabel.getHeight());
+		int x = getWidth() - buttonsWidth;
+		for (Component component : getComponents()) {
+			if (!(component instanceof FlatButton))
+				continue;
+			component.setBounds(x, component.getY(), component.getPreferredSize().width, component.getHeight());
+			x += component.getWidth();
+		}
 	}
 
 	private FlatButton getResetButton(StyleManager styleManager, IButtonInputHandler buttonInputHandler) {
