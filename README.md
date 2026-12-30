@@ -6,6 +6,8 @@
 
 oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain1. The calculator's design, the Bayesian stronghold model ([Predicting stronghold locations with Bayesian statistics](triangulation.pdf)) and the features all come from the original project and its contributors. Please send support questions about Ninjabrain Bot itself upstream.
 
+**Prefer the original app?** [`java/`](java) has Ninjabrain Bot 1.5.2 itself, still in Java, with the bugs found during the port fixed and nothing else changed about how it works.
+
 ## Installing
 
 Download the file for your system from the [releases page](https://github.com/MartyJRE/oxeye/releases):
@@ -77,6 +79,10 @@ The certainty the calculator shows was also checked against a simulation of Mine
 
 The full audit report is in [`docs/audit-2026-12.md`](docs/audit-2026-12.md).
 
+## Reporting a problem
+
+When something stops working, press **Settings > Advanced > Copy debug report** right away, before restarting, and paste it into an [issue](https://github.com/MartyJRE/oxeye/issues). It has the version, settings, what still responds and the latest log lines, with your home folder left out. **Debug mode** adds more detail, including your F3+C coordinates. The [Java version](java) has the same.
+
 ## Code signing policy
 
 Builds are not signed yet. Once oxeye has a stable release, the plan is to apply for free signing of the Windows builds through [SignPath Foundation](https://signpath.org).
@@ -106,7 +112,7 @@ On macOS, global hotkeys need the Input Monitoring permission; when you start ox
 - **Original project:** [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot) by Ninjabrain1 and contributors.
 - **Font:** Open Sans (Apache License 2.0).
 - **License:** oxeye is licensed under the [GNU General Public License v3.0](LICENSE), like the original.
-- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied. The original code, with those fixes, is kept on the branch linked under Status.
+- **Modification notice:** this is a modified version of Ninjabrain Bot. Starting on 20 December 2026, it was rewritten in Rust, renamed oxeye, given a new icon, and had the bug fixes listed above applied. The original code, with those fixes, is kept on the branch linked under Status, and in [`java/`](java) without the test tooling.
 
 ---
 
@@ -161,13 +167,14 @@ Stronghold calculators were unbanned for Minecraft speedruns on December 9, 2021
 
 **oxeye is not on that list, so don't use it in verified runs yet.** Unlisted tools can be approved by the moderators through a speedrun.com forum thread (A.11.9), which requires public source code and that the tool only uses position, angle, dimension and block data from the F3 menu. oxeye hasn't been approved; the request is pending. Until then, use it for practice, or use the original Ninjabrain Bot for runs you submit. MCSR Ranked has its own rules; check those separately.
 
-**Verified-run mode** (Settings > Basic) is what an approval would cover. It makes oxeye calculate exactly as Ninjabrain Bot 1.5.2 does and use only F3+C data:
+**Verified-run mode** (Settings > Basic) is what an approval would cover. It makes oxeye calculate as Ninjabrain Bot 1.5.2 does and use only F3+C data:
 
 - the classic model, whatever the model setting says (the setting itself is kept);
 - no game window size or `options.txt` reading at all, and the tall-resolution step uses your manual height with 1.5.2's fixed 30° FOV;
 - the hotkeys and actions 1.5.2 doesn't have (keep last throw, +N/-N, half steps, ignore last throw) and the ignore/trust overrides on throws do nothing;
 - no zoomed standard deviation, so each throw type uses one standard deviation as in 1.5.2;
 - custom world names in F3+C are read as 1.5.2 reads them;
+- one difference stays: F3+C at the same spot is read again after a reset, where 1.5.2 ignores the identical text (Windows and macOS);
 - the action API is off; the read-only API v1 stays on.
 
 The mode can only be switched while no throws are recorded. While it is on, a yellow badge reading "Verified-run mode", the oxeye version and the build's commit is drawn under the main window and the OBS overlay image, whatever the theme, translucency or overlay hiding settings. When it is off, a small "Practice" label is shown in the same place, so a missing badge stands out on a recording. A test replays every Java golden fixture through oxeye with the mode on and requires Java's results.

@@ -45,6 +45,9 @@
 
 - [x] **Log file**: Windows release builds have no console now (windows_subsystem), so `eprintln!` output (update check, bind errors, hook failures) is invisible. Add a small rotating log file in the config dir and a "Open log folder" button in Settings > Advanced, for bug reports.
 
+- [ ] **Input that stops after long sessions**: fixed what could be reproduced in both apps (December 2026: threads ending after one error, Windows dropping the keyboard hook, identical F3+C after a reset). The original cause was never seen live, so check on Windows over a session of an hour or more, and use the debug report if it happens again.
+- [ ] **Java version manual checks on Windows**: Prism with `javaw.exe` and `java.exe`, a new instance, the packaged app's icon, hotkeys after an hour.
+
 ## Later ideas (not planned)
 
 - **Practice-only Fabric mod**: draw the prediction into the real F3 screen/HUD, with a live distance and a compass arrow from the player's actual position and facing, no F3+C needed. Not legal for verified runs, so it's practice/casual only and a separate project. Revisit after the overlay ships.
