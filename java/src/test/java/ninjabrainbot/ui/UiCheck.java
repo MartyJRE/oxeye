@@ -4,6 +4,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -17,6 +18,7 @@ import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import javax.swing.AbstractButton;
 import javax.swing.JFrame;
+import javax.swing.RootPaneContainer;
 import javax.swing.SwingUtilities;
 
 import ninjabrainbot.diagnostics.DebugReport;
@@ -28,6 +30,7 @@ import ninjabrainbot.gui.style.StyleManager;
 import ninjabrainbot.gui.style.theme.Theme;
 import ninjabrainbot.integrationtests.IntegrationTestBuilder;
 import ninjabrainbot.io.KeyboardListener;
+import ninjabrainbot.io.gameview.GameView;
 import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
 import ninjabrainbot.io.preferences.enums.MainViewType;
 import ninjabrainbot.io.preferences.enums.SizeSetting;
@@ -73,6 +76,7 @@ public class UiCheck {
 		Theme.loadThemes(new IntegrationTestBuilder().preferences);
 		for (SizeSetting size : SizeSetting.values()) {
 			checkSettings(size);
+			checkCalibration(size);
 			checkMainWindow(size, "idle", builder -> {
 			});
 			checkMainWindow(size, "basic", builder -> {
@@ -131,6 +135,34 @@ public class UiCheck {
 		frame.dispose();
 	}
 
+	private void checkCalibration(SizeSetting size) {
+		IntegrationTestBuilder builder = new IntegrationTestBuilder();
+		builder.preferences.useAltStd.set(true);
+		builder.preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		StyleManager styleManager = createStyleManager(builder, size);
+		FakeGameViewProvider gameViewProvider = new FakeGameViewProvider(new GameView(1440.0, true, 70.0, 0.5, "key.keyboard.slash"), 1440.0);
+		CalibrationTester tester = new CalibrationTester(styleManager, builder, gameViewProvider);
+		String context = size + " calibration ";
+		checkWindow(tester.dialog, context + "method");
+		tester.wizard().goToChecklist();
+		tester.show();
+		checkWindow(tester.dialog, context + "checklist");
+		builder.preferences.angleAdjustmentType.set(AngleAdjustmentType.SUBPIXEL);
+		tester.show();
+		checkWindow(tester.dialog, context + "checklist with errors");
+		builder.preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		tester.wizard().startMeasuring();
+		tester.show();
+		checkWindow(tester.dialog, context + "measure start");
+		tester.measure(30);
+		tester.show();
+		checkWindow(tester.dialog, context + "measure");
+		tester.wizard().goToReview();
+		tester.show();
+		checkWindow(tester.dialog, context + "review");
+		tester.dialog.dispose();
+	}
+
 	private void checkTabs(JFrame frame, Container container, String context) {
 		List<AbstractButton> tabs = new ArrayList<>();
 		collectTabs(container, tabs);
@@ -171,7 +203,7 @@ public class UiCheck {
 		frame.dispose();
 	}
 
-	private void checkWindow(JFrame frame, String context) {
+	private <T extends Window & RootPaneContainer> void checkWindow(T frame, String context) {
 		// Preferred sizes depend on the actual ones, as when the window is shown
 		for (int i = 0; i < 5; i++) {
 			invalidateAll(frame);

@@ -10,6 +10,8 @@ import ninjabrainbot.gui.mainwindow.eyethrows.EnderEyePanelTestAdapter;
 import ninjabrainbot.gui.mainwindow.main.MainTextArea;
 import ninjabrainbot.gui.mainwindow.main.MainTextAreaTestAdapter;
 import ninjabrainbot.gui.style.StyleManager;
+import ninjabrainbot.io.GameKey;
+import ninjabrainbot.io.gameview.IGameViewProvider;
 import ninjabrainbot.io.mcinstance.IMinecraftWorldFile;
 import ninjabrainbot.io.mcinstance.McInstanceTestAdapter;
 import ninjabrainbot.io.mcinstance.MinecraftInstance;
@@ -24,8 +26,10 @@ import ninjabrainbot.io.preferences.enums.StrongholdDisplayType;
 import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.model.ModelState;
 import ninjabrainbot.model.actions.IActionExecutor;
+import ninjabrainbot.model.calibration.CalibrationHistory;
 import ninjabrainbot.model.datastate.IDataState;
 import ninjabrainbot.model.datastate.calibrator.CalibratorFactory;
+import ninjabrainbot.model.datastate.calibrator.ICommandTyper;
 import ninjabrainbot.model.datastate.common.IDetailedPlayerPosition;
 import ninjabrainbot.model.datastate.endereye.CoordinateInputSource;
 import ninjabrainbot.model.datastate.endereye.EnderEyeThrowFactory;
@@ -222,9 +226,21 @@ public class IntegrationTestBuilder {
 	}
 
 	public CalibratorFactory createCalibratorFactory() {
+		return createCalibratorFactory(null, new FakeGameViewProvider(), new CalibrationHistory(null));
+	}
+
+	/**
+	 * @param commandTyper null to not type anything
+	 */
+	public CalibratorFactory createCalibratorFactory(ICommandTyper commandTyper, IGameViewProvider gameViewProvider, CalibrationHistory calibrationHistory) {
 		if (fakeCoordinateInputSource == null)
 			fakeCoordinateInputSource = new FakeCoordinateInputSource();
-		return new CalibratorFactory(environmentState.calculatorSettings(), fakeCoordinateInputSource, preferences);
+		return new CalibratorFactory(fakeCoordinateInputSource, preferences, gameViewProvider, () -> dataState.boatDataState().boatAngle().get() != null, calibrationHistory) {
+			@Override
+			protected ICommandTyper createCommandTyper(GameKey openCommandKey) {
+				return commandTyper;
+			}
+		};
 	}
 
 	public InformationMessageList createInformationMessageList(){
@@ -253,6 +269,13 @@ public class IntegrationTestBuilder {
 
 	public void addDummyEnderEyeThrow() {
 		TestUtils.addDummyEnderEyeThrow(domainModel, dataState);
+	}
+
+	/**
+	 * Only the calibration that is open receives it.
+	 */
+	public void inputCalibrationPosition(IDetailedPlayerPosition detailedPlayerPosition) {
+		fakeCoordinateInputSource.whenNewDetailedPlayerPositionInputted.notifySubscribers(detailedPlayerPosition);
 	}
 
 	public void inputDetailedPlayerPosition(IDetailedPlayerPosition detailedPlayerPosition) {

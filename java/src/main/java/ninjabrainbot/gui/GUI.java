@@ -1,5 +1,7 @@
 package ninjabrainbot.gui;
 
+import java.io.File;
+
 import ninjabrainbot.diagnostics.DebugReport;
 import ninjabrainbot.diagnostics.HealthMonitor;
 import ninjabrainbot.event.DisposeHandler;
@@ -24,6 +26,7 @@ import ninjabrainbot.io.savestate.TempFileAccessor;
 import ninjabrainbot.io.updatechecker.GithubUpdateChecker;
 import ninjabrainbot.model.ModelState;
 import ninjabrainbot.model.actions.IActionExecutor;
+import ninjabrainbot.model.calibration.CalibrationHistory;
 import ninjabrainbot.model.datastate.IDataState;
 import ninjabrainbot.model.datastate.calibrator.CalibratorFactory;
 import ninjabrainbot.model.datastate.endereye.CoordinateInputSource;
@@ -45,6 +48,7 @@ import ninjabrainbot.model.input.F3ILocationInputHandler;
 import ninjabrainbot.model.input.HotkeyInputHandler;
 import ninjabrainbot.model.input.IButtonInputHandler;
 import ninjabrainbot.model.input.PlayerPositionInputHandler;
+import ninjabrainbot.util.Logger;
 import ninjabrainbot.util.Profiler;
 
 /**
@@ -192,9 +196,14 @@ public class GUI {
 		return gameViewProvider;
 	}
 
+	private CalibratorFactory createCalibratorFactory() {
+		CalibrationHistory calibrationHistory = new CalibrationHistory(new File(Logger.logFile().directory(), "calibration_history.json"));
+		return new CalibratorFactory(coordinateInputSource, preferences, gameViewProvider, () -> dataState.boatDataState().boatAngle().get() != null, calibrationHistory);
+	}
+
 	private OptionsFrame getOrCreateOptionsFrame() {
 		if (optionsFrame == null) {
-			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider, gameViewProvider), ninjabrainBotHttpServer.error());
+			optionsFrame = new OptionsFrame(styleManager, preferences, createCalibratorFactory(), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider, gameViewProvider), ninjabrainBotHttpServer.error());
 			styleManager.init();
 		}
 		return optionsFrame;

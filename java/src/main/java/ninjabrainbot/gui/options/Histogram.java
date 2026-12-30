@@ -2,9 +2,6 @@ package ninjabrainbot.gui.options;
 
 import java.awt.Color;
 import java.awt.Graphics;
-import java.util.ArrayList;
-
-import javax.swing.JLabel;
 
 import ninjabrainbot.gui.components.labels.ThemedLabel;
 import ninjabrainbot.gui.components.panels.ThemedPanel;
@@ -19,34 +16,35 @@ public class Histogram extends ThemedPanel {
 	private float max;
 	private final int numBins;
 
-	final ArrayList<JLabel> ticks;
-	final ArrayList<Float> floatTicks;
+	private final ThemedLabel[] ticks = new ThemedLabel[3];
 	Color histColor = Color.black;
 	Color lineColor = Color.black;
-	final int labelsHeight = 20;
-	final int margin = 20;
+	private int labelsHeight = 20;
+	private int margin = 20;
 
 	private final WrappedColor histCol;
 	private final WrappedColor lineCol;
-	private final StyleManager styleManager;
 
 	public Histogram(StyleManager styleManager, int numBins) {
 		super(styleManager);
 		this.numBins = numBins;
 		counts = new int[numBins];
 		maxCount = 0;
-		ticks = new ArrayList<>();
-		floatTicks = new ArrayList<>();
+		for (int i = 0; i < ticks.length; i++) {
+			ticks[i] = new ThemedLabel(styleManager, "");
+			add(ticks[i]);
+		}
 
 		histCol = styleManager.currentTheme.COLOR_SATURATED;
 		lineCol = styleManager.currentTheme.COLOR_DIVIDER_DARK;
-		this.styleManager = styleManager;
 	}
 
 	private void updateBounds(double[] angleErrors) {
 		max = 0.001F;
 		for (double error : angleErrors) {
 			double positiveError = Math.abs(error);
+			if (positiveError == 0)
+				continue;
 			int digits = (int) Math.floor(Math.log10(positiveError));
 			float roundedError = (float) (Math.ceil(positiveError / Math.pow(10, digits)) * Math.pow(10, digits));
 			max = Math.max(max, roundedError);
@@ -55,20 +53,23 @@ public class Histogram extends ThemedPanel {
 	}
 
 	private void updateTicks() {
-		this.removeAll();
-		ticks.clear();
-		floatTicks.clear();
-
-		addTick(0);
-		addTick(min);
-		addTick(max);
+		ticks[0].setText("" + min);
+		ticks[1].setText("0.0");
+		ticks[2].setText("" + max);
+		revalidate();
 	}
 
-	private void addTick(float tick) {
-		ThemedLabel l = new ThemedLabel(this.styleManager, "" + tick);
-		ticks.add(l);
-		floatTicks.add(tick);
-		add(l);
+	@Override
+	public void doLayout() {
+		labelsHeight = 20;
+		margin = 20;
+		for (ThemedLabel tick : ticks) {
+			tick.setSize(tick.getPreferredSize());
+			labelsHeight = Math.max(labelsHeight, tick.getHeight());
+			margin = Math.max(margin, (tick.getWidth() + 1) / 2);
+		}
+		for (int i = 0; i < ticks.length; i++)
+			ticks[i].setLocation(margin + i * (getWidth() - 2 * margin) / 2 - ticks[i].getWidth() / 2, getHeight() - labelsHeight);
 	}
 
 	private void addData(float f) {
@@ -96,10 +97,6 @@ public class Histogram extends ThemedPanel {
 		g.setColor(lineColor);
 		g.drawLine(getWidth() / 2, 0, getWidth() / 2, getHeight() - labelsHeight);
 		g.drawLine(margin, getHeight() - labelsHeight, getWidth() - margin, getHeight() - labelsHeight);
-		for (int i = 0; i < ticks.size(); i++) {
-			float t = (floatTicks.get(i) - min) / (max - min);
-			ticks.get(i).setLocation(margin + (int) (t * w) - ticks.get(i).getWidth() / 2, getHeight() - labelsHeight);
-		}
 	}
 
 	@Override

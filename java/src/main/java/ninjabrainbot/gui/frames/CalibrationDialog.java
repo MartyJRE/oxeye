@@ -36,6 +36,9 @@ import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
 import ninjabrainbot.util.I18n;
 import org.apache.commons.statistics.distribution.ChiSquaredDistribution;
 
+/**
+ * The calibration for versions before 1.13, see {@link CalibrationWizardDialog} for F3+C.
+ */
 public class CalibrationDialog extends ThemedDialog {
 
 	final Calibrator calibrator;
@@ -52,17 +55,17 @@ public class CalibrationDialog extends ThemedDialog {
 	static final int errorAreaWidth = 100;
 	static final int errorAreaHeight = 80;
 	private final IActionExecutor actionExecutor;
-	private final boolean isManualCalibrator;
+	private boolean isInputDisabled = false;
+	private boolean isDisposed = false;
 
-	public CalibrationDialog(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActionExecutor actionExecutor, JFrame owner, boolean isManualCalibrator) {
-		super(styleManager, preferences, owner, getTitle(preferences, isManualCalibrator));
+	public CalibrationDialog(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActionExecutor actionExecutor, JFrame owner) {
+		super(styleManager, preferences, owner, I18n.get(isBoatCalibrator(preferences) ? "calibrator.title_boat" : "calibrator.title_manual"));
 		this.actionExecutor = actionExecutor;
 		styleManager.registerThemedDialog(this);
 		this.styleManager = styleManager;
 		this.preferences = preferences;
 		this.owner = owner;
-		this.isManualCalibrator = isManualCalibrator;
-		calibrator = disposeHandler.add(calibratorFactory.createCalibrator(isBoatCalibrator(preferences), isManualCalibrator));
+		calibrator = disposeHandler.add(calibratorFactory.createManualCalibrator(isBoatCalibrator(preferences)));
 
 		JPanel panel2 = new JPanel();
 		panel2.setOpaque(false);
@@ -73,12 +76,8 @@ public class CalibrationDialog extends ThemedDialog {
 		panel.setBorder(new EmptyBorder(OptionsFrame.PADDING, OptionsFrame.PADDING, OptionsFrame.PADDING, OptionsFrame.PADDING));
 		add(panel);
 
-		if (isManualCalibrator)
-			labels = new InstructionLabel[] { new InstructionLabel(styleManager, I18n.get("calibrator.command_label_manual")), new InstructionLabel(styleManager, I18n.get("calibrator.throw_label_manual")),
-					new InstructionLabel(styleManager, I18n.get("calibrator.measure_label")), };
-		else
-			labels = new InstructionLabel[] { new InstructionLabel(styleManager, I18n.get("calibrator.command_label")), new InstructionLabel(styleManager, I18n.get("calibrator.throw_label")),
-					new InstructionLabel(styleManager, I18n.get("calibrator.measure_label")), };
+		labels = new InstructionLabel[] { new InstructionLabel(styleManager, I18n.get("calibrator.command_label_manual")), new InstructionLabel(styleManager, I18n.get("calibrator.throw_label_manual")),
+				new InstructionLabel(styleManager, I18n.get("calibrator.measure_label")), };
 		ThemedLabel explanation = new ThemedLabel(styleManager, "<html><div style='text-align: center;'>" + I18n.get("calibrator.explanation") + "</div></html>") {
 			@Override
 			public int getTextSize(SizePreference p) {
@@ -123,6 +122,7 @@ public class CalibrationDialog extends ThemedDialog {
 		disposeHandler.add(calibrator.whenModified().subscribeEDT(this::updateUI));
 		// Last, since all input would be ignored for good if the dialog failed to open
 		actionExecutor.disable();
+		isInputDisabled = true;
 	}
 
 	public void startCalibrating() {
@@ -136,10 +136,8 @@ public class CalibrationDialog extends ThemedDialog {
 			float std = (float) calibrator.getSTD(preferences.mcVersion.get());
 			if (isBoatCalibrator(preferences))
 				preferences.sigmaBoat.set(std);
-			else if (isManualCalibrator)
-				preferences.sigmaManual.set(std);
 			else
-				preferences.sigma.set(std);
+				preferences.sigmaManual.set(std);
 		}
 		dispose();
 	}
@@ -217,15 +215,6 @@ public class CalibrationDialog extends ThemedDialog {
 		return preferences.usePreciseAngle.get();
 	}
 
-	private static String getTitle(NinjabrainBotPreferences preferences, boolean isManualCalibrator) {
-		if (isBoatCalibrator(preferences))
-			return I18n.get("calibrator.title_boat");
-		else if (isManualCalibrator)
-			return I18n.get("calibrator.title_manual");
-		else
-			return I18n.get("calibrator.title");
-	}
-
 	@Override
 	public void updateBounds(StyleManager styleManager) {
 		super.updateBounds(styleManager);
@@ -240,8 +229,15 @@ public class CalibrationDialog extends ThemedDialog {
 
 	@Override
 	public void dispose() {
+		// First, all other input is ignored for good if anything below fails
+		if (isInputDisabled) {
+			isInputDisabled = false;
+			actionExecutor.enable();
+		}
+		if (isDisposed)
+			return;
+		isDisposed = true;
 		super.dispose();
-		actionExecutor.enable();
 	}
 }
 

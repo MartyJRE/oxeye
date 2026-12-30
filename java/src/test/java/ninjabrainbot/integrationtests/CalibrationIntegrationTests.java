@@ -5,6 +5,7 @@ import java.util.Locale;
 import javax.swing.SwingUtilities;
 
 import ninjabrainbot.gui.frames.CalibrationDialog;
+import ninjabrainbot.gui.frames.CalibrationWizardDialog;
 import ninjabrainbot.model.datastate.calibrator.CalibratorFactory;
 import ninjabrainbot.util.TestUtils;
 import org.junit.jupiter.api.Assertions;
@@ -24,7 +25,12 @@ public class CalibrationIntegrationTests {
 		// Act + Assert
 		try {
 			SwingUtilities.invokeAndWait(() -> {
-				CalibrationDialog dialog = new CalibrationDialog(TestUtils.createStyleManager(), integrationTestBuilder.preferences, calibratorFactory, integrationTestBuilder.actionExecutor, null, false);
+				CalibrationWizardDialog dialog = new CalibrationWizardDialog(TestUtils.createStyleManager(), integrationTestBuilder.preferences, calibratorFactory, integrationTestBuilder.actionExecutor, null);
+				dialog.dispose();
+				dialog.dispose();
+				integrationTestBuilder.addDummyEnderEyeThrow();
+				integrationTestBuilder.resetCalculator();
+				Assertions.assertEquals(0, integrationTestBuilder.dataState.getThrowList().size(), "Other input is ignored");
 			});
 		} catch (Exception e) {
 			Assertions.fail(e);
@@ -42,7 +48,8 @@ public class CalibrationIntegrationTests {
 		// Act + Assert
 		try {
 			SwingUtilities.invokeAndWait(() -> {
-				CalibrationDialog dialog = new CalibrationDialog(TestUtils.createStyleManager(), integrationTestBuilder.preferences, calibratorFactory, integrationTestBuilder.actionExecutor, null, true);
+				CalibrationDialog dialog = new CalibrationDialog(TestUtils.createStyleManager(), integrationTestBuilder.preferences, calibratorFactory, integrationTestBuilder.actionExecutor, null);
+				dialog.dispose();
 			});
 		} catch (Exception e) {
 			Assertions.fail(e);

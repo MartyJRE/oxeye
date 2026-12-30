@@ -5,6 +5,7 @@ import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
+import java.util.function.Supplier;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -22,7 +23,9 @@ import ninjabrainbot.gui.components.preferences.DoublePreferencePanel;
 import ninjabrainbot.gui.components.preferences.FloatPreferencePanel;
 import ninjabrainbot.gui.components.preferences.HotkeyPanel;
 import ninjabrainbot.gui.frames.CalibrationDialog;
+import ninjabrainbot.gui.frames.CalibrationWizardDialog;
 import ninjabrainbot.gui.frames.OptionsFrame;
+import ninjabrainbot.gui.frames.ThemedDialog;
 import ninjabrainbot.gui.style.SizePreference;
 import ninjabrainbot.gui.style.StyleManager;
 import ninjabrainbot.io.KeyboardListener;
@@ -67,7 +70,7 @@ public class AdvancedOptionsPanel extends JPanel {
 				return p.TEXT_SIZE_SMALL;
 			}
 		};
-		calibrateButton.addActionListener(p -> startCalibrating(false));
+		calibrateButton.addActionListener(p -> openCalibration(() -> new CalibrationWizardDialog(styleManager, preferences, calibratorFactory, actionExecutor, owner)));
 		calibrateButton.setAlignmentX(0.5f);
 		column1.add(calibrateButton);
 
@@ -79,7 +82,7 @@ public class AdvancedOptionsPanel extends JPanel {
 				return p.TEXT_SIZE_SMALL;
 			}
 		};
-		manualCalibrateButton.addActionListener(p -> startCalibrating(true));
+		manualCalibrateButton.addActionListener(p -> openCalibration(() -> new CalibrationDialog(styleManager, preferences, calibratorFactory, actionExecutor, owner)));
 		manualCalibrateButton.setAlignmentX(0.5f);
 		column1.add(manualCalibrateButton);
 
@@ -93,7 +96,8 @@ public class AdvancedOptionsPanel extends JPanel {
 			column1.add(sigmaAltHotkey);
 		}
 
-		column2.add(new DoublePreferencePanel(styleManager, I18n.get("settings.crosshair_correction"), preferences.crosshairCorrection));
+		DoublePreferencePanel crosshairCorrection = new DoublePreferencePanel(styleManager, I18n.get("settings.crosshair_correction"), preferences.crosshairCorrection);
+		column2.add(crosshairCorrection);
 		column2.add(new CheckboxPanel(styleManager, I18n.get("settings.show_angle_errors"), preferences.showAngleErrors));
 		column2.add(new CheckboxPanel(styleManager, I18n.get("settings.color_negative_coords"), preferences.colorCodeNegativeCoords));
 		column2.add(new CheckboxPanel(styleManager, I18n.get("settings.use_advanced_stronghold_statistics"), preferences.useAdvStatistics));
@@ -103,6 +107,8 @@ public class AdvancedOptionsPanel extends JPanel {
 
 		disposeHandler.add(preferences.useAltStd.whenModified().subscribeEDT(this::setAltSigmaEnabled));
 		disposeHandler.add(preferences.sigma.whenModified().subscribeEDT(sigmaPanel::updateValue));
+		disposeHandler.add(preferences.sigmaAlt.whenModified().subscribeEDT(sigmaAlt::updateValue));
+		disposeHandler.add(preferences.crosshairCorrection.whenModified().subscribeEDT(crosshairCorrection::updateValue));
 		disposeHandler.add(preferences.sigmaManual.whenModified().subscribeEDT(sigmaManualPanel::updateValue));
 	}
 
@@ -141,11 +147,25 @@ public class AdvancedOptionsPanel extends JPanel {
 		}
 	}
 
-	private void startCalibrating(boolean isManualCalibrator) {
-		CalibrationDialog d = new CalibrationDialog(styleManager, preferences, calibratorFactory, actionExecutor, owner, isManualCalibrator);
-		d.setLocation(owner.getX() - 140, owner.getY() + 30);
-		styleManager.init();
-		SwingUtilities.invokeLater(() -> d.setVisible(true));
+	private void openCalibration(Supplier<ThemedDialog> dialogSupplier) {
+		ThemedDialog dialog = dialogSupplier.get();
+		disposeIfFailing(dialog, () -> {
+			dialog.setLocation(owner.getX() - 140, owner.getY() + 30);
+			styleManager.init();
+			SwingUtilities.invokeLater(() -> disposeIfFailing(dialog, () -> dialog.setVisible(true)));
+		});
+	}
+
+	/**
+	 * All other input is ignored until the dialog is disposed.
+	 */
+	private static void disposeIfFailing(ThemedDialog dialog, Runnable runnable) {
+		try {
+			runnable.run();
+		} catch (RuntimeException e) {
+			Logger.log("Cannot open the calibration", e);
+			dialog.dispose();
+		}
 	}
 
 	private void setAltSigmaEnabled(boolean b) {
