@@ -2,11 +2,11 @@ package ninjabrainbot.integrationtests;
 
 import java.util.Locale;
 
+import ninjabrainbot.io.gameview.GameView;
 import ninjabrainbot.io.preferences.HotkeyPreference;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.io.preferences.UnsavedPreferences;
 import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
-import ninjabrainbot.model.datastate.endereye.EnderEyeThrow;
 import ninjabrainbot.model.datastate.endereye.F3CData;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
 import ninjabrainbot.model.datastate.endereye.MCDimension;
@@ -76,15 +76,16 @@ public class MeasuringTests {
 	}
 
 	@Test
-	void pixelSizeComesFromTheThrowsOwnGameView() {
+	void pixelSizeComesFromTheGameViewWhenItWasMeasured() {
 		preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		setGameView(8192.0, 30.0);
 		addThrow(1);
-		replaceLastThrow(((EnderEyeThrow) lastThrow()).withGameView(8192.0, 30.0));
+		setGameView(1000.0, 90.0);
 		press(preferences.hotkeyIncrement, 1);
 		assertEquals(2 * ONE_PIXEL, lastThrow().correction(), 1e-6);
 
+		setGameView(1440.0, null);
 		addThrow(2);
-		replaceLastThrow(((EnderEyeThrow) lastThrow()).withGameView(1440.0, null));
 		press(preferences.hotkeyIncrement, 1);
 		assertEquals(ONE_PIXEL, lastThrow().correction(), 1e-6, "EyeZoom leaves the window at its normal size");
 
@@ -94,8 +95,34 @@ public class MeasuringTests {
 		assertTrue(lastThrow().correction() > 2 * ONE_PIXEL);
 	}
 
-	private void replaceLastThrow(IEnderEyeThrow newThrow) {
-		builder.actionExecutor.executeImmediately(() -> builder.dataState.getThrowList().replace(lastThrow(), newThrow));
+	@Test
+	void detectedValuesAreNotUsedWhenDetectionIsOff() {
+		preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		preferences.autoDetectGameView.set(false);
+		setGameView(8192.0, 70.0);
+		addThrow(1);
+		assertNull(lastThrow().gameHeight());
+		press(preferences.hotkeyIncrement, 1);
+		assertEquals(ONE_PIXEL, lastThrow().correction(), 1e-6);
+	}
+
+	@Test
+	void tallWindowCountsAsZoomed() {
+		builder.gameViewProvider.displayHeight = 1440.0;
+		setGameView(1440.0, 70.0);
+		addThrow(1);
+		assertFalse(lastThrow().isZoomed());
+		setGameView(5760.0, 30.0);
+		addThrow(2);
+		assertTrue(lastThrow().isZoomed());
+		preferences.resolutionHeight.set(3000f);
+		setGameView(3000.0, 30.0);
+		addThrow(3);
+		assertTrue(lastThrow().isZoomed(), "The configured height");
+	}
+
+	private void setGameView(Double height, Double fov) {
+		builder.gameViewProvider.gameView = new GameView(height, true, fov, null, null);
 	}
 
 	@Test

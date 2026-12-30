@@ -18,6 +18,7 @@ import ninjabrainbot.model.environmentstate.EnvironmentState;
 import ninjabrainbot.model.input.F3ILocationInputHandler;
 import ninjabrainbot.model.input.PlayerPositionInputHandler;
 import ninjabrainbot.util.FakeCoordinateInputSource;
+import ninjabrainbot.util.FakeGameViewProvider;
 import ninjabrainbot.util.TestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ public class ResultTypeProviderTests {
 	@Test
 	void resultTypeUpdatesCorrectly() {
 		FakeCoordinateInputSource coordinateInputSource = new FakeCoordinateInputSource();
-		IEnderEyeThrowFactory enderEyeThrowFactory = new EnderEyeThrowFactory(preferences, dataState.boatDataState());
+		IEnderEyeThrowFactory enderEyeThrowFactory = new EnderEyeThrowFactory(preferences, dataState.boatDataState(), new FakeGameViewProvider());
 		new PlayerPositionInputHandler(coordinateInputSource, dataState, actionExecutor, preferences, enderEyeThrowFactory);
 		new F3ILocationInputHandler(coordinateInputSource, dataState, actionExecutor, preferences);
 

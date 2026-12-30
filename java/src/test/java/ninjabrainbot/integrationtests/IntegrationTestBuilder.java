@@ -48,6 +48,7 @@ import ninjabrainbot.model.input.HotkeyInputHandler;
 import ninjabrainbot.model.input.PlayerPositionInputHandler;
 import ninjabrainbot.util.Assert;
 import ninjabrainbot.util.FakeCoordinateInputSource;
+import ninjabrainbot.util.FakeGameViewProvider;
 import ninjabrainbot.util.FakeMinecraftWorldFile;
 import ninjabrainbot.util.FakeUpdateChecker;
 import ninjabrainbot.util.MockedClipboardReader;
@@ -62,6 +63,7 @@ public class IntegrationTestBuilder {
 
 	public final IActionExecutor actionExecutor;
 	public final IEnvironmentState environmentState;
+	public final FakeGameViewProvider gameViewProvider = new FakeGameViewProvider();
 	public final IDataState dataState;
 
 	private CoordinateInputSource coordinateInputSource;
@@ -286,14 +288,14 @@ public class IntegrationTestBuilder {
 	private PlayerPositionInputHandler createPlayerPositionInputHandler() {
 		if (coordinateInputSource == null)
 			coordinateInputSource = new CoordinateInputSource(clipboardReader);
-		IEnderEyeThrowFactory enderEyeThrowFactory = new EnderEyeThrowFactory(preferences, dataState.boatDataState());
+		IEnderEyeThrowFactory enderEyeThrowFactory = new EnderEyeThrowFactory(preferences, dataState.boatDataState(), gameViewProvider);
 		return new PlayerPositionInputHandler(coordinateInputSource, dataState, actionExecutor, preferences, enderEyeThrowFactory);
 	}
 
 	private PlayerPositionInputHandler createFakePlayerPositionInputHandler() {
 		if (fakeCoordinateInputSource == null)
 			fakeCoordinateInputSource = new FakeCoordinateInputSource();
-		IEnderEyeThrowFactory enderEyeThrowFactory = new EnderEyeThrowFactory(preferences, dataState.boatDataState());
+		IEnderEyeThrowFactory enderEyeThrowFactory = new EnderEyeThrowFactory(preferences, dataState.boatDataState(), gameViewProvider);
 		return new PlayerPositionInputHandler(fakeCoordinateInputSource, dataState, actionExecutor, preferences, enderEyeThrowFactory);
 	}
 

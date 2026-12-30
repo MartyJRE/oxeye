@@ -26,6 +26,7 @@ import ninjabrainbot.model.input.ActiveInstanceInputHandler;
 import ninjabrainbot.model.input.F3ILocationInputHandler;
 import ninjabrainbot.model.input.HotkeyInputHandler;
 import ninjabrainbot.model.input.PlayerPositionInputHandler;
+import ninjabrainbot.util.FakeGameViewProvider;
 import ninjabrainbot.util.FakeMinecraftWorldFile;
 import ninjabrainbot.util.Logger;
 import ninjabrainbot.util.MockedInstanceProvider;
@@ -71,7 +72,7 @@ public class LongSessionTests {
 		ClipboardReader clipboardReader = new ClipboardReader(preferences, clipboard, () -> hasChangeCount ? clipboardChanges : null);
 		clipboardReader.minMillisBetweenSameText = 0;
 		CoordinateInputSource inputSource = new CoordinateInputSource(clipboardReader);
-		new PlayerPositionInputHandler(inputSource, model.dataState, model.actionExecutor, preferences, new EnderEyeThrowFactory(preferences, model.dataState.boatDataState()));
+		new PlayerPositionInputHandler(inputSource, model.dataState, model.actionExecutor, preferences, new EnderEyeThrowFactory(preferences, model.dataState.boatDataState(), new FakeGameViewProvider()));
 		new F3ILocationInputHandler(inputSource, model.dataState, model.actionExecutor, preferences);
 		new ActiveInstanceInputHandler(instanceProvider, model.domainModel, model.dataState, model.actionExecutor, preferences);
 		new HotkeyInputHandler(preferences, model.domainModel, model.dataState, model.actionExecutor);

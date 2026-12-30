@@ -69,11 +69,12 @@ public class ChangeLastAngleAction implements IAction {
 
 	private double getAngleOfOnePixel(IEnderEyeThrow eyeThrow) {
 		double fov = preferences.gameFov.get();
-		if (eyeThrow.gameFov() != null && eyeThrow.gameFov() > 0 && eyeThrow.gameFov() < 180)
+		boolean useDetected = preferences.autoDetectGameView.get();
+		if (useDetected && eyeThrow.gameFov() != null && eyeThrow.gameFov() > 0 && eyeThrow.gameFov() < 180)
 			fov = eyeThrow.gameFov();
 		// Toolscreen's EyeZoom does not change the window, so a normal height says nothing about how the throw was measured
 		double height = preferences.resolutionHeight.get();
-		if (eyeThrow.gameHeight() != null && eyeThrow.gameHeight() >= MIN_TALL_HEIGHT)
+		if (useDetected && eyeThrow.gameHeight() != null && eyeThrow.gameHeight() >= MIN_TALL_HEIGHT)
 			height = eyeThrow.gameHeight();
 
 		final double toRad = Math.PI / 180.0;

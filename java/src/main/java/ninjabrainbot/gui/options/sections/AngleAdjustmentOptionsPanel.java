@@ -24,6 +24,7 @@ public class AngleAdjustmentOptionsPanel extends JPanel {
 	private final ThemedLabel tallResExplanation;
 	private final FloatPreferencePanel resolutionHeight;
 	private final FloatPreferencePanel gameFov;
+	private final CheckboxPanel autoDetectGameView;
 	private final DoublePreferencePanel customAdjustmentAmount;
 
 	public AngleAdjustmentOptionsPanel(StyleManager styleManager, NinjabrainBotPreferences preferences, DisposeHandler disposeHandler) {
@@ -46,6 +47,8 @@ public class AngleAdjustmentOptionsPanel extends JPanel {
 		};
 		column1.add(tallResExplanation);
 
+		autoDetectGameView = new CheckboxPanel(styleManager, I18n.get("settings.auto_detect_game_view"), preferences.autoDetectGameView);
+		column1.add(autoDetectGameView);
 		resolutionHeight = new FloatPreferencePanel(styleManager, I18n.get("settings.resolution_height"), preferences.resolutionHeight);
 		resolutionHeight.setDecimals(0);
 		column1.add(resolutionHeight);
@@ -74,18 +77,21 @@ public class AngleAdjustmentOptionsPanel extends JPanel {
 				tallResExplanation.setVisible(true);
 				resolutionHeight.setVisible(true);
 				gameFov.setVisible(true);
+				autoDetectGameView.setVisible(true);
 				customAdjustmentAmount.setVisible(false);
 				break;
 			case CUSTOM:
 				tallResExplanation.setVisible(false);
 				resolutionHeight.setVisible(false);
 				gameFov.setVisible(false);
+				autoDetectGameView.setVisible(false);
 				customAdjustmentAmount.setVisible(true);
 				break;
 			default:
 				tallResExplanation.setVisible(false);
 				resolutionHeight.setVisible(false);
 				gameFov.setVisible(false);
+				autoDetectGameView.setVisible(false);
 				customAdjustmentAmount.setVisible(false);
 		}
 	}
