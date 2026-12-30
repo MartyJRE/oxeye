@@ -9,4 +9,7 @@ public interface ICoreGraphicsLib extends Library {
 
 	// CFArrayRef CGWindowListCopyWindowInfo(uint32 options, uint32 relativeToWindow)
 	Pointer CGWindowListCopyWindowInfo(int options, int relativeToWindow);
+
+	// bool CGRectMakeWithDictionaryRepresentation(CFDictionaryRef dict, CGRect *rect)
+	boolean CGRectMakeWithDictionaryRepresentation(Pointer dict, Pointer rect);
 }

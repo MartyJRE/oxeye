@@ -10,6 +10,7 @@ public enum Heartbeat {
 
 	CLIPBOARD_POLL("Clipboard checked", 15),
 	INSTANCE_POLL("Minecraft window checked", 15),
+	GAME_VIEW_POLL("Game view checked", 15),
 	UI("Window responded", 10),
 	CLIPBOARD_CHANGE("Clipboard text changed", 0),
 	F3C("F3+C read", 0),

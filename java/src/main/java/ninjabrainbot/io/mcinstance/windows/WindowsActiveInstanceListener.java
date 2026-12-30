@@ -12,6 +12,7 @@ import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
+import ninjabrainbot.io.gameview.WindowHeight;
 import ninjabrainbot.io.mcinstance.IActiveInstanceProvider;
 import ninjabrainbot.io.mcinstance.IMinecraftWorldFile;
 import ninjabrainbot.io.mcinstance.IdentificationAttempts;
@@ -26,6 +27,8 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	private final IdentificationAttempts identificationAttempts = new IdentificationAttempts();
 
 	private int lastJcmdProcessId = -1;
+
+	private volatile HWND gameWindowHandle;
 
 	private final HashMap<String, MinecraftInstance> minecraftInstances;
 	private final ObservableField<MinecraftInstance> activeMinecraftInstance;
@@ -81,6 +84,12 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 		return true;
 	}
 
+	@Override
+	public WindowHeight readGameWindowHeight() {
+		HWND windowHandle = gameWindowHandle;
+		return windowHandle == null ? null : WindowSize.readClientHeight(windowHandle);
+	}
+
 	private void pollForegroundWindow() {
 		HWND foregroundWindowHandle = User32.INSTANCE.GetForegroundWindow();
 		if (foregroundWindowHandle == null)
@@ -109,6 +118,7 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 		if (minecraftInstance.getMcVersion() == null)
 			minecraftInstance.setMcVersion(GetMinecraftVersion(windowTitle));
 
+		gameWindowHandle = foregroundWindowHandle;
 		activeMinecraftInstance.set(minecraftInstance);
 	}
 
