@@ -8,8 +8,10 @@ import com.github.kwhat.jnativehook.NativeHookException;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 import com.sun.jna.Platform;
+import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.io.preferences.BooleanPreference;
 import ninjabrainbot.io.preferences.HotkeyPreference;
+import ninjabrainbot.util.Logger;
 
 public class KeyboardListener implements NativeKeyListener {
 
@@ -28,10 +30,9 @@ public class KeyboardListener implements NativeKeyListener {
 			GlobalScreen.registerNativeHook();
 			registered = true;
 		} catch (UnsatisfiedLinkError er) {
-			er.printStackTrace();
+			Logger.log("Cannot load the keyboard hook, hotkeys will not work", er);
 		} catch (NativeHookException ex) {
-			System.err.println("There was a problem registering the native hook.");
-			System.err.println(ex.getMessage());
+			Logger.log("Cannot install the keyboard hook, hotkeys will not work", ex);
 		}
 		Runtime.getRuntime().addShutdownHook(new Thread() {
 			@Override
@@ -76,6 +77,7 @@ public class KeyboardListener implements NativeKeyListener {
 
 	@Override
 	public void nativeKeyPressed(NativeKeyEvent nativeKeyEvent) {
+		Heartbeat.KEY_EVENT.beat();
 		int keyCode = nativeKeyEvent.getKeyCode();
 		if (keyCode == NativeKeyEvent.VC_SHIFT || keyCode == NativeKeyEvent.VC_CONTROL || keyCode == NativeKeyEvent.VC_ALT)
 			return;
@@ -87,7 +89,13 @@ public class KeyboardListener implements NativeKeyListener {
 		}
 		for (HotkeyPreference hotkeyPreference : HotkeyPreference.hotkeys) {
 			if (hotkeyPreference.isKeyEventMatching(nativeKeyEvent)) {
-				hotkeyPreference.execute();
+				Heartbeat.HOTKEY.beat();
+				Logger.debug(() -> "Hotkey: " + hotkeyPreference.getName());
+				try {
+					hotkeyPreference.execute();
+				} catch (RuntimeException e) {
+					Logger.log("Hotkey " + hotkeyPreference.getName() + " failed", e);
+				}
 			}
 		}
 		// Alt clipboard reader

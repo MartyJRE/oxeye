@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import com.sun.jna.Native;
 import com.sun.jna.Platform;
 import com.sun.jna.win32.StdCallLibrary;
+import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ObservableField;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
@@ -64,6 +65,7 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 	 * Never throws, no F3+C would be read anymore if the clipboard thread died.
 	 */
 	void poll() {
+		Heartbeat.CLIPBOARD_POLL.beat();
 		try {
 			boolean alternativeReader = preferences.altClipboardReader.get();
 			if (alternativeReader) {
@@ -75,7 +77,7 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 			if (!readClipboard() && alternativeReader)
 				forceReadLater.set(true);
 		} catch (Throwable e) {
-			Logger.log("Failed to handle the clipboard: " + e);
+			Logger.log("Failed to handle the clipboard", e);
 		}
 	}
 
@@ -93,6 +95,7 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 			text = (String) clipboard.getData(DataFlavor.stringFlavor);
 		} catch (UnsupportedFlavorException ignored) {
 		} catch (IllegalStateException | IOException e) {
+			Logger.debug(() -> "The clipboard cannot be read right now: " + e);
 			return false;
 		}
 		lastReadChangeCount = changeCount;
@@ -103,6 +106,7 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 			text = text.substring(0, 1000);
 		if (!lastClipboardString.equals(text)) {
 			lastClipboardString = text;
+			Heartbeat.CLIPBOARD_CHANGE.beat();
 			clipboardString.set(text);
 		}
 		return true;

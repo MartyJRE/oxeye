@@ -1,5 +1,6 @@
 package ninjabrainbot.model.datastate.endereye;
 
+import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.DisposeHandler;
 import ninjabrainbot.event.IDisposable;
 import ninjabrainbot.event.ISubscribable;
@@ -11,6 +12,7 @@ import ninjabrainbot.model.datastate.common.ILimitedPlayerPosition;
 import ninjabrainbot.model.datastate.common.IPlayerPositionInputSource;
 import ninjabrainbot.model.datastate.common.LimitedPlayerPosition;
 import ninjabrainbot.model.input.IF3ILocationInputSource;
+import ninjabrainbot.util.Logger;
 
 /**
  * Listens changes of the clipboard in the ClipboardProvider and parses any compatible clipboard strings
@@ -38,6 +40,8 @@ public class CoordinateInputSource implements IPlayerPositionInputSource, IF3ILo
 
 		F3CData f3cData = F3CData.tryParseF3CString(clipboardString);
 		if (f3cData != null) {
+			Heartbeat.F3C.beat();
+			Logger.debug(() -> "F3+C: " + clipboardString);
 			whenNewDetailedPlayerPositionInputted.set(new DetailedPlayerPosition(f3cData.x, f3cData.y, f3cData.z, f3cData.horizontalAngle, f3cData.verticalAngle, f3cData.dimension));
 			return;
 		}
@@ -51,7 +55,13 @@ public class CoordinateInputSource implements IPlayerPositionInputSource, IF3ILo
 		F3IData f3iData = F3IData.tryParseF3IString(clipboardString);
 		if (f3iData != null) {
 			whenNewF3ILocationInputted.setAndAlwaysNotifySubscribers(f3iData);
+			return;
 		}
+		// Other clipboard text is private
+		if (clipboardString.startsWith("/execute in "))
+			Logger.log("F3+C text was not understood: " + clipboardString);
+		else
+			Logger.debug(() -> "Clipboard text is not from Minecraft (" + clipboardString.length() + " characters)");
 	}
 
 	public ISubscribable<IDetailedPlayerPosition> whenNewDetailedPlayerPositionInputted() {

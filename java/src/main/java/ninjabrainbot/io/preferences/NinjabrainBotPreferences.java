@@ -43,6 +43,7 @@ public class NinjabrainBotPreferences {
 	public final DoublePreference sensitivityAutomatic;
 	public final DoublePreference customAdjustment;
 	public final DoublePreference crosshairCorrection;
+	public final BooleanPreference debugMode;
 	public final BooleanPreference checkForUpdates;
 	public final BooleanPreference translucent;
 	public final BooleanPreference alwaysOnTop;
@@ -112,6 +113,7 @@ public class NinjabrainBotPreferences {
 		customAdjustment = new DoublePreference("custom_adjustment", 0.01, 0f, 1f, source);
 		crosshairCorrection = new DoublePreference("crosshair_correction", 0, -1f, 1f, source);
 		// Boolean
+		debugMode = new BooleanPreference("debug_mode", false, source);
 		checkForUpdates = new BooleanPreference("check_for_updates", true, source);
 		translucent = new BooleanPreference("translucent", false, source);
 		alwaysOnTop = new BooleanPreference("always_on_top", true, source);

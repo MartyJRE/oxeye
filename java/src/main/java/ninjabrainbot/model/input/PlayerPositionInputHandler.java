@@ -18,6 +18,7 @@ import ninjabrainbot.model.datastate.common.ILimitedPlayerPosition;
 import ninjabrainbot.model.datastate.common.IPlayerPositionInputSource;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrowFactory;
+import ninjabrainbot.util.Logger;
 
 /**
  * Listens to a stream of player position inputs and decides if/how the inputs should affect the data state.
@@ -52,7 +53,7 @@ public class PlayerPositionInputHandler implements IDisposable {
 
 	private IAction getActionForInputtedPlayerPosition(IDetailedPlayerPosition playerPosition) {
 		if (dataState.locked().get())
-			return null;
+			return ignoreThrow("the calculator is locked");
 
 		if (dataState.allAdvancementsDataState().allAdvancementsModeEnabled().get())
 			return new TryAddAllAdvancementsStructureAction(dataState, playerPosition, preferences);
@@ -64,16 +65,21 @@ public class PlayerPositionInputHandler implements IDisposable {
 			return new ReduceBoatAngleMod360Action(dataState.boatDataState(), playerPosition.horizontalAngle(), preferences.sensitivityAutomatic.get());
 
 		if (!playerPosition.isInOverworld())
-			return null;
+			return ignoreThrow("not in the overworld");
 
 		if (playerPosition.lookingBelowHorizon())
-			return null;
+			return ignoreThrow("looking below the horizon");
 
 		IEnderEyeThrow enderEyeThrowToAdd = enderEyeThrowFactory.createEnderEyeThrowFromDetailedPlayerPosition(playerPosition);
 		if (shouldSkipAddingThrow(enderEyeThrowToAdd))
-			return null;
+			return ignoreThrow("same as the last throw");
 
 		return new AddEnderEyeThrowAction(dataState, enderEyeThrowToAdd);
+	}
+
+	private static IAction ignoreThrow(String reason) {
+		Logger.log("F3+C is not added as an eye throw: " + reason);
+		return null;
 	}
 
 	private void onNewLimitedPlayerPositionInputted(ILimitedPlayerPosition playerPosition) {

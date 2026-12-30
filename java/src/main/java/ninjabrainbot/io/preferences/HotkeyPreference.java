@@ -11,6 +11,7 @@ public class HotkeyPreference {
 
 	public static final ArrayList<HotkeyPreference> hotkeys = new ArrayList<HotkeyPreference>();
 
+	private final String name;
 	final IPreferenceSource pref;
 
 	final IntPreference modifier;
@@ -19,11 +20,16 @@ public class HotkeyPreference {
 	private final ObservableProperty<HotkeyPreference> whenTriggered;
 
 	public HotkeyPreference(String key, IPreferenceSource pref) {
+		this.name = key;
 		this.pref = pref;
 		modifier = new IntPreference(key + "_modifier", -1, pref);
 		code = new IntPreference(key + "_code", -1, pref);
 		hotkeys.add(this);
 		whenTriggered = new ObservableProperty<>();
+	}
+
+	public String getName() {
+		return name;
 	}
 
 	public int getCode() {

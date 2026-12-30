@@ -20,6 +20,8 @@ public class Main {
 	public static final String VERSION = "1.5.2";
 
 	public static void main(String[] args) {
+		Logger.init();
+		Logger.log("Ninjabrain Bot " + VERSION + " on " + System.getProperty("os.name") + " " + System.getProperty("os.version") + ", Java " + System.getProperty("java.version"));
 		ErrorHandler errorHandler = new ErrorHandler();
 		try {
 			start();
@@ -38,6 +40,8 @@ public class Main {
 		Progress.setTask("Loading preferences", 0.04f);
 		Profiler.stopAndStart("Initialize preferences");
 		NinjabrainBotPreferences preferences = new NinjabrainBotPreferences(new SavedPreferences());
+		Logger.setDebugMode(preferences.debugMode.get());
+		preferences.debugMode.whenModified().subscribe(Logger::setDebugMode);
 
 		Progress.setTask("Calculating approximated stronghold density", 0.05f);
 		Profiler.stopAndStart("Calculate approximated density");

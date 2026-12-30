@@ -11,6 +11,7 @@ import ninjabrainbot.model.actions.alladvancements.SetHasEnteredEndAction;
 import ninjabrainbot.model.actions.common.ResetAction;
 import ninjabrainbot.model.datastate.IDataState;
 import ninjabrainbot.model.domainmodel.IDomainModel;
+import ninjabrainbot.util.Logger;
 
 /**
  * Listens to active instance changes and decides if/how the changes should affect the data state.
@@ -40,7 +41,9 @@ public class ActiveInstanceInputHandler implements IDisposable {
 	}
 
 	private void onActiveMinecraftWorldChanged(IMinecraftWorldFile newWorldFile) {
-		if (shouldReset(newWorldFile))
+		boolean shouldReset = shouldReset(newWorldFile);
+		Logger.log("World changed to " + newWorldFile + (shouldReset ? ", resetting" : ""));
+		if (shouldReset)
 			actionExecutor.executeImmediately(new ResetAction(domainModel));
 		lastActiveMinecraftWorldFile = newWorldFile;
 	}

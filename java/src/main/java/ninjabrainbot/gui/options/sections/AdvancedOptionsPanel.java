@@ -1,13 +1,19 @@
 package ninjabrainbot.gui.options.sections;
 
+import java.awt.Desktop;
 import java.awt.GridLayout;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.io.IOException;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 
+import ninjabrainbot.diagnostics.DebugReport;
 import ninjabrainbot.event.DisposeHandler;
 import ninjabrainbot.gui.buttons.FlatButton;
 import ninjabrainbot.gui.buttons.WikiButton;
@@ -25,6 +31,7 @@ import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.model.actions.IActionExecutor;
 import ninjabrainbot.model.datastate.calibrator.ICalibratorFactory;
 import ninjabrainbot.util.I18n;
+import ninjabrainbot.util.Logger;
 
 public class AdvancedOptionsPanel extends JPanel {
 
@@ -37,7 +44,7 @@ public class AdvancedOptionsPanel extends JPanel {
 	private final FloatPreferencePanel sigmaAlt;
 	private HotkeyPanel sigmaAltHotkey;
 
-	public AdvancedOptionsPanel(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActionExecutor actionExecutor, JFrame owner, DisposeHandler disposeHandler) {
+	public AdvancedOptionsPanel(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActionExecutor actionExecutor, DebugReport debugReport, JFrame owner, DisposeHandler disposeHandler) {
 		this.styleManager = styleManager;
 		this.preferences = preferences;
 		this.calibratorFactory = calibratorFactory;
@@ -95,10 +102,46 @@ public class AdvancedOptionsPanel extends JPanel {
 		column2.add(new CheckboxPanel(styleManager, I18n.get("settings.enable_api"), preferences.enableHttpServer)
 				.withWikiButton(new WikiButton(styleManager, "https://github.com/Ninjabrain1/Ninjabrain-Bot/wiki/API")));
 		column2.add(new CheckboxPanel(styleManager, I18n.get("settings.save_state"), preferences.saveState));
+		addDebugOptions(column2, debugReport);
 
 		disposeHandler.add(preferences.useAltStd.whenModified().subscribeEDT(this::setAltSigmaEnabled));
 		disposeHandler.add(preferences.sigma.whenModified().subscribeEDT(sigmaPanel::updateValue));
 		disposeHandler.add(preferences.sigmaManual.whenModified().subscribeEDT(sigmaManualPanel::updateValue));
+	}
+
+	private void addDebugOptions(JPanel column, DebugReport debugReport) {
+		column.add(new CheckboxPanel(styleManager, I18n.get("settings.debug_mode"), preferences.debugMode));
+		FlatButton copyButton = createSmallButton(I18n.get("settings.copy_debug_report"));
+		copyButton.addActionListener(__ -> {
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(debugReport.create()), null);
+			copyButton.setText(I18n.get("settings.debug_report_copied"));
+			Timer timer = new Timer(2000, ___ -> copyButton.setText(I18n.get("settings.copy_debug_report")));
+			timer.setRepeats(false);
+			timer.start();
+		});
+		column.add(copyButton);
+		FlatButton openLogFolderButton = createSmallButton(I18n.get("settings.open_log_folder"));
+		openLogFolderButton.addActionListener(__ -> openLogFolder());
+		column.add(openLogFolderButton);
+	}
+
+	private FlatButton createSmallButton(String text) {
+		FlatButton button = new FlatButton(styleManager, text) {
+			@Override
+			public int getTextSize(SizePreference p) {
+				return p.TEXT_SIZE_SMALL;
+			}
+		};
+		button.setAlignmentX(0.5f);
+		return button;
+	}
+
+	private static void openLogFolder() {
+		try {
+			Desktop.getDesktop().open(Logger.logFile().directory());
+		} catch (IOException | RuntimeException e) {
+			Logger.log("Cannot open the log folder", e);
+		}
 	}
 
 	private void startCalibrating(boolean isManualCalibrator) {

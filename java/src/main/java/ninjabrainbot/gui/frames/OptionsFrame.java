@@ -5,6 +5,7 @@ import java.awt.geom.RoundRectangle2D;
 
 import javax.swing.JFrame;
 
+import ninjabrainbot.diagnostics.DebugReport;
 import ninjabrainbot.gui.components.layout.ThemedTabbedPane;
 import ninjabrainbot.gui.options.sections.AdvancedOptionsPanel;
 import ninjabrainbot.gui.options.sections.BasicOptionsPanel;
@@ -31,14 +32,14 @@ public class OptionsFrame extends ThemedFrame {
 
 	private static final String TITLE_TEXT = I18n.get("settings");
 
-	public OptionsFrame(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActiveInstanceProvider activeInstanceProvider, IActionExecutor actionExecutor) {
+	public OptionsFrame(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActiveInstanceProvider activeInstanceProvider, IActionExecutor actionExecutor, DebugReport debugReport) {
 		super(styleManager, preferences, TITLE_TEXT);
 		setLayout(null);
 		tabbedPane = new ThemedTabbedPane(styleManager);
 		add(tabbedPane);
 
 		tabbedPane.addTab(I18n.get("settings.basic"), new BasicOptionsPanel(styleManager, preferences, activeInstanceProvider));
-		tabbedPane.addTab(I18n.get("settings.advanced"), new AdvancedOptionsPanel(styleManager, preferences, calibratorFactory, actionExecutor, this, disposeHandler));
+		tabbedPane.addTab(I18n.get("settings.advanced"), new AdvancedOptionsPanel(styleManager, preferences, calibratorFactory, actionExecutor, debugReport, this, disposeHandler));
 		tabbedPane.addTab(I18n.get("settings.theme"), new ThemeSelectionPanel(styleManager, preferences, this));
 		tabbedPane.addTab(I18n.get("settings.keyboard_shortcuts"), new HotkeyOptionsPanel(styleManager, preferences));
 		tabbedPane.addTab(I18n.get("settings.overlay"), new ObsOptionsPanel(styleManager, preferences, disposeHandler));

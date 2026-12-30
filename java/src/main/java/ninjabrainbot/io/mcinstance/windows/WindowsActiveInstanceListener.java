@@ -8,6 +8,7 @@ import com.sun.jna.platform.WindowUtils;
 import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef.HWND;
 import com.sun.jna.ptr.IntByReference;
+import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
@@ -44,10 +45,11 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	public void run() {
 		while (true) {
 			try {
+				Heartbeat.INSTANCE_POLL.beat();
 				savesReader.pollEvents();
 				pollForegroundWindow();
 			} catch (RuntimeException e) {
-				Logger.log("Failed to poll the active Minecraft instance: " + e);
+				Logger.log("Failed to poll the active Minecraft instance", e);
 			}
 			try {
 				Thread.sleep(500);
@@ -91,9 +93,12 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 			return;
 
 		String minecraftDirectory = getMinecraftDirectoryFromProcessId(processId);
-		if (minecraftDirectory == null)
+		if (minecraftDirectory == null) {
+			Logger.log("Cannot find the game directory of the Minecraft window '" + windowTitle + "'");
 			return;
+		}
 		identificationAttempts.setIdentified();
+		Logger.log("Minecraft instance: " + minecraftDirectory);
 
 		if (!minecraftInstances.containsKey(minecraftDirectory))
 			minecraftInstances.put(minecraftDirectory, new MinecraftInstance(minecraftDirectory));

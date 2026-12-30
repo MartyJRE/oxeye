@@ -3,6 +3,7 @@ package ninjabrainbot.io.mcinstance.mac;
 import com.sun.jna.*;
 import com.sun.jna.ptr.IntByReference;
 import com.sun.jna.ptr.LongByReference;
+import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
@@ -46,10 +47,11 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 	public void run() {
 		while (true) {
 			try {
+				Heartbeat.INSTANCE_POLL.beat();
 				savesReader.pollEvents();
 				pollForegroundWindow();
 			} catch (RuntimeException e) {
-				Logger.log("Failed to poll the active Minecraft instance: " + e);
+				Logger.log("Failed to poll the active Minecraft instance", e);
 			}
 			try {
 				Thread.sleep(500);
@@ -242,6 +244,7 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 		if (minecraftDirectory == null || minecraftDirectory.isEmpty())
 			return;
 		identificationAttempts.setIdentified();
+		Logger.log("Minecraft instance: " + minecraftDirectory);
 		minecraftInstances.computeIfAbsent(minecraftDirectory, MinecraftInstance::new);
 		MinecraftInstance instance = minecraftInstances.get(minecraftDirectory);
 

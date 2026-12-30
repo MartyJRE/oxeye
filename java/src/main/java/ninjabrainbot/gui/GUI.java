@@ -1,5 +1,7 @@
 package ninjabrainbot.gui;
 
+import ninjabrainbot.diagnostics.DebugReport;
+import ninjabrainbot.diagnostics.HealthMonitor;
 import ninjabrainbot.event.DisposeHandler;
 import ninjabrainbot.gui.frames.NinjabrainBotFrame;
 import ninjabrainbot.gui.frames.OptionsFrame;
@@ -173,13 +175,14 @@ public class GUI {
 		ninjabrainBotFrame.checkIfOffScreen();
 		ninjabrainBotFrame.setVisible(true);
 
+		HealthMonitor.start();
 		Runtime.getRuntime().addShutdownHook(onShutdown());
 		Profiler.stop();
 	}
 
 	private OptionsFrame getOrCreateOptionsFrame() {
 		if (optionsFrame == null) {
-			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor);
+			optionsFrame = new OptionsFrame(styleManager, preferences, new CalibratorFactory(environmentState.calculatorSettings(), coordinateInputSource, preferences), activeInstanceProvider, actionExecutor, new DebugReport(preferences, dataState, activeInstanceProvider));
 			styleManager.init();
 		}
 		return optionsFrame;
