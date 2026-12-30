@@ -317,6 +317,12 @@ impl<S: FundamentalComponents> DomainModel<S> {
         self.history.delete_history();
     }
 
+    /// Changes the state and every snapshot alike, for changes that are not the user's and must not be undone.
+    pub fn rewrite_all(&mut self, change: impl Fn(&mut S)) {
+        self.history.snapshots.iter_mut().for_each(&change);
+        change(&mut self.state);
+    }
+
     pub fn history(&self) -> &DomainModelHistory<S> {
         &self.history
     }
