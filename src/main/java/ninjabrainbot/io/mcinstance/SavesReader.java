@@ -14,6 +14,7 @@ import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ISubscribable;
 import ninjabrainbot.event.ObservableField;
 import ninjabrainbot.event.ObservableProperty;
+import ninjabrainbot.util.Logger;
 
 public class SavesReader {
 
@@ -32,6 +33,10 @@ public class SavesReader {
 	}
 
 	public void pollEvents() {
+		// A new instance has no saves folder until the game creates it, which is after its window got focus
+		if (currentWatchedInstance == null && activeWorldFile != null && new File(activeWorldFile.minecraftInstance().savesDirectory).isDirectory())
+			watchSavesDirectory(activeWorldFile.minecraftInstance());
+
 		if (currentWatchedInstance != null)
 			pollEventsForActiveMinecraftInstance(currentWatchedInstance.watchKey);
 	}
@@ -54,13 +59,7 @@ public class SavesReader {
 			currentWatchedInstance = null;
 		}
 
-		Path savesDirectory = Paths.get(minecraftInstance.savesDirectory);
-		try {
-			WatchKey watchKey = savesDirectory.register(watcher, StandardWatchEventKinds.ENTRY_MODIFY);
-			currentWatchedInstance = new WatchedInstance(minecraftInstance, watchKey);
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
+		watchSavesDirectory(minecraftInstance);
 
 //		if (!activeWorldInEachInstance.containsKey(minecraftInstance)) {
 //			MinecraftWorldFile worldFile = new MinecraftWorldFile(minecraftInstance, getLatestModifiedWorldNameInSavesDirectory(minecraftInstance));
@@ -69,6 +68,20 @@ public class SavesReader {
 		activeWorldFile = new MinecraftWorldFile(minecraftInstance, null);
 		lastModifiedWorldFile.set(activeWorldFile);
 		onActiveMinecraftWorldFileModified();
+	}
+
+	private void watchSavesDirectory(MinecraftInstance minecraftInstance) {
+		Path savesDirectory = Paths.get(minecraftInstance.savesDirectory);
+		try {
+			WatchKey watchKey = savesDirectory.register(watcher, StandardWatchEventKinds.ENTRY_MODIFY);
+			currentWatchedInstance = new WatchedInstance(minecraftInstance, watchKey);
+		} catch (IOException e) {
+			Logger.log("Cannot watch " + savesDirectory + ": " + e);
+		}
+	}
+
+	boolean isWatchingSavesDirectory() {
+		return currentWatchedInstance != null;
 	}
 
 	private void pollEventsForActiveMinecraftInstance(WatchKey watchKey) {
