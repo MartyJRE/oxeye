@@ -1,4 +1,20 @@
-# Ninjabrain Bot
+# Ninjabrain Bot, with fixes
+
+> **This is an unofficial, modified build of [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot) 1.5.2 by Ninjabrain1**, changed since December 2026 and kept next to [oxeye](../README.md). It is not on the list of tools allowed in verified speedruns, so use the original for runs you submit. Please report problems with this build [here](https://github.com/MartyJRE/oxeye/issues), not to Ninjabrain1.
+
+It has the same features and shares its settings with an installed Ninjabrain Bot. What is different:
+
+- **Input that keeps working:** F3+C and hotkeys no longer stop after an error, after Windows drops the keyboard hook, or while the calibration opens. F3+C at the same spot is read again after a reset, and the clipboard is no longer polled in a way that can make the game's own F3+C fail on Windows.
+- **Calculations:** the fixes listed under [Fixes](../README.md#fixes) in oxeye's README (blind mode, highroll distance, advanced statistics, NaN results).
+- **Minecraft detection:** works on Windows without a JDK, with the console `java.exe`, with dashes in instance names and with new instances. Pre-generated worlds no longer count as having entered the End.
+- **Boat measurements:** no stuck or crashing boat after a restart or reset, and a changed default boat applies right away.
+- **Smaller fixes:** text that was cut off, a clear message when the first eye is too far away, and an API that one stalled client can't block.
+
+**When something goes wrong:** press *Settings > Advanced > Copy debug report* right when it happens, before restarting, and paste it into the issue. It contains the version, settings, what still responds and the latest log lines, but no other clipboard text or keys, and your home folder is left out. *Debug mode* logs more detail, including your F3+C coordinates. The log is in `.ninjabrainbot` in your home folder.
+
+The rest of this file is the original README.
+
+---
 
 An accurate stronghold calculator for Minecraft speedrunning. Ninjabrain Bot uses Bayesian inference to combine eye measurements, player error, and Minecraft's stronghold-generation mechanics, producing ranked locations with estimated confidence. For the derivation of the core algorithm, read [Predicting stronghold locations with Bayesian statistics](triangulation.pdf).
 
