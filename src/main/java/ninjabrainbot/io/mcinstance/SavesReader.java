@@ -125,7 +125,7 @@ public class SavesReader {
 		if (activeWorldFile.minecraftInstance().isRanked)
 			return;
 
-		if (!activeWorldFile.hasEnteredEnd() && activeWorldFile.getEndDimensionFile() != null && activeWorldFile.getEndDimensionFile().exists()) {
+		if (!activeWorldFile.hasEnteredEnd() && activeWorldFile.isEndRegionGeneratedByPlayer()) {
 			activeWorldFile.setHasEnteredEnd(true);
 		}
 		whenActiveWorldFileModified.notifySubscribers(activeWorldFile);
