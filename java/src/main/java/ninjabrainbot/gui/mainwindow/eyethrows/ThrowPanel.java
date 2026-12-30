@@ -5,6 +5,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Insets;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Locale;
@@ -138,11 +139,15 @@ public class ThrowPanel extends ThemedPanel implements IDisposable {
 		button.setBorder(new EmptyBorder(0, 0, 0, 0));
 		button.setMargin(new Insets(0, 0, 0, 0));
 		button.setVisible(false);
-		button.addActionListener(__ -> buttonInputHandler.onThrowTrustToggled(t, ThrowTrust.IGNORED));
+		button.addActionListener(e -> {
+			// Ctrl+click is a right click on macOS
+			if ((e.getModifiers() & ActionEvent.CTRL_MASK) == 0)
+				buttonInputHandler.onThrowTrustToggled(t, ThrowTrust.IGNORED);
+		});
 		button.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mousePressed(MouseEvent e) {
-				if (SwingUtilities.isRightMouseButton(e))
+				if (SwingUtilities.isRightMouseButton(e) || e.isControlDown())
 					buttonInputHandler.onThrowTrustToggled(t, ThrowTrust.TRUSTED);
 			}
 

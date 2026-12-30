@@ -5,6 +5,7 @@ import ninjabrainbot.event.IDisposable;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.Observable;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
+import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.model.datastate.calculator.Calculator;
 import ninjabrainbot.model.datastate.calculator.ICalculator;
 import ninjabrainbot.model.domainmodel.EnvironmentComponent;
@@ -37,7 +38,7 @@ public class EnvironmentState implements IEnvironmentState, IDisposable {
 
 		IObservable<StandardDeviationSettings> standardDeviationSettings = disposeHandler.add(Observable
 				.inferFrom(this::createStandardDeviationSettings)
-				.dependsOn(preferences.sigma, preferences.sigmaAlt, preferences.sigmaManual, preferences.sigmaBoat, preferences.sigmaZoomed, preferences.sigmaByView));
+				.dependsOn(preferences.sigma, preferences.sigmaAlt, preferences.sigmaManual, preferences.sigmaBoat, preferences.sigmaZoomed, preferences.sigmaByView, preferences.strongholdModel));
 		this.standardDeviationSettings = EnvironmentComponent.of(domainModel, standardDeviationSettings, disposeHandler);
 
 		IObservable<ICalculator> calculator = disposeHandler.add(Observable
@@ -79,9 +80,16 @@ public class EnvironmentState implements IEnvironmentState, IDisposable {
 		return new CalculatorSettings(preferences);
 	}
 
+	/**
+	 * The classic model is for the results of Ninjabrain Bot 1.5.2, which has one standard deviation for all F3+C throws.
+	 */
+	private boolean usesZoomedStandardDeviation() {
+		return preferences.sigmaByView.get() && preferences.strongholdModel.get() == StrongholdModelType.ROBUST;
+	}
+
 	private StandardDeviationSettings createStandardDeviationSettings() {
 		return new StandardDeviationSettings(preferences.sigma.get(), preferences.sigmaAlt.get(), preferences.sigmaManual.get(), preferences.sigmaBoat.get(),
-				preferences.sigmaByView.get() ? (double) preferences.sigmaZoomed.get() : null);
+				usesZoomedStandardDeviation() ? (double) preferences.sigmaZoomed.get() : null);
 	}
 
 	@Override

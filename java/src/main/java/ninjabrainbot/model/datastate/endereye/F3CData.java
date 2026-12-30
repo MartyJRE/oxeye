@@ -42,7 +42,7 @@ public class F3CData {
 		// Servers name them e.g. survival_nether and survival_the_end
 		if (world.endsWith("_nether"))
 			return MCDimension.NETHER;
-		if (world.endsWith("the_end"))
+		if (world.endsWith("the_end") || world.endsWith("_end"))
 			return MCDimension.END;
 		// Custom worlds are in the minecraft namespace, others are dimensions of mods
 		boolean isCustomWorld = world.startsWith("minecraft:") && world.indexOf(':', "minecraft:".length()) == -1;

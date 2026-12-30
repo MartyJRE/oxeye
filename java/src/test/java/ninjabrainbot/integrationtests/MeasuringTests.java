@@ -1,5 +1,9 @@
 package ninjabrainbot.integrationtests;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.Locale;
 
 import ninjabrainbot.io.gameview.GameView;
@@ -7,9 +11,11 @@ import ninjabrainbot.io.preferences.HotkeyPreference;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
 import ninjabrainbot.io.preferences.UnsavedPreferences;
 import ninjabrainbot.io.preferences.enums.AngleAdjustmentType;
+import ninjabrainbot.io.preferences.enums.StrongholdModelType;
 import ninjabrainbot.model.datastate.endereye.F3CData;
 import ninjabrainbot.model.datastate.endereye.IEnderEyeThrow;
 import ninjabrainbot.model.datastate.endereye.MCDimension;
+import ninjabrainbot.model.datastate.endereye.ThrowTrust;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,6 +49,7 @@ public class MeasuringTests {
 
 	@Test
 	void zoomedThrowsHaveTheirOwnStandardDeviation() {
+		builder.withRobustModel();
 		preferences.sigma.set(0.1f);
 		preferences.sigmaZoomed.set(0.005f);
 		addThrow(1);
@@ -59,6 +66,9 @@ public class MeasuringTests {
 
 		preferences.angleAdjustmentType.set(AngleAdjustmentType.SUBPIXEL);
 		assertTrue(lastThrow().isZoomed(), "Decided when it was measured");
+		preferences.strongholdModel.set(StrongholdModelType.CLASSIC);
+		assertEquals(0.1, getStandardDeviation(), 1e-6, "As in 1.5.2");
+		builder.withRobustModel();
 		preferences.sigmaByView.set(false);
 		assertEquals(0.1, getStandardDeviation(), 1e-6);
 	}
@@ -157,9 +167,33 @@ public class MeasuringTests {
 	}
 
 	@Test
+	void everythingAboutAThrowIsSavedAndRestored() throws Exception {
+		preferences.angleAdjustmentType.set(AngleAdjustmentType.TALL);
+		setGameView(8192.0, 40.0);
+		addThrow(1);
+		press(preferences.hotkeyHalfIncrement, 1);
+		builder.toggleThrowTrust(0, ThrowTrust.TRUSTED);
+		IEnderEyeThrow saved = lastThrow();
+
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
+			builder.domainModel.serialize(output);
+		}
+		press(preferences.hotkeyReset, 1);
+		builder.domainModel.deserialize(new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray())));
+		assertEquals(ThrowTrust.TRUSTED, lastThrow().trust());
+		assertTrue(lastThrow().isZoomed());
+		assertEquals(1, lastThrow().correctionHalfSteps());
+		assertEquals(saved.correction(), lastThrow().correction());
+		assertEquals(8192.0, lastThrow().gameHeight());
+		assertEquals(40.0, lastThrow().gameFov());
+	}
+
+	@Test
 	void customWorldNames() {
 		assertEquals(MCDimension.NETHER, getDimension("minecraft:survival_nether"));
 		assertEquals(MCDimension.END, getDimension("minecraft:survival_the_end"));
+		assertEquals(MCDimension.END, getDimension("minecraft:practice_end"));
 		assertEquals(MCDimension.OVERWORLD, getDimension("minecraft:survival"));
 		assertEquals(MCDimension.OVERWORLD, getDimension("minecraft:overworld"));
 		assertEquals(MCDimension.NETHER, getDimension("minecraft:the_nether"));

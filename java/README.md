@@ -6,8 +6,8 @@ It has the same features and shares its settings with an installed Ninjabrain Bo
 
 ### New, from oxeye
 
-- **Robust model (on by default):** one bad throw no longer sinks the result. With three or more throws, an eye that doesn't fit the others is set aside and marked `!`. Click the start of a row in the throw list to ignore that throw (`x`), or right-click it to always trust it (`*`). **Settings > Basic > Stronghold model > Classic** calculates exactly like Ninjabrain Bot 1.5.2, apart from the fixes below.
-- **Zoomed throws have their own standard deviation:** with the angle adjustment type "Tall resolution" they use the zoomed value (0.007, or your own deviation if it was 0.03 or less already) and are marked `Z`. The zoom's FOV can be set too.
+- **Robust model (on by default):** one bad throw no longer sinks the result. With three or more throws, an eye that doesn't fit the others is set aside and marked `!`. Click the start of a row in the throw list to ignore that throw (`x`), or right-click it to always trust it (`*`). **Settings > Basic > Stronghold model > Classic** calculates like Ninjabrain Bot 1.5.2, apart from the fixes below and throws you ignore yourself.
+- **Zoomed throws have their own standard deviation:** with the angle adjustment type "Tall resolution" they are marked `Z` and use the zoomed value: at first your own deviation if you already used that adjustment type or had 0.03 or less, otherwise 0.007. Not with the classic model. The zoom's FOV can be set too.
 - **More hotkeys:** ignore the last throw, keep only the last throw, `+N` and `-N` steps (4 by default) and half steps.
 - **Game detection:** the FOV from `options.txt` and the height of a tall game window are read for pixel adjustments. Toolscreen's EyeZoom keeps the window at its normal size, so set the resolution height to match it (16384 by default).
 - **API:** the port can be changed, reading can be limited to your own computer, and with "Allow control through the API" (off by default) tools can trigger the hotkeys. It works [as in oxeye](../README.md#whats-different-from-ninjabrain-bot).

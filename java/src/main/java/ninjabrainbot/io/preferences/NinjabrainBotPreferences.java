@@ -20,6 +20,8 @@ public class NinjabrainBotPreferences {
 
 	final IPreferenceSource source;
 
+	private static final float UNSET = Float.NaN;
+
 	public final IntPreference windowX;
 	public final IntPreference windowY;
 	public final IntPreference theme;
@@ -131,8 +133,7 @@ public class NinjabrainBotPreferences {
 		sigmaAlt = new FloatPreference("sigma_alt", 0.1f, 0.001f, 1f, source);
 		sigmaManual = new FloatPreference("sigma_manual", 0.03f, 0.001f, 1f, source);
 		sigmaBoat = new FloatPreference("sigma_boat", 0.001f, 0.0001f, 1f, source);
-		// Someone with a deviation this small has already calibrated it for zoomed throws
-		sigmaZoomed = new FloatPreference("sigma_zoomed", sigma.get() <= 0.03f ? sigma.get() : 0.007f, 0.001f, 1f, source);
+		sigmaZoomed = new FloatPreference("sigma_zoomed", UNSET, 0.001f, 1f, source);
 		gameFov = new FloatPreference("game_fov", 30f, 1f, 170f, source);
 		adjustmentMultiple = new FloatPreference("adjustment_multiple", 4f, 2f, 100f, source);
 		autoResetMinutes = new FloatPreference("auto_reset_minutes", 15f, 1f, 120f, source);
@@ -193,6 +194,12 @@ public class NinjabrainBotPreferences {
 				new AngleAdjustmentType[] { AngleAdjustmentType.SUBPIXEL, AngleAdjustmentType.TALL, AngleAdjustmentType.CUSTOM }, source);
 		angleAdjustmentDisplayType = new MultipleChoicePreference<>("angle_adjustment_display_type", AngleAdjustmentDisplayType.ANGLE_CHANGE, new int[] { 0, 1 },
 				new AngleAdjustmentDisplayType[] { AngleAdjustmentDisplayType.ANGLE_CHANGE, AngleAdjustmentDisplayType.INCREMENTS }, source);
+
+		if (Float.isNaN(sigmaZoomed.get())) {
+			// Someone who measures zoomed, or has a deviation this small, has already calibrated the normal one for zoomed throws
+			boolean isCalibratedForZoom = sigma.get() <= 0.03f || angleAdjustmentType.get() == AngleAdjustmentType.TALL;
+			sigmaZoomed.set(isCalibratedForZoom ? sigma.get() : 0.007f);
+		}
 
 		// Upgrade if necessary
 		if (settingsVersion.get() == 0)
