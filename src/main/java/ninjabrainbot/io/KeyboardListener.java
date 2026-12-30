@@ -92,17 +92,26 @@ public class KeyboardListener implements NativeKeyListener {
 		}
 		// Alt clipboard reader
 		if (useAltClipboardReader.get()) {
-			if (nativeKeyEvent.getRawCode() == KeyEvent.VK_F3) {
+			if (isF3(nativeKeyEvent)) {
 				f3Held = true;
-			} else if (f3Held && nativeKeyEvent.getRawCode() == KeyEvent.VK_C) {
+			} else if (f3Held && isC(nativeKeyEvent)) {
 				clipboardReader.forceRead();
 			}
 		}
 	}
 
+	// The raw code is only the same as Java's on Windows
+	private static boolean isF3(NativeKeyEvent nativeKeyEvent) {
+		return nativeKeyEvent.getKeyCode() == NativeKeyEvent.VC_F3 || Platform.isWindows() && nativeKeyEvent.getRawCode() == KeyEvent.VK_F3;
+	}
+
+	private static boolean isC(NativeKeyEvent nativeKeyEvent) {
+		return nativeKeyEvent.getKeyCode() == NativeKeyEvent.VC_C || Platform.isWindows() && nativeKeyEvent.getRawCode() == KeyEvent.VK_C;
+	}
+
 	@Override
 	public void nativeKeyReleased(NativeKeyEvent e) {
-		if (useAltClipboardReader.get() && e.getRawCode() == KeyEvent.VK_F3) {
+		if (useAltClipboardReader.get() && isF3(e)) {
 			f3Held = false;
 		}
 	}
