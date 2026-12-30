@@ -6,6 +6,7 @@ import java.awt.geom.RoundRectangle2D;
 import javax.swing.JFrame;
 
 import ninjabrainbot.diagnostics.DebugReport;
+import ninjabrainbot.event.IObservable;
 import ninjabrainbot.gui.components.layout.ThemedTabbedPane;
 import ninjabrainbot.gui.options.sections.AdvancedOptionsPanel;
 import ninjabrainbot.gui.options.sections.BasicOptionsPanel;
@@ -24,6 +25,7 @@ import ninjabrainbot.util.I18n;
 
 public class OptionsFrame extends ThemedFrame {
 
+	private final StyleManager styleManager;
 	private final ThemedTabbedPane tabbedPane;
 
 	public static int WINDOW_WIDTH = 560;
@@ -32,8 +34,9 @@ public class OptionsFrame extends ThemedFrame {
 
 	private static final String TITLE_TEXT = I18n.get("settings");
 
-	public OptionsFrame(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActiveInstanceProvider activeInstanceProvider, IActionExecutor actionExecutor, DebugReport debugReport) {
+	public OptionsFrame(StyleManager styleManager, NinjabrainBotPreferences preferences, ICalibratorFactory calibratorFactory, IActiveInstanceProvider activeInstanceProvider, IActionExecutor actionExecutor, DebugReport debugReport, IObservable<String> httpServerError) {
 		super(styleManager, preferences, TITLE_TEXT);
+		this.styleManager = styleManager;
 		setLayout(null);
 		tabbedPane = new ThemedTabbedPane(styleManager);
 		add(tabbedPane);
@@ -44,7 +47,9 @@ public class OptionsFrame extends ThemedFrame {
 		tabbedPane.addTab(I18n.get("settings.keyboard_shortcuts"), new HotkeyOptionsPanel(styleManager, preferences));
 		tabbedPane.addTab(I18n.get("settings.overlay"), new ObsOptionsPanel(styleManager, preferences, disposeHandler));
 		tabbedPane.addTab(I18n.get("settings.language"), new LanguageOptionsPanel(styleManager, preferences));
-		tabbedPane.addTab(I18n.get("settings.optional_features"), new OptionalFeaturesPanel(styleManager, preferences, disposeHandler));
+		tabbedPane.addTab(I18n.get("settings.optional_features"), new OptionalFeaturesPanel(styleManager, preferences, httpServerError, disposeHandler));
+
+		tabbedPane.setOnContentTooTall(this::growToFitContent);
 
 		// Title bar
 		titlebarPanel.setFocusable(true);
@@ -63,6 +68,16 @@ public class OptionsFrame extends ThemedFrame {
 		tabbedPane.setBounds(0, titleBarHeight, WINDOW_WIDTH, panelHeight);
 		setSize(WINDOW_WIDTH, titleBarHeight + panelHeight);
 		setShape(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), styleManager.size.WINDOW_ROUNDING, styleManager.size.WINDOW_ROUNDING));
+	}
+
+	private void growToFitContent() {
+		int panelHeight = tabbedPane.getPreferredSize().height;
+		if (panelHeight <= tabbedPane.getHeight())
+			return;
+		tabbedPane.setSize(WINDOW_WIDTH, panelHeight);
+		setSize(WINDOW_WIDTH, tabbedPane.getY() + panelHeight);
+		setShape(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), styleManager.size.WINDOW_ROUNDING, styleManager.size.WINDOW_ROUNDING));
+		tabbedPane.revalidate();
 	}
 
 	@Override

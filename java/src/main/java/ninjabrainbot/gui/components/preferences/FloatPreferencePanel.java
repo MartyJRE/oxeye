@@ -7,6 +7,7 @@ import java.text.DecimalFormat;
 import java.util.Collections;
 
 import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 
 import ninjabrainbot.gui.components.inputfields.DecimalTextField;
 import ninjabrainbot.gui.components.labels.ThemedLabel;
@@ -85,6 +86,9 @@ public class FloatPreferencePanel extends ThemedPanel {
 		}
 		this.format = new DecimalFormat(newFormat);
 		textfield.setEditor(new JSpinner.NumberEditor(textfield, newFormat));
+		// The arrow keys step by the minimum otherwise
+		if (decimals == 0)
+			((SpinnerNumberModel) textfield.getModel()).setStepSize(1.0);
 	}
 
 }

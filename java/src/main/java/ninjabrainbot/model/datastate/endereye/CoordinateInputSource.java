@@ -34,7 +34,14 @@ public class CoordinateInputSource implements IPlayerPositionInputSource, IF3ILo
 		disposeHandler.add(clipboardProvider.clipboardText().subscribe(this::onClipboardModified));
 	}
 
-	private void onClipboardModified(String clipboardString) {
+	/**
+	 * Handles text from another source as if it was copied to the clipboard.
+	 */
+	public void inputText(String text) {
+		onClipboardModified(text);
+	}
+
+	private synchronized void onClipboardModified(String clipboardString) {
 		if (clipboardString == null)
 			return;
 

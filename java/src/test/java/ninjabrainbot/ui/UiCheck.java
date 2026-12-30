@@ -20,6 +20,7 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 import ninjabrainbot.diagnostics.DebugReport;
+import ninjabrainbot.event.ObservableField;
 import ninjabrainbot.gui.frames.NinjabrainBotFrame;
 import ninjabrainbot.gui.frames.OptionsFrame;
 import ninjabrainbot.gui.style.SizePreference;
@@ -123,7 +124,7 @@ public class UiCheck {
 		builder.preferences.useAltStd.set(true);
 		StyleManager styleManager = createStyleManager(builder, size);
 		MockedInstanceProvider instanceProvider = new MockedInstanceProvider();
-		OptionsFrame frame = new OptionsFrame(styleManager, builder.preferences, builder.createCalibratorFactory(), instanceProvider, builder.actionExecutor, new DebugReport(builder.preferences, builder.dataState, instanceProvider, new FakeGameViewProvider()));
+		OptionsFrame frame = new OptionsFrame(styleManager, builder.preferences, builder.createCalibratorFactory(), instanceProvider, builder.actionExecutor, new DebugReport(builder.preferences, builder.dataState, instanceProvider, new FakeGameViewProvider()), new ObservableField<>(I18n.get("settings.api_port_unavailable", 52533, "Address already in use")));
 		frame.addNotify();
 		styleManager.init();
 		checkTabs(frame, frame.getContentPane(), size + " settings");

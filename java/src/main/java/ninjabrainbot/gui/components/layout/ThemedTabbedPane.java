@@ -21,6 +21,7 @@ public class ThemedTabbedPane extends ThemedPanel {
 	final StyleManager styleManager;
 	final ThemedPanel tabPanel;
 	final JPanel mainPanel;
+	private Runnable onContentTooTall = null;
 
 	public ThemedTabbedPane(StyleManager styleManager) {
 		super(styleManager);
@@ -29,12 +30,26 @@ public class ThemedTabbedPane extends ThemedPanel {
 		setLayout(null);
 		tabPanel = new StretchPanel(styleManager, true);
 		tabPanel.setBackgroundColor(styleManager.currentTheme.COLOR_DIVIDER);
-		mainPanel = new JPanel();
+		mainPanel = new JPanel() {
+			@Override
+			public void doLayout() {
+				super.doLayout();
+				if (onContentTooTall != null && getPreferredSize().height > getHeight())
+					onContentTooTall.run();
+			}
+		};
 		mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
 		tabPanel.setOpaque(true);
 		mainPanel.setOpaque(false);
 		add(tabPanel);
 		add(mainPanel);
+	}
+
+	/**
+	 * How tall text is depends on its width, so content can turn out taller than expected when it is laid out.
+	 */
+	public void setOnContentTooTall(Runnable onContentTooTall) {
+		this.onContentTooTall = onContentTooTall;
 	}
 
 	public void addTab(String title, JComponent component) {

@@ -32,8 +32,14 @@ public class ApiV1HttpHandler implements HttpHandler, IDisposable {
 
 	private final EventSender eventSender;
 	private final HashMap<String, IQuery> queries;
+	private final ApiControlHttpHandler controlHttpHandler;
 
 	public ApiV1HttpHandler(IDataState dataState, IDomainModel domainModel, InformationMessageList informationMessageList, ExecutorService executorService) {
+		this(dataState, domainModel, informationMessageList, executorService, null);
+	}
+
+	ApiV1HttpHandler(IDataState dataState, IDomainModel domainModel, InformationMessageList informationMessageList, ExecutorService executorService, ApiControl control) {
+		controlHttpHandler = new ApiControlHttpHandler(control);
 		eventSender = new EventSender(domainModel, executorService);
 		queries = new HashMap<>();
 		queries.put("stronghold", new StrongholdQuery(dataState));
@@ -50,6 +56,9 @@ public class ApiV1HttpHandler implements HttpHandler, IDisposable {
 	public void handle(HttpExchange exchange) throws IOException {
 		Logger.log("Received request: " + exchange.getRequestURI());
 		List<String> subdirectories = getSubdirectories(exchange);
+
+		if (controlHttpHandler.tryHandle(exchange, subdirectories))
+			return;
 
 		if (subdirectories.size() == 0) {
 			sendBadRequest(exchange);
