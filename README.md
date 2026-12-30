@@ -6,7 +6,7 @@
 
 oxeye is an unofficial fork. It is not affiliated with or endorsed by Ninjabrain1. The calculator's design, the Bayesian stronghold model ([Predicting stronghold locations with Bayesian statistics](triangulation.pdf)) and the features all come from the original project and its contributors. Please send support questions about Ninjabrain Bot itself upstream.
 
-**Prefer the original app?** [`java/`](java) has Ninjabrain Bot 1.5.2 itself, still in Java, with the bugs found during the port fixed and nothing else changed about how it works.
+**Prefer the original app?** [`java/`](java) has Ninjabrain Bot 1.5.2 itself, still in Java, with the bugs found during the port fixed and oxeye's robust model, zoomed throws and extra hotkeys added.
 
 ## Installing
 

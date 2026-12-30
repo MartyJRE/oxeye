@@ -1,8 +1,17 @@
-# Ninjabrain Bot, with fixes
+# Ninjabrain Bot, with fixes and oxeye's improvements
 
 > **This is an unofficial, modified build of [Ninjabrain Bot](https://github.com/Ninjabrain1/Ninjabrain-Bot) 1.5.2 by Ninjabrain1**, changed since December 2026 and kept next to [oxeye](../README.md). It is not on the list of tools allowed in verified speedruns, so use the original for runs you submit. Please report problems with this build [here](https://github.com/MartyJRE/oxeye/issues), not to Ninjabrain1.
 
-It has the same features and shares its settings with an installed Ninjabrain Bot. What is different:
+It has the same features and shares its settings with an installed Ninjabrain Bot.
+
+### New, from oxeye
+
+- **Robust model (on by default):** one bad throw no longer sinks the result. With three or more throws, an eye that doesn't fit the others is set aside and marked `!`. Click the start of a row in the throw list to ignore that throw (`x`), or right-click it to always trust it (`*`). **Settings > Basic > Stronghold model > Classic** calculates exactly like Ninjabrain Bot 1.5.2, apart from the fixes below.
+- **Zoomed throws have their own standard deviation:** with the angle adjustment type "Tall resolution" they use the zoomed value (0.007, or your own deviation if it was 0.03 or less already) and are marked `Z`. The zoom's FOV can be set too.
+- **More hotkeys:** ignore the last throw, keep only the last throw, `+N` and `-N` steps (4 by default) and half steps.
+- **Smaller extras:** the auto reset time can be changed, the OBS overlay can stay visible while idle, and custom world names such as `survival_nether` are recognised.
+
+### Fixed
 
 - **Input that keeps working:** F3+C and hotkeys no longer stop after an error, after Windows drops the keyboard hook, or while the calibration opens. F3+C at the same spot is read again after a reset, and the clipboard is no longer polled in a way that can make the game's own F3+C fail on Windows.
 - **Calculations:** the fixes listed under [Fixes](../README.md#fixes) in oxeye's README (blind mode, highroll distance, advanced statistics, NaN results).
