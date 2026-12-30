@@ -111,6 +111,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#java-v}"
+          # A release published by hand gets these builds.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            exit
+          fi
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "Ninjabrain Bot (Java) $version" \
             --notes "Unofficial build of Ninjabrain Bot with fixes. See [what is different](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME/java#readme). The jar needs Java 8 or newer, the other downloads include it. Not allowed in verified runs."
