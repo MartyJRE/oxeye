@@ -62,7 +62,6 @@ public class CalibrationDialog extends ThemedDialog {
 		this.preferences = preferences;
 		this.owner = owner;
 		this.isManualCalibrator = isManualCalibrator;
-		actionExecutor.disable();
 		calibrator = disposeHandler.add(calibratorFactory.createCalibrator(isBoatCalibrator(preferences), isManualCalibrator));
 
 		JPanel panel2 = new JPanel();
@@ -122,6 +121,8 @@ public class CalibrationDialog extends ThemedDialog {
 		panel2.add(rightPanel, BorderLayout.LINE_END);
 		startCalibrating();
 		disposeHandler.add(calibrator.whenModified().subscribeEDT(this::updateUI));
+		// Last, since all input would be ignored for good if the dialog failed to open
+		actionExecutor.disable();
 	}
 
 	public void startCalibrating() {

@@ -8,9 +8,7 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
-import com.sun.jna.Native;
 import com.sun.jna.Platform;
-import com.sun.jna.win32.StdCallLibrary;
 import ninjabrainbot.diagnostics.Heartbeat;
 import ninjabrainbot.event.IObservable;
 import ninjabrainbot.event.ObservableField;
@@ -22,8 +20,8 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 	private final NinjabrainBotPreferences preferences;
 
 	final Clipboard clipboard;
-	private final Supplier<Integer> changeCountSupplier;
-	private Integer lastReadChangeCount;
+	private final Supplier<Long> changeCountSupplier;
+	private Long lastReadChangeCount;
 	private String lastClipboardString;
 
 	private final AtomicBoolean forceReadLater;
@@ -31,10 +29,10 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 	final ObservableField<String> clipboardString;
 
 	public ClipboardReader(NinjabrainBotPreferences preferences) {
-		this(preferences, Toolkit.getDefaultToolkit().getSystemClipboard(), ClipboardReader::getClipboardChangeCount);
+		this(preferences, Toolkit.getDefaultToolkit().getSystemClipboard(), new ClipboardChangeCounter());
 	}
 
-	ClipboardReader(NinjabrainBotPreferences preferences, Clipboard clipboard, Supplier<Integer> changeCountSupplier) {
+	ClipboardReader(NinjabrainBotPreferences preferences, Clipboard clipboard, Supplier<Long> changeCountSupplier) {
 		this.preferences = preferences;
 		this.clipboard = clipboard;
 		this.changeCountSupplier = changeCountSupplier;
@@ -86,7 +84,7 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 	 */
 	private boolean readClipboard() {
 		// Only one program can have the clipboard open on Windows, opening it all the time can make the game's own F3+C fail
-		Integer changeCount = changeCountSupplier.get();
+		Long changeCount = changeCountSupplier.get();
 		if (changeCount != null && changeCount.equals(lastReadChangeCount))
 			return true;
 
@@ -104,10 +102,11 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 
 		if (text.length() > 1000)
 			text = text.substring(0, 1000);
-		if (!lastClipboardString.equals(text)) {
+		// The same text again is a new F3+C if the clipboard was written again, e.g. after a reset
+		if (changeCount != null || !lastClipboardString.equals(text)) {
 			lastClipboardString = text;
 			Heartbeat.CLIPBOARD_CHANGE.beat();
-			clipboardString.set(text);
+			clipboardString.setAndAlwaysNotifySubscribers(text);
 		}
 		return true;
 	}
@@ -118,22 +117,6 @@ public class ClipboardReader implements IClipboardProvider, Runnable {
 		} catch (InterruptedException e) {
 			e.printStackTrace();
 		}
-	}
-
-	/**
-	 * Returns null if it is unknown.
-	 */
-	private static Integer getClipboardChangeCount() {
-		if (!Platform.isWindows())
-			return null;
-		int sequenceNumber = User32Clipboard.INSTANCE.GetClipboardSequenceNumber();
-		return sequenceNumber == 0 ? null : sequenceNumber;
-	}
-
-	private interface User32Clipboard extends StdCallLibrary {
-		User32Clipboard INSTANCE = Native.load("user32", User32Clipboard.class);
-
-		int GetClipboardSequenceNumber();
 	}
 
 }

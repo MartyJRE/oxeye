@@ -33,6 +33,9 @@ public class SavesReader {
 	}
 
 	public void pollEvents() {
+		// The key becomes invalid when the folder is deleted
+		if (currentWatchedInstance != null && !currentWatchedInstance.watchKey.isValid())
+			currentWatchedInstance = null;
 		// A new instance has no saves folder until the game creates it, which is after its window got focus
 		if (currentWatchedInstance == null && activeWorldFile != null && new File(activeWorldFile.minecraftInstance().savesDirectory).isDirectory())
 			watchSavesDirectory(activeWorldFile.minecraftInstance());

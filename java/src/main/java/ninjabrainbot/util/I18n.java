@@ -33,7 +33,9 @@ public class I18n {
 			language = LanguageResources.isLocaleSupported(defaultLocale) ? defaultLocale : LanguageResources.getDefaultLocale();
 			preferences.put("language_v2", language.toLanguageTag());
 		}
-		LANGUAGE = language;
+		// For testing other languages without changing the saved settings
+		Locale overriddenLanguage = LanguageResources.getLocaleFromTag(System.getProperty("ninjabrainbot.language", ""));
+		LANGUAGE = overriddenLanguage != null ? overriddenLanguage : language;
 		BUNDLE = ResourceBundle.getBundle("lang/I18n", LANGUAGE, new UTF8Control());
 	}
 

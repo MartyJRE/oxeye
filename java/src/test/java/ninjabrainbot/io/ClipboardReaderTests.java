@@ -19,7 +19,7 @@ public class ClipboardReaderTests {
 
 	private final NinjabrainBotPreferences preferences = new NinjabrainBotPreferences(new UnsavedPreferences());
 	private final FakeClipboard clipboard = new FakeClipboard();
-	private Integer changeCount = null;
+	private Long changeCount = null;
 	private final ClipboardReader clipboardReader = new ClipboardReader(preferences, clipboard, () -> changeCount);
 	private final List<String> received = new ArrayList<>();
 
@@ -69,7 +69,7 @@ public class ClipboardReaderTests {
 
 	@Test
 	void clipboardIsOnlyOpenedWhenItHasChanged() {
-		changeCount = 1;
+		changeCount = 1L;
 		clipboardReader.clipboardText().subscribe(received::add);
 		copy("a");
 		clipboardReader.poll();
@@ -77,7 +77,7 @@ public class ClipboardReaderTests {
 		Assertions.assertEquals(1, clipboard.reads);
 
 		copy("b");
-		changeCount = 2;
+		changeCount = 2L;
 		clipboard.error = new IllegalStateException("cannot open system clipboard");
 		clipboardReader.poll();
 		clipboard.error = null;
@@ -85,6 +85,18 @@ public class ClipboardReaderTests {
 		clipboardReader.poll();
 		Assertions.assertEquals(3, clipboard.reads, "A busy clipboard should be read again");
 		Assertions.assertEquals(Arrays.asList("a", "b"), received);
+	}
+
+	@Test
+	void sameTextCopiedAgainIsReadAgain() {
+		clipboardReader.clipboardText().subscribe(received::add);
+		changeCount = 1L;
+		copy("a");
+		clipboardReader.poll();
+		clipboardReader.poll();
+		changeCount = 2L;
+		clipboardReader.poll();
+		Assertions.assertEquals(Arrays.asList("a", "a"), received);
 	}
 
 	@Test

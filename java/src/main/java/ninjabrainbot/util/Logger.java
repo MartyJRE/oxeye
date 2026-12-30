@@ -1,6 +1,8 @@
 package ninjabrainbot.util;
 
 import java.io.File;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 import java.util.function.Supplier;
 
 import ninjabrainbot.diagnostics.LogFile;
@@ -36,7 +38,7 @@ public class Logger {
 
 	public static void log(String s) {
 		if (enabled)
-			System.out.format("[%s] %s\n", Thread.currentThread().getName(), s);
+			ConsolePrinter.print("[" + Thread.currentThread().getName() + "] " + s);
 		logFile.append(s);
 	}
 
@@ -54,6 +56,29 @@ public class Logger {
 	public static void debug(Supplier<String> message) {
 		if (debugMode)
 			log(message.get());
+	}
+
+	/**
+	 * Prints on a separate thread. Printing blocks while text is selected in a Windows console, and callers can hold the lock that every input needs.
+	 */
+	private static class ConsolePrinter {
+		private static final BlockingQueue<String> QUEUE = new ArrayBlockingQueue<>(1000);
+
+		static {
+			Thread thread = new Thread(() -> {
+				try {
+					while (true)
+						System.out.println(QUEUE.take());
+				} catch (InterruptedException ignored) {
+				}
+			}, "Console printer");
+			thread.setDaemon(true);
+			thread.start();
+		}
+
+		static void print(String line) {
+			QUEUE.offer(line);
+		}
 	}
 
 }
