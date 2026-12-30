@@ -3,6 +3,7 @@ package ninjabrainbot.model;
 import ninjabrainbot.event.DisposeHandler;
 import ninjabrainbot.event.IDisposable;
 import ninjabrainbot.io.preferences.NinjabrainBotPreferences;
+import ninjabrainbot.io.preferences.enums.DefaultBoatType;
 import ninjabrainbot.model.actions.ActionExecutor;
 import ninjabrainbot.model.actions.IActionExecutor;
 import ninjabrainbot.model.datastate.DataState;
@@ -34,7 +35,13 @@ public class ModelState implements IDisposable {
 		dataState = concreteDataState;
 		domainModel.finishInitialization();
 		disposeHandler.add(preferences.defaultBoatType.whenModified().subscribe(defaultBoatType ->
-				domainModel.applyWriteLock(() -> concreteDataState.setDefaultBoatType(defaultBoatType)).run()));
+				onDefaultBoatTypeChanged(concreteDataState, defaultBoatType)));
+	}
+
+	private void onDefaultBoatTypeChanged(DataState dataState, DefaultBoatType defaultBoatType) {
+		actionExecutor.executeImmediately(() -> dataState.setDefaultBoatType(defaultBoatType));
+		// Undoing further would bring back a boat with the old default
+		domainModel.applyWriteLock(domainModel::deleteHistory).run();
 	}
 
 	/**
