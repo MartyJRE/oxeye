@@ -3,7 +3,7 @@
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Align, Color32, Layout, ScrollArea, Sense, Stroke, Ui};
 use oxeye_core::calibration::{CalibrationMethod, SigmaTarget};
@@ -62,6 +62,7 @@ pub enum SettingsEvent {
     /// Go back to the values from before the calibration at this index of the history.
     RestoreCalibration(usize),
     OpenLogFolder,
+    CopyDebugReport,
     Close,
 }
 
@@ -144,6 +145,7 @@ impl SettingsEnv<'_> {
 }
 
 const SIDEBAR_WIDTH: f32 = 150.0;
+const COPIED_NOTE_TIME: Duration = Duration::from_secs(4);
 const FOOTER_HEIGHT: f32 = 44.0;
 
 pub struct SettingsWindow {
@@ -153,6 +155,7 @@ pub struct SettingsWindow {
     pending_delete: Option<i32>,
     pending_reset: Option<PendingReset>,
     events: Vec<SettingsEvent>,
+    report_copied: Option<Instant>,
 }
 
 impl Default for SettingsWindow {
@@ -164,6 +167,7 @@ impl Default for SettingsWindow {
             pending_delete: None,
             pending_reset: None,
             events: vec![],
+            report_copied: None,
         }
     }
 }
@@ -517,6 +521,32 @@ impl SettingsWindow {
         );
         checkbox_row(ui, &env.t("settings.api_allow_control"), &mut p.api_allow_control, api_enabled && free, None);
         forced_note(ui, env, free);
+
+        titled_divider(ui, &env.t("settings.group.troubleshooting"));
+        checkbox_with_hint(
+            ui,
+            &env.t("settings.debug_mode"),
+            &mut p.debug_mode,
+            true,
+            &env.t("settings.debug_mode_explanation"),
+        );
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(env.t("settings.copy_debug_report")).clicked() {
+                self.events.push(SettingsEvent::CopyDebugReport);
+                self.report_copied = Some(Instant::now());
+            }
+            self.open_log_button(ui, env);
+            if self.report_copied.is_some_and(|copied| copied.elapsed() < COPIED_NOTE_TIME) {
+                ui.label(env.t("settings.debug_report_copied"));
+                ui.ctx().request_repaint_after(COPIED_NOTE_TIME);
+            }
+        });
+    }
+
+    fn open_log_button(&mut self, ui: &mut Ui, env: &SettingsEnv) {
+        if ui.button(env.t("settings.open_log_folder")).clicked() {
+            self.events.push(SettingsEvent::OpenLogFolder);
+        }
     }
 
     fn input_status(&mut self, ui: &mut Ui, env: &SettingsEnv) {
@@ -543,9 +573,7 @@ impl SettingsWindow {
         if env.keyboard.is_none() {
             ui.colored_label(ui.visuals().error_fg_color, env.t("settings.input_status.no_hook"));
         }
-        if ui.button(env.t("settings.open_log_folder")).clicked() {
-            self.events.push(SettingsEvent::OpenLogFolder);
-        }
+        self.open_log_button(ui, env);
         ui.ctx().request_repaint_after(Duration::from_secs(1));
     }
 

@@ -75,3 +75,27 @@ fn the_ticker_survives_a_failing_api_command() {
     handler(ApiCommand::Hotkey(oxeye_core::model::input_data::Hotkey::Reset));
     app.wait_until("the API reset", |c| c.model().throws().is_empty());
 }
+
+#[test]
+fn the_debug_report_tells_what_arrived_without_private_texts() {
+    let mut app = TestApp::start(test_preferences());
+    app.assert_inputs_work("before the report");
+    app.copy("a private message");
+    std::thread::sleep(Duration::from_millis(300));
+    let report = oxeye_app::diagnostics::report(&app.core());
+    for expected in ["clipboard: open", "hotkeys fired: ", "ThrowAdded", "1 throws", "F3+C adds throws: yes"] {
+        assert!(report.contains(expected), "{expected:?} is missing in:\n{report}");
+    }
+    assert!(!report.contains("private message"));
+}
+
+#[test]
+fn the_debug_report_names_what_takes_the_positions() {
+    let app = TestApp::start(Preferences { use_precise_angle: true, ..test_preferences() });
+    let takes_them =
+        || oxeye_app::diagnostics::report(&app.core()).lines().find(|l| l.contains("adds throws")).unwrap().to_owned();
+    app.core().on_hotkey(HotkeyAction::Boat);
+    assert!(takes_them().contains("no, waiting for the angle of the boat"));
+    app.core().start_calibration(std::sync::mpsc::channel().0);
+    assert!(takes_them().contains("no, the calibration is open"));
+}

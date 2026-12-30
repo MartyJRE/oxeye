@@ -12,6 +12,7 @@ use oxeye_services::update_checker::VersionUrl;
 use crate::assets::{self, Icons};
 use crate::calibration::preflight::Detection;
 use crate::calibration::{CalibrationWizard, KeyTyper, SystemTyper, WizardEnv, WizardOutcome};
+use crate::diagnostics;
 use crate::input::{lock, SharedCore};
 use crate::settings::{self, SettingsEnv, SettingsEvent, SettingsWindow};
 use crate::style::apply_theme;
@@ -169,6 +170,10 @@ impl ChildWindows {
             }
             SettingsEvent::SetLanguage(tag) => lock(&self.core).set_language(&tag),
             SettingsEvent::OpenLogFolder => open_log_folder(),
+            SettingsEvent::CopyDebugReport => {
+                let report = diagnostics::report(&lock(&self.core));
+                ctx.copy_text(report);
+            }
             SettingsEvent::Close => {}
             SettingsEvent::RestoreCalibration(index) => {
                 lock(&self.core).restore_calibration(index);

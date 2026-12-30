@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Vec2, ViewportCommand, WindowLevel};
+use oxeye_core::health::{beat, Beat};
 use oxeye_core::model::input::ButtonInputHandler;
 use oxeye_services::update_checker::GithubUpdateChecker;
 
@@ -138,6 +139,7 @@ impl eframe::App for NinjabrainApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        beat(Beat::UiFrame);
         let ctx = ui.ctx().clone();
         self.minimized = false;
         self.track_window(&ctx);

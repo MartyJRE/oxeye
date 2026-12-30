@@ -15,6 +15,7 @@ use oxeye_core::preferences::Preferences;
 use oxeye_input::{
     hotkey_action, model_hotkey, parse_clipboard_with, ClipboardInput, HotkeyAction, KeyboardListener, WorldNames,
 };
+use oxeye_platform::logfile;
 use oxeye_platform::mcinstance::{InstanceEvent, WorldFile};
 use oxeye_platform::prefs::PrefsStore;
 use oxeye_platform::savestate::SaveStateFile;
@@ -125,6 +126,7 @@ impl Core {
         let i18n = I18n::new(language);
         let themes = ThemeRegistry::load(&preferences.custom_themes_names, &preferences.custom_themes_string);
         let restore = preferences.save_state;
+        logfile::set_debug(preferences.debug_mode);
         let history_file = store.as_ref().and_then(|s| s.path().parent()).map(|dir| dir.join(HISTORY_FILE_NAME));
         let model = ModelState::new(preferences);
         let start = Instant::now();
@@ -328,10 +330,12 @@ impl Core {
     pub fn on_clipboard(&mut self, input: ClipboardInput) {
         if let Some(sink) = &self.calibration {
             let preferences = Box::new(self.model.effective_preferences().clone());
+            log::info!("Position read from the clipboard: it went to the open calibration");
             let _ = sink.send(CalibrationInput::Clipboard(input, preferences, self.game_view.view));
             return;
         }
         let throws_before = self.model.throws().to_vec();
+        let consumer = self.what_takes_positions();
         on_clipboard_input(&mut self.model, input.into());
         let outcome = if self.model.locked() {
             ClipboardOutcome::Locked
@@ -340,9 +344,34 @@ impl Core {
         } else {
             ClipboardOutcome::NoThrow
         };
-        log::info!("Position read from the clipboard: {outcome:?}, {} throws", self.model.throws().len());
+        let count = self.model.throws().len();
+        if outcome == ClipboardOutcome::ThrowAdded {
+            log::info!("Position read from the clipboard: throw added, {count} now");
+        } else {
+            let reason =
+                consumer.unwrap_or("not measured in the Overworld, looking down, or a repeat of the last throw");
+            log::info!("Position read from the clipboard: no throw added, {count} still ({reason})");
+        }
         self.input_status.last_clipboard = Some((Instant::now(), outcome));
         self.after_change();
+    }
+
+    /// What F3+C feeds instead of the throw list, if anything.
+    pub fn what_takes_positions(&self) -> Option<&'static str> {
+        let boat = self.model.boat_data_state();
+        if self.is_calibrating() {
+            Some("the calibration is open")
+        } else if self.model.locked() {
+            Some("the calculator is locked")
+        } else if self.model.all_advancements_mode_enabled() {
+            Some("all advancements mode is on")
+        } else if self.model.effective_preferences().use_precise_angle && boat.entering_boat() {
+            Some("waiting for the angle of the boat")
+        } else if self.model.effective_preferences().use_precise_angle && boat.reducing_modulo_360() {
+            Some("waiting for the boat angle modulo 360")
+        } else {
+            None
+        }
     }
 
     pub fn input_status(&self) -> &InputStatus {
@@ -448,6 +477,7 @@ impl Core {
         }
         let prefs = self.model.preferences().clone();
         let effective = self.model.effective_preferences().clone();
+        logfile::set_debug(prefs.debug_mode);
         if (prefs.auto_reset, prefs.auto_reset_minutes) != auto_reset_before {
             self.last_change = Instant::now();
         }
