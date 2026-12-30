@@ -1,5 +1,7 @@
 package ninjabrainbot.ui;
 
+import java.util.Random;
+
 import ninjabrainbot.gui.frames.CalibrationWizardDialog;
 import ninjabrainbot.gui.style.StyleManager;
 import ninjabrainbot.integrationtests.IntegrationTestBuilder;
@@ -45,9 +47,10 @@ class CalibrationTester implements ICommandTyper {
 	 * With an offset to one side, a mismeasured throw, and a rejected one at the end.
 	 */
 	void measure(int numberOfThrows) {
+		Random random = new Random(3);
 		press(0, 0, 0);
 		for (int i = 0; i < numberOfThrows; i++)
-			press(x, z, getAngleToStronghold() + 0.02 + (i == 20 ? 0.5 : i % 2 == 0 ? 0.03 : -0.02));
+			press(x, z, getAngleToStronghold() + 0.02 + (i == 20 ? 0.5 : 0.03 * random.nextGaussian()));
 		press(x + 0.4, z, getAngleToStronghold());
 	}
 

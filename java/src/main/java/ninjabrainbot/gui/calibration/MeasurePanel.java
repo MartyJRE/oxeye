@@ -70,7 +70,7 @@ public class MeasurePanel extends CalibrationPanel {
 		throwScrollPane = createScrollPane(throwRowsPanel);
 		table.add(throwScrollPane, BorderLayout.CENTER);
 
-		histogram = new Histogram(styleManager, 11);
+		histogram = new Histogram(styleManager, 15);
 		progressBar = new ProgressBar(styleManager);
 		progress = new CalibrationLabel(styleManager);
 		currentSigma = new CalibrationLabel(styleManager);
