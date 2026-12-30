@@ -1,7 +1,8 @@
 package ninjabrainbot.event;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 public class ObservableField<T> implements IObservable<T>, IUnsubscribable<T> {
@@ -10,7 +11,8 @@ public class ObservableField<T> implements IObservable<T>, IUnsubscribable<T> {
 
 	private T data;
 
-	private final ArrayList<Consumer<T>> subscribers;
+	// Can be modified by other threads or by the subscribers during notification
+	private final List<Consumer<T>> subscribers;
 
 	public ObservableField() {
 		this(null);
@@ -21,7 +23,7 @@ public class ObservableField<T> implements IObservable<T>, IUnsubscribable<T> {
 	}
 
 	public ObservableField(T data, boolean pushDataToNewSubscribers) {
-		subscribers = new ArrayList<Consumer<T>>();
+		subscribers = new CopyOnWriteArrayList<>();
 		this.data = data;
 		this.pushDataToNewSubscribers = pushDataToNewSubscribers;
 	}

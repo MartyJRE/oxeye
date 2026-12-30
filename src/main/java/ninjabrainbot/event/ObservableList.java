@@ -1,17 +1,18 @@
 package ninjabrainbot.event;
 
-import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 public class ObservableList<T> implements IObservableList<T>, IUnsubscribable<IReadOnlyList<T>> {
 
 	protected final ArrayListImplementingReadOnlyList<T> list;
 
-	private final ArrayList<Consumer<IReadOnlyList<T>>> subscribers;
+	private final List<Consumer<IReadOnlyList<T>>> subscribers;
 
 	public ObservableList() {
-		subscribers = new ArrayList<>();
+		subscribers = new CopyOnWriteArrayList<>();
 		list = new ArrayListImplementingReadOnlyList<>();
 	}
 

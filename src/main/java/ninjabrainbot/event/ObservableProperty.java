@@ -1,14 +1,16 @@
 package ninjabrainbot.event;
 
-import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 public class ObservableProperty<T> implements ISubscribable<T>, IUnsubscribable<T> {
 
-	protected final ArrayList<Consumer<T>> subscribers;
+	// Can be modified by other threads or by the subscribers during notification
+	protected final List<Consumer<T>> subscribers;
 
 	public ObservableProperty() {
-		subscribers = new ArrayList<>();
+		subscribers = new CopyOnWriteArrayList<>();
 	}
 
 	@Override
