@@ -30,7 +30,32 @@ pub trait ClipboardTextSource {
 pub struct ArboardClipboard {
     clipboard: arboard::Clipboard,
     failing: bool,
-    last_read: Option<(u32, Option<String>)>,
+    last_read: ReadCache,
+}
+
+/// What the clipboard held at a change count, so that it is not opened again before the next change.
+#[derive(Default)]
+struct ReadCache {
+    last: Option<(u32, Option<String>)>,
+    reads_without_text: u32,
+}
+
+impl ReadCache {
+    /// On macOS the text can arrive after its change was counted, so finding none is only believed after a few reads.
+    const MAX_READS_WITHOUT_TEXT: u32 = 5;
+
+    fn get(&self, count: u32) -> Option<&Option<String>> {
+        self.last.as_ref().filter(|(last, _)| *last == count).map(|(_, text)| text)
+    }
+
+    fn store(&mut self, count: Option<u32>, text: &Option<String>, failing: bool) {
+        self.reads_without_text = if text.is_some() || failing { 0 } else { self.reads_without_text + 1 };
+        let believed = text.is_some() || self.reads_without_text >= Self::MAX_READS_WITHOUT_TEXT;
+        self.last = count.filter(|_| !failing && believed).map(|count| (count, text.clone()));
+        if self.last.is_some() {
+            self.reads_without_text = 0;
+        }
+    }
 }
 
 /// Counts clipboard changes without opening the clipboard, which only one program can do at a time: polling that opened
@@ -57,17 +82,15 @@ fn change_count() -> Option<u32> {
 
 impl ArboardClipboard {
     pub fn new() -> Result<Self, arboard::Error> {
-        arboard::Clipboard::new().map(|clipboard| Self { clipboard, failing: false, last_read: None })
+        arboard::Clipboard::new().map(|clipboard| Self { clipboard, failing: false, last_read: ReadCache::default() })
     }
 }
 
 impl ClipboardTextSource for ArboardClipboard {
     fn get_text(&mut self) -> Option<String> {
         let count = change_count();
-        if let (Some(count), Some((last_count, text))) = (count, &self.last_read) {
-            if count == *last_count {
-                return text.clone();
-            }
+        if let Some(text) = count.and_then(|count| self.last_read.get(count)) {
+            return text.clone();
         }
         let result = self.clipboard.get_text();
         let failing = matches!(&result, Err(e) if !matches!(e, arboard::Error::ContentNotAvailable));
@@ -79,12 +102,12 @@ impl ClipboardTextSource for ArboardClipboard {
             self.failing = failing;
         }
         let text = result.ok();
-        self.last_read = count.filter(|_| !failing).map(|count| (count, text.clone()));
+        self.last_read.store(count, &text, failing);
         text
     }
 
     fn text_version(&mut self) -> Option<u64> {
-        self.last_read.as_ref().map(|(count, _)| u64::from(*count))
+        self.last_read.last.as_ref().map(|(count, _)| u64::from(*count))
     }
 }
 
@@ -347,6 +370,22 @@ impl Drop for ClipboardReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_text_that_arrives_after_its_change_was_counted_is_still_read() {
+        let mut cache = ReadCache::default();
+        cache.store(Some(7), &None, false);
+        assert!(cache.get(7).is_none(), "read again");
+        cache.store(Some(7), &Some("late".into()), false);
+        assert_eq!(cache.get(7), Some(&Some("late".into())));
+        for _ in 0..ReadCache::MAX_READS_WITHOUT_TEXT {
+            assert!(cache.get(8).is_none());
+            cache.store(Some(8), &None, false);
+        }
+        assert_eq!(cache.get(8), Some(&None), "an image is not opened forever");
+        cache.store(Some(9), &None, true);
+        assert!(cache.get(9).is_none(), "a busy clipboard is read again");
+    }
     use std::sync::Mutex;
 
     const F3C: &str = "/execute in minecraft:overworld run tp @s 1477.68 70.00 -211.29 -103.76 -31.31";
