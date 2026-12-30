@@ -3,11 +3,13 @@ package ninjabrainbot.gui.frames;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsDevice.WindowTranslucency;
 import java.awt.GraphicsEnvironment;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.Image;
+import java.awt.geom.RoundRectangle2D;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.swing.AbstractButton;
 import javax.swing.ImageIcon;
@@ -195,7 +197,9 @@ public class NinjabrainBotFrame extends ThemedFrame implements IDisposable {
 	private void setAppIcon() {
 		URL iconURL = Main.class.getResource("/icon.png");
 		ImageIcon img = new ImageIcon(Objects.requireNonNull(iconURL));
-		setIconImage(img.getImage());
+		setIconImages(Stream.of("/icon_16.png", "/icon_32.png", "/icon_48.png", "/icon_256.png", "/icon.png")
+				.map(path -> new ImageIcon(Objects.requireNonNull(Main.class.getResource(path))).getImage())
+				.collect(Collectors.toList()));
 
         if (Platform.isMac()) {
             setIconOnMac(img.getImage());
