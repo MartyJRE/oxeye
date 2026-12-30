@@ -19,6 +19,7 @@ regex.workspace = true
 libc.workspace = true
 core-graphics.workspace = true
 core-foundation.workspace = true
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString", "NSObject"] }
 
 [dev-dependencies]
 tempfile.workspace = true

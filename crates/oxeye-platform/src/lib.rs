@@ -5,4 +5,6 @@ pub mod mcinstance;
 pub mod prefs;
 pub mod savestate;
 
+pub mod power;
+
 mod fsutil;

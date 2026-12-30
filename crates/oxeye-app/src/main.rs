@@ -16,6 +16,7 @@ use oxeye_services::overlay::Renderer;
 
 fn main() -> eframe::Result {
     oxeye_platform::logfile::init(oxeye_app::view::VERSION);
+    oxeye_platform::power::stay_responsive_in_background();
     let store = PrefsStore::in_config_dir();
     let preferences = prefs_load::load_preferences(store.as_ref());
     let ctx = oxeye_app::windows::egui_context();
