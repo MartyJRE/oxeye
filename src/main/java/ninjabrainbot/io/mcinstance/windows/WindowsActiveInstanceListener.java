@@ -24,6 +24,8 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 
 	private final IdentificationAttempts identificationAttempts = new IdentificationAttempts();
 
+	private int lastJcmdProcessId = -1;
+
 	private final HashMap<String, MinecraftInstance> minecraftInstances;
 	private final ObservableField<MinecraftInstance> activeMinecraftInstance;
 
@@ -46,7 +48,7 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 			try {
 				savesReader.pollEvents();
 				pollForegroundWindow();
-			} catch (RuntimeException e) {
+			} catch (RuntimeException | LinkageError e) {
 				Logger.log("Failed to poll the active Minecraft instance: " + e);
 			}
 			try {
@@ -112,7 +114,8 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 	}
 
 	private boolean isWindowMinecraft(HWND windowHandle, String windowTitle) {
-		return MinecraftDirectoryResolver.isMinecraftWindow(windowTitle, WindowUtils.getProcessFilePath(windowHandle));
+		// Other windows can belong to processes that cannot be queried
+		return windowTitle.startsWith("Minecraft") && MinecraftDirectoryResolver.isMinecraftWindow(windowTitle, WindowUtils.getProcessFilePath(windowHandle));
 	}
 
 	private int getWindowProcessId(HWND windowHandle) {
@@ -126,6 +129,10 @@ public class WindowsActiveInstanceListener implements IActiveInstanceProvider, R
 		String minecraftDirectory = commandLine == null ? null : minecraftDirectoryResolver.fromCommandLine(commandLine);
 		if (minecraftDirectory != null)
 			return minecraftDirectory;
+		// Slow, so it is only tried once for each process
+		if (pid == lastJcmdProcessId)
+			return null;
+		lastJcmdProcessId = pid;
 		return minecraftDirectoryResolver.fromJcmdOutput(ProcessCommandLine.readJcmdOutput(pid));
 	}
 

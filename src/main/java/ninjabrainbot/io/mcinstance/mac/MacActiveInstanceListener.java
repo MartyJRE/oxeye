@@ -48,7 +48,7 @@ public class MacActiveInstanceListener implements IActiveInstanceProvider, Runna
 			try {
 				savesReader.pollEvents();
 				pollForegroundWindow();
-			} catch (RuntimeException e) {
+			} catch (RuntimeException | LinkageError e) {
 				Logger.log("Failed to poll the active Minecraft instance: " + e);
 			}
 			try {
