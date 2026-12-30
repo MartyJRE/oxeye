@@ -26,7 +26,7 @@ public class KeyPresser {
 	public void paste(String s) throws InterruptedException {
 		Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
 		StringSelection selection = new StringSelection(s);
-		clipboard.setContents(selection, null);
+		setClipboardContents(clipboard, selection);
 		robot.keyPress(CTRL_KEYCODE);
 		Thread.sleep(50);
 		robot.keyPress(KeyEvent.VK_V);
@@ -34,6 +34,22 @@ public class KeyPresser {
 		robot.keyRelease(CTRL_KEYCODE);
 		Thread.sleep(50);
 		robot.keyRelease(KeyEvent.VK_V);
+	}
+
+	/**
+	 * Another program can have the clipboard open at any moment, so this tries for up to a second.
+	 */
+	private static void setClipboardContents(Clipboard clipboard, StringSelection selection) throws InterruptedException {
+		for (int attempt = 0; ; attempt++) {
+			try {
+				clipboard.setContents(selection, null);
+				return;
+			} catch (IllegalStateException e) {
+				if (attempt >= 20)
+					throw e;
+				Thread.sleep(50);
+			}
+		}
 	}
 
 	public void releaseC() {
